@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { STORIES } from "../app/lib/atlas/stories";
 
 const DATA_DIR = path.join(process.cwd(), "data", "data");
 const GEOMETRY_DIR = path.join(process.cwd(), "data", "geometry");
@@ -49,7 +50,7 @@ function selectedResolution(place: AncientRecord) {
   return null;
 }
 
-function geometryFeature(place: AncientRecord, resolution: Resolution): Feature | null {
+function geometryFeature(place: AncientRecord, resolution: Resolution) {
   const roles = resolution.geojson_roles ?? {};
   const role = roles.simplified_geometry ?? roles.simplified_precise ?? roles.geometry ?? roles.precise;
   if (!role?.id || !place.geojson_file?.endsWith(".geojson")) return null;
@@ -58,7 +59,32 @@ function geometryFeature(place: AncientRecord, resolution: Resolution): Feature 
   const collection = JSON.parse(fs.readFileSync(file, "utf8")) as { features?: Feature[] };
   const feature = collection.features?.find((candidate) => candidate.properties.id === role.id);
   if (!feature || !["LineString", "MultiLineString", "Polygon", "MultiPolygon"].includes(feature.geometry.type)) return null;
-  return { type: "Feature", geometry: feature.geometry, properties: { placeId: place.id, name: place.friendly_id, type: resolution.type ?? place.types?.[0] ?? "place", landOrWater: resolution.land_or_water ?? "land", proposed: (place.identifications?.length ?? 0) > 1, role: role.id } };
+  const geography: Feature = {
+    type: "Feature", geometry: feature.geometry,
+    properties: { placeId: place.id, name: place.friendly_id, type: resolution.type ?? place.types?.[0] ?? "place", landOrWater: resolution.land_or_water ?? "land", proposed: (place.identifications?.length ?? 0) > 1, role: role.id },
+  };
+  return { geography, source: feature };
+}
+
+function regionHighlight(placeId: string, feature: Feature): Feature {
+  const { geometry, properties } = feature;
+  if (properties.role === "isobands" && geometry.type === "MultiPolygon" && Array.isArray(geometry.coordinates)) {
+    const { min_confidence: min, max_confidence: max } = properties;
+    if (typeof min === "number" && typeof max === "number" &&
+        geometry.coordinates.length === (max - min) / 10 + 1) {
+      // The nested bands are overlapping alternatives. Show only the 50% band when available.
+      const band = Math.min(Math.max(50, min), max);
+      return {
+        type: "Feature", geometry: { type: "Polygon", coordinates: geometry.coordinates[(band - min) / 10] },
+        properties: { placeId, confidenceBand: band, sourceRole: properties.id },
+      };
+    }
+    throw new Error(`Invalid OpenBible isobands for ${placeId}`);
+  }
+  if (geometry.type === "Polygon" || geometry.type === "MultiPolygon") {
+    return { type: "Feature", geometry, properties: { placeId, sourceRole: properties.id } };
+  }
+  throw new Error(`Story region ${placeId} does not have polygon geometry`);
 }
 
 function writeJson(file: string, value: unknown) {
@@ -74,6 +100,11 @@ async function main() {
   const detailChunks: Record<string, Record<string, unknown>> = {};
   const mapFeatures: Feature[] = [];
   const geography: Feature[] = [];
+  const highlights: Feature[] = [];
+  const scenes = STORIES.flatMap((story) => story.scenes);
+  const regionIds = new Set(scenes.flatMap((scene) =>
+    scene.regions?.flatMap((region) => region.shapePlaceId ? [region.shapePlaceId] : []) ?? [],
+  ));
   let mapped = 0;
 
   for (const place of places) {
@@ -90,14 +121,26 @@ async function main() {
     detailChunks[bucket][place.id] = { id: place.id, verses, identification: { id: identification.id, description: identification.description ?? null, voteCount: identification.vote_count ?? null, voteAverage: identification.vote_average ?? null, locationQualification: resolution.lonlat_type ?? null, modernLocation: modern ? { id: modern.id, name: modern.friendly_id, type: modern.type ?? null } : null, image, hasMultipleIdentifications: (place.identifications?.length ?? 0) > 1 } };
     mapFeatures.push({ type: "Feature", geometry: { type: "Point", coordinates }, properties: { id: place.id, name, sourceName: place.friendly_id, modernName: modern?.friendly_id ?? null, firstReference: verses[0] ?? null, slug: place.url_slug ?? place.friendly_id.toLowerCase().replaceAll(" ", "-"), types: place.types ?? [], primaryType: resolution.type ?? place.types?.[0] ?? null, longitude: coordinates[0], latitude: coordinates[1], coordinateType: resolution.lonlat_type ?? null, verseCount: verses.length, identificationId: identification.id, geometryId: resolution.geometry_id ?? resolution.precise_geometry_id ?? null } });
     const feature = geometryFeature(place, resolution);
-    if (feature) geography.push(feature);
+    if (feature) {
+      geography.push(feature.geography);
+      if (regionIds.delete(place.id)) highlights.push(regionHighlight(place.id, feature.source));
+    }
   }
 
+  if (regionIds.size) throw new Error(`Story regions missing source geometry: ${[...regionIds].join(", ")}`);
+  const mappedIds = new Set(mapFeatures.map(({ properties }) => properties.id));
+  for (const scene of scenes) {
+    if (scene.placeIds.some((id) => !mappedIds.has(id))) throw new Error(`Story scene ${scene.id} has unmapped places`);
+    if (scene.routePlaceIds?.some((id) => !scene.placeIds.includes(id))) {
+      throw new Error(`Story scene ${scene.id} has route stops outside its featured places`);
+    }
+  }
+  writeJson(path.join(OUTPUT_DIR, "story-regions.geojson"), { type: "FeatureCollection", features: highlights });
   writeJson(path.join(OUTPUT_DIR, "biblical-places.geojson"), { type: "FeatureCollection", features: mapFeatures });
   writeJson(path.join(OUTPUT_DIR, "biblical-geography.geojson"), { type: "FeatureCollection", features: geography });
   for (const [bucket, detail] of Object.entries(detailChunks)) writeJson(path.join(DETAILS_DIR, `${bucket}.json`), detail);
   const detailBytes = fs.readdirSync(DETAILS_DIR).filter((file) => file.endsWith(".json")).reduce((total, file) => total + fs.statSync(path.join(DETAILS_DIR, file)).size, 0);
-  console.log(`OpenBible build complete: ${mapped} map places, ${geography.length} geography features, ${Object.keys(detailChunks).length} detail chunks (${detailBytes} bytes).`);
+  console.log(`OpenBible build complete: ${mapped} map places, ${geography.length} geography features, ${highlights.length} story region highlights, ${Object.keys(detailChunks).length} detail chunks (${detailBytes} bytes).`);
 }
 
 main().catch((error) => { console.error(error); process.exit(1); });

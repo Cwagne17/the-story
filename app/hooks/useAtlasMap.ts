@@ -4,6 +4,7 @@ import { Map, setWorkerUrl, type ExpressionSpecification, type MapMouseEvent } f
 import { useEffect, useRef, useState } from "react";
 import { INITIAL_CENTER, INITIAL_ZOOM } from "../lib/atlas/constants";
 import { PLACE_SELECTED_LAYER_ID, PLACE_SOURCE_ID, PLACE_TIERS, STORY_MAP_STYLE, tierFilter } from "../lib/atlas/mapStyle";
+import { addStoryLayers, setStoryRegionHighlight, updateStoryLayers } from "../lib/atlas/storyLayers";
 import type { StoryScene } from "../lib/atlas/stories";
 import type { AtlasLayerVisibility, BiblicalPlace } from "../lib/atlas/types";
 
@@ -48,7 +49,7 @@ export function useAtlasMap({
         minZoom: 2,
         maxZoom: 12,
         renderWorldCopies: false,
-        attributionControl: {},
+        attributionControl: false,
       });
     } catch {
       onBaseStyleError();
@@ -76,7 +77,10 @@ export function useAtlasMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleReady || !places) return;
-    if (!map.getSource(PLACE_SOURCE_ID)) addPlaceLayers(map, places);
+    if (!map.getSource(PLACE_SOURCE_ID)) {
+      addStoryLayers(map);
+      addPlaceLayers(map, places);
+    }
     const byId = new globalThis.Map(places.map((place) => [place.id, place]));
     const findPlace = (event: MapMouseEvent) => {
       const { x, y } = event.point;
@@ -96,6 +100,7 @@ export function useAtlasMap({
       return bestPlace;
     };
     const select = (event: MapMouseEvent) => {
+      onExplore();
       const place = findPlace(event);
       if (place) onSelectPlace(place);
     };
@@ -109,7 +114,7 @@ export function useAtlasMap({
       map.off("click", select);
       map.off("mousemove", hover);
     };
-  }, [places, styleReady, onMapReady, onSelectPlace]);
+  }, [places, styleReady, onMapReady, onSelectPlace, onExplore]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -120,13 +125,26 @@ export function useAtlasMap({
     for (const { id } of PLACE_TIERS) show(id, !scene && layerVisibility[id]);
     show(majorLabels, !scene && layerVisibility.labels && layerVisibility.major);
     show(storyLabels, !!scene && layerVisibility.labels);
+    const proposed: ExpressionSpecification = ["in", ["get", "id"], ["literal", scene?.proposedPlaceIds ?? []]];
+    map.setPaintProperty(storyPoints, "circle-color", ["case", proposed, "#594631", "#f2d69a"]);
+    map.setPaintProperty(storyPoints, "circle-stroke-color", ["case", proposed, "#f2d69a", "#17110c"]);
     const sceneFilter: ExpressionSpecification = ["in", ["get", "id"], ["literal", scene?.placeIds ?? []]];
     map.setFilter(storyPoints, sceneFilter);
     map.setFilter(storyLabels, sceneFilter);
+    const [firstName, ...otherNames] = Object.entries(scene?.placeNames ?? {});
+    map.setLayoutProperty(storyLabels, "text-field", firstName
+      ? ["match", ["get", "id"], ...firstName, ...otherNames.flat(), ["get", "name"]]
+      : ["get", "name"]);
+    setStoryRegionHighlight(map, scene, layerVisibility.regions);
     const id = selectedPlace?.id ?? "";
     map.setFilter(PLACE_SELECTED_LAYER_ID, ["==", ["get", "id"], id]);
     map.setFilter("selected-geography", ["==", ["get", "placeId"], scene ? "" : id]);
   }, [places, styleReady, scene, layerVisibility, selectedPlace]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map && styleReady && places) updateStoryLayers(map, scene, places);
+  }, [places, scene, styleReady]);
 
   const lastScene = useRef<StoryScene | null>(null);
   const lastReset = useRef(0);
@@ -148,9 +166,13 @@ export function useAtlasMap({
         duration,
       });
     } else if (scene) {
+      const { clientHeight, clientWidth } = map.getContainer();
+      const mobile = clientWidth < 768;
+      const pictureHeight = mobile ? Math.min(clientHeight * 0.48, 396) : 338;
+      const inlinePadding = mobile ? 42 : 30;
       map.fitBounds(scene.bounds, {
-        padding: { top: 88, right: 28, bottom: map.getContainer().clientWidth < 768 ? 318 : 246, left: 28 },
-        maxZoom: 6, duration,
+        padding: { top: 80, right: inlinePadding, bottom: pictureHeight, left: inlinePadding },
+        maxZoom: scene.maxZoom ?? 6, duration,
       });
     } else if (reset || sceneChanged) {
       map.easeTo({ center: INITIAL_CENTER, zoom: INITIAL_ZOOM, duration });
@@ -198,7 +220,9 @@ function addPlaceLayers(map: Map, places: BiblicalPlace[]) {
       filter: id === storyLabels ? noPlace : tierFilter(PLACE_TIERS[0]),
       layout: {
         "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 12,
-        "text-anchor": "top", "text-offset": [0, 0.85], "text-padding": 5,
+        ...(id === storyLabels
+          ? { "text-variable-anchor": ["right", "bottom", "left", "top"], "text-radial-offset": 0.75, "text-padding": 2 }
+          : { "text-anchor": "top", "text-offset": [0, 0.85], "text-padding": 5 }),
       },
       paint: { "text-color": "#f4ead7", "text-halo-color": "#17110c", "text-halo-width": 1.5 },
     });

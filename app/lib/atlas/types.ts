@@ -39,4 +39,4 @@ export type PlaceDetail = {
   };
 };
 
-export type AtlasLayerVisibility = { minor: boolean; important: boolean; major: boolean; labels: boolean };
+export type AtlasLayerVisibility = { minor: boolean; important: boolean; major: boolean; labels: boolean; regions: boolean };

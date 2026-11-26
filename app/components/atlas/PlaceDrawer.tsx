@@ -84,9 +84,6 @@ export function PlaceDrawer({ place, detail, detailStatus, onClose }: {
   const referenceCount = place.verseCount === 1 ? "1 Scripture reference" : `${place.verseCount} Scripture references`;
   const identification = detail?.identification;
   const modern = identification?.modernLocation?.name ?? place.modernName;
-  const description = identification?.description;
-  const descriptionText = description?.map(({ text }) => text).join("").trim();
-  const showDescription = !!descriptionText && descriptionText !== modern && descriptionText !== place.name;
   const qualification = identification?.locationQualification ?? place.identification.coordinateType;
 
   return (
@@ -111,15 +108,6 @@ export function PlaceDrawer({ place, detail, detailStatus, onClose }: {
           : place.firstReference ? <ReferenceList verses={[place.firstReference]} />
           : <p>No Scripture references are listed for this location.</p>}
       </section>
-      {(showDescription || identification?.hasMultipleIdentifications || !!identification?.voteCount) && (
-        <section className="place-drawer__section">
-          <h3>Identification</h3>
-          {showDescription && <p>{description?.map((part, index) => part.kind === "reference"
-            ? <em key={index}>{part.text}</em> : <span key={index}>{part.text}</span>)}</p>}
-          {identification?.hasMultipleIdentifications && <small>OpenBible lists other possible locations.</small>}
-          {!!identification?.voteCount && <small>{identification.voteCount} contributing {identification.voteCount === 1 ? "vote" : "votes"} in OpenBible</small>}
-        </section>
-      )}
     </aside>
   );
 }
