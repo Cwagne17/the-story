@@ -1,4 +1,4 @@
-import type { IdentificationDescriptionPart, PlaceDetail, ScriptureReference } from "./types";
+import type { BiblicalPlace, IdentificationDescriptionPart, PlaceDetail, ScriptureReference } from "./types";
 
 const REFERENCE_TAG = /<(ancient|modern)\b[^>]*\bid=["']([^"']+)["'][^>]*>([\s\S]*?)<\/\1>/gi;
 
@@ -21,8 +21,8 @@ export function parseIdentificationDescription(value: string | null): Identifica
 }
 
 function appendText(parts: IdentificationDescriptionPart[], value: string) {
-  const text = stripMarkup(value);
-  if (text) parts.push({ kind: "text", text });
+  const text = value.replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
+  if (text.trim()) parts.push({ kind: "text", text });
 }
 
 function stripMarkup(value: string) {
@@ -57,4 +57,57 @@ export async function loadPlaceDetail(placeId: string): Promise<PlaceDetail | nu
     verses: detail.verses.map((verse): ScriptureReference => ({ ...verse })),
     identification: { ...detail.identification, description: parseIdentificationDescription(detail.identification.description) },
   };
+}
+
+type PlaceGeoJSON = {
+  type: "FeatureCollection";
+  features: Array<{
+    type: "Feature";
+    geometry: { type: "Point"; coordinates: [number, number] };
+    properties: {
+      id: string;
+      name: string;
+      sourceName: string;
+      slug: string;
+      types: string[];
+      primaryType: string | null;
+      modernName: string | null;
+      firstReference: ScriptureReference | null;
+      verseCount: number;
+      coordinateType: string | null;
+      identificationId: string | null;
+      geometryId: string | null;
+    };
+  }>;
+};
+
+export async function loadPlaces(signal: AbortSignal): Promise<BiblicalPlace[]> {
+  const response = await fetch("/data/biblical-places.geojson", { signal });
+  if (!response.ok) throw new Error(`Atlas data request failed with HTTP ${response.status}`);
+  const data = await response.json() as PlaceGeoJSON;
+  if (data.type !== "FeatureCollection" || !data.features?.length) {
+    throw new Error("Missing atlas place features");
+  }
+  return data.features.map(({ geometry, properties }) => {
+    const [longitude, latitude] = geometry.coordinates;
+    if (geometry.type !== "Point" || !Number.isFinite(longitude) || !Number.isFinite(latitude) ||
+        typeof properties.id !== "string" || typeof properties.name !== "string" ||
+        !Array.isArray(properties.types) || !Number.isFinite(properties.verseCount)) {
+      throw new Error("Invalid atlas place feature");
+    }
+    return {
+      ...properties,
+      sourceName: properties.sourceName ?? properties.name,
+      modernName: properties.modernName ?? null,
+      firstReference: properties.firstReference ?? null,
+      longitude,
+      latitude,
+      identification: {
+        id: properties.identificationId,
+        description: null,
+        coordinateType: properties.coordinateType,
+        geometryId: properties.geometryId,
+      },
+    };
+  });
 }

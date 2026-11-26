@@ -1,50 +1,121 @@
 {
-    "version": 8,
-    "name": "The Story — Ancient Atlas",
-    "sources": {
-        "openmaptiles": {
-            "type": "vector",
-            "url": "https://tiles.openfreemap.org/planet"
-        }
+  "version": 8,
+  "name": "The Story — Ancient Atlas",
+  "sources": {
+    "openmaptiles": {
+      "type": "vector",
+      "url": "https://tiles.openfreemap.org/planet",
+      "attribution": "<a href=\"https://openfreemap.org/\">OpenFreeMap</a> © OpenMapTiles · <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors"
     },
-    "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-    "layers": [
-        {
-            "id": "background",
-            "type": "background",
-            "paint": {
-                "background-color": "#17120d"
-            }
-        },
-        {
-            "id": "land",
-            "type": "fill",
-            "source": "openmaptiles",
-            "source-layer": "landcover",
-            "paint": {
-                "fill-color": "#5f4a35",
-                "fill-opacity": 0.7
-            }
-        },
-        {
-            "id": "water",
-            "type": "fill",
-            "source": "openmaptiles",
-            "source-layer": "water",
-            "paint": {
-                "fill-color": "#263f46"
-            }
-        },
-        {
-            "id": "waterway",
-            "type": "line",
-            "source": "openmaptiles",
-            "source-layer": "waterway",
-            "paint": {
-                "line-color": "#345963",
-                "line-width": 1.4,
-                "line-opacity": 0.85
-            }
-        }
-    ]
+    "relief": {
+      "type": "raster",
+      "maxzoom": 6,
+      "tileSize": 256,
+      "tiles": [
+        "https://tiles.openfreemap.org/natural_earth/ne2sr/{z}/{x}/{y}.png"
+      ],
+      "attribution": "<a href=\"https://www.naturalearthdata.com/\">Natural Earth</a>"
+    },
+    "biblicalGeography": {
+      "type": "geojson",
+      "data": "/data/biblical-geography.geojson"
+    }
+  },
+  "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#594631"
+      }
+    },
+    {
+      "id": "relief",
+      "type": "raster",
+      "source": "relief",
+      "paint": {
+        "raster-saturation": -0.85,
+        "raster-opacity": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          3,
+          0.34,
+          8,
+          0.23,
+          12,
+          0.13
+        ]
+      }
+    },
+    {
+      "id": "land",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "landcover",
+      "paint": {
+        "fill-color": "#594631",
+        "fill-opacity": 0.22
+      }
+    },
+    {
+      "id": "water",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "water",
+      "paint": {
+        "fill-color": "#294954",
+        "fill-opacity": 0.94
+      }
+    },
+    {
+      "id": "waterway",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "waterway",
+      "paint": {
+        "line-color": "#486c75",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          0.55,
+          10,
+          1.6
+        ]
+      }
+    },
+    {
+      "id": "selected-geography",
+      "type": "line",
+      "source": "biblicalGeography",
+      "filter": [
+        "==",
+        [
+          "get",
+          "placeId"
+        ],
+        ""
+      ],
+      "paint": {
+        "line-color": "#c79a50",
+        "line-width": 1.35,
+        "line-opacity": 0.7,
+        "line-dasharray": [
+          3,
+          3
+        ]
+      }
+    }
+  ]
 }

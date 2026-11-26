@@ -10,7 +10,7 @@ type Verse = { osis: string; readable: string; sort: string };
 type Thumbnail = { image_id?: string; credit?: string; credit_url?: string; description?: string };
 type GeoRole = { id?: string; description?: string };
 type Resolution = { lonlat?: string; lonlat_type?: string; type?: string; land_or_water?: string; geometry_id?: string; precise_geometry_id?: string; modern_basis_id?: string; geojson_roles?: Record<string, GeoRole>; media?: { thumbnail?: Thumbnail } };
-type Identification = { id: string; description?: string; media?: { thumbnail?: Thumbnail }; resolutions?: Resolution[] };
+type Identification = { id: string; vote_count?: number; vote_average?: number; description?: string; media?: { thumbnail?: Thumbnail }; resolutions?: Resolution[] };
 type AncientRecord = { id: string; friendly_id: string; url_slug?: string; types?: string[]; verses?: Verse[]; identifications?: Identification[]; geojson_file?: string; media?: { thumbnail?: Thumbnail } };
 type ModernRecord = { id: string; friendly_id: string; url_slug?: string; type?: string; media?: { thumbnail?: Thumbnail } };
 type ImageRecord = { id: string; license?: string; credit?: string; credit_url?: string; url?: string; file_url?: string; thumbnail_url_pattern?: string };
@@ -30,7 +30,7 @@ function imageDetail(thumbnails: Array<Thumbnail | undefined>, images: Map<strin
   for (const thumbnail of thumbnails) {
     const image = thumbnail?.image_id ? images.get(thumbnail.image_id) : undefined;
     if (!thumbnail || !image?.thumbnail_url_pattern?.startsWith("https://upload.wikimedia.org/") || !image.license?.startsWith("CC-")) continue;
-    return { url: image.thumbnail_url_pattern.replace("####", "640"), alt: cleanText(thumbnail.description ?? "Location image"), credit: thumbnail.credit ?? image.credit ?? "Wikimedia Commons contributor", creditUrl: thumbnail.credit_url ?? image.credit_url ?? image.url ?? null, license: image.license };
+    return { url: image.thumbnail_url_pattern.replace("####", "500"), originalUrl: image.file_url?.startsWith("https://upload.wikimedia.org/") ? image.file_url : null, alt: cleanText(thumbnail.description ?? "Location image"), credit: thumbnail.credit ?? image.credit ?? "Wikimedia Commons contributor", creditUrl: thumbnail.credit_url ?? image.credit_url ?? image.url ?? null, license: image.license };
   }
   return null;
 }
@@ -83,11 +83,12 @@ async function main() {
     const { identification, resolution, coordinates } = chosen;
     const verses = [...(place.verses ?? [])].sort((a, b) => a.sort.localeCompare(b.sort)).map(({ osis, readable, sort }) => ({ osis, readable, sort }));
     const modern = resolution.modern_basis_id ? modernById.get(resolution.modern_basis_id) : undefined;
-    const image = imageDetail([place.media?.thumbnail, identification.media?.thumbnail, resolution.media?.thumbnail, modern?.media?.thumbnail], imageById);
+    const image = imageDetail([resolution.media?.thumbnail, identification.media?.thumbnail, place.media?.thumbnail, modern?.media?.thumbnail], imageById);
+    const name = place.friendly_id.replace(/ \d+$/, "");
     const bucket = place.id.slice(1, 2).toLowerCase();
     detailChunks[bucket] ??= {};
-    detailChunks[bucket][place.id] = { id: place.id, verses, identification: { id: identification.id, description: identification.description ?? null, locationQualification: resolution.lonlat_type ?? null, modernLocation: modern ? { id: modern.id, name: modern.friendly_id, type: modern.type ?? null } : null, image, hasMultipleIdentifications: (place.identifications?.length ?? 0) > 1 } };
-    mapFeatures.push({ type: "Feature", geometry: { type: "Point", coordinates }, properties: { id: place.id, name: place.friendly_id, slug: place.url_slug ?? place.friendly_id.toLowerCase().replaceAll(" ", "-"), types: place.types ?? [], primaryType: resolution.type ?? place.types?.[0] ?? null, longitude: coordinates[0], latitude: coordinates[1], coordinateType: resolution.lonlat_type ?? null, verseCount: verses.length, identificationId: identification.id, geometryId: resolution.geometry_id ?? resolution.precise_geometry_id ?? null } });
+    detailChunks[bucket][place.id] = { id: place.id, verses, identification: { id: identification.id, description: identification.description ?? null, voteCount: identification.vote_count ?? null, voteAverage: identification.vote_average ?? null, locationQualification: resolution.lonlat_type ?? null, modernLocation: modern ? { id: modern.id, name: modern.friendly_id, type: modern.type ?? null } : null, image, hasMultipleIdentifications: (place.identifications?.length ?? 0) > 1 } };
+    mapFeatures.push({ type: "Feature", geometry: { type: "Point", coordinates }, properties: { id: place.id, name, sourceName: place.friendly_id, modernName: modern?.friendly_id ?? null, firstReference: verses[0] ?? null, slug: place.url_slug ?? place.friendly_id.toLowerCase().replaceAll(" ", "-"), types: place.types ?? [], primaryType: resolution.type ?? place.types?.[0] ?? null, longitude: coordinates[0], latitude: coordinates[1], coordinateType: resolution.lonlat_type ?? null, verseCount: verses.length, identificationId: identification.id, geometryId: resolution.geometry_id ?? resolution.precise_geometry_id ?? null } });
     const feature = geometryFeature(place, resolution);
     if (feature) geography.push(feature);
   }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { esvLink, scriptureBook, scriptureName } from "../../lib/atlas/scripture";
 import type { BiblicalPlace, PlaceDetail, ScriptureReference } from "../../lib/atlas/types";
 
 function coordinate(value: number, positive: string, negative: string) {
@@ -8,49 +9,117 @@ function coordinate(value: number, positive: string, negative: string) {
 }
 
 function locationQualification(value: string) {
-  return ({ point: "Mapped point", "representative point": "Representative point for this geography", center: "Approximate center", settlement: "Location within this settlement" }[value] ?? value);
+  return { point: "Mapped point", "representative point": "Representative point", center: "Approximate center", settlement: "Within the settlement" }[value] ?? value;
 }
 
-function bookName(reference: ScriptureReference) {
-  return reference.readable.replace(/\s+\d.*$/, "");
+function ReferenceList({ verses }: { verses: ScriptureReference[] }) {
+  return (
+    <ul className="reference-list">
+      {verses.map((verse) => {
+        const passage = scriptureName(verse);
+        return <li key={verse.osis}><a href={esvLink(passage)} target="_blank" rel="noreferrer">
+          {passage}<span className="sr-only"> (ESV, opens in a new tab)</span>
+        </a></li>;
+      })}
+    </ul>
+  );
 }
 
 function ReferenceGroups({ verses }: { verses: ScriptureReference[] }) {
   const [expanded, setExpanded] = useState(false);
-  const [openBooks, setOpenBooks] = useState<Set<string>>(new Set());
-  const groups = useMemo(() => {
-    const next = new Map<string, ScriptureReference[]>();
-    for (const verse of verses) {
-      const book = bookName(verse);
-      next.set(book, [...(next.get(book) ?? []), verse]);
-    }
-    return [...next.entries()];
-  }, [verses]);
   const preview = verses.slice(0, 6);
-  if (!expanded) return <><div className="reference-list">{preview.map((verse) => <span key={verse.osis}>{verse.readable}</span>)}</div>{verses.length > preview.length && <button type="button" className="place-drawer__action" onClick={() => setExpanded(true)}>View all {verses.length} references</button>}</>;
-  return <div className="reference-groups">{groups.map(([book, references]) => {
-    const isOpen = openBooks.has(book);
-    return <section key={book} className="reference-group"><button type="button" className="reference-group__toggle" aria-expanded={isOpen} onClick={() => setOpenBooks((current) => { const next = new Set(current); if (next.has(book)) next.delete(book); else next.add(book); return next; })}><span>{book}</span><span>{references.length}</span></button>{isOpen && <div className="reference-list">{references.map((verse) => <a key={verse.osis} href={`https://www.openbible.info/labs/cross-references/search?q=${encodeURIComponent(verse.osis)}`} target="_blank" rel="noreferrer">{verse.readable}<span className="sr-only"> (opens OpenBible)</span></a>)}</div>}</section>;
-  })}</div>;
+  if (!expanded) {
+    return <>
+      <ReferenceList verses={preview} />
+      {verses.length > preview.length && <button type="button" className="place-drawer__action" onClick={() => setExpanded(true)}>
+        View all {verses.length} references
+      </button>}
+    </>;
+  }
+
+  const groups = new Map<string, ScriptureReference[]>();
+  for (const verse of verses) {
+    const book = scriptureBook(verse);
+    const group = groups.get(book);
+    if (group) group.push(verse);
+    else groups.set(book, [verse]);
+  }
+  return <div className="reference-groups">
+    {[...groups].map(([book, references], index) => (
+      <details key={book} className="reference-group" open={index === 0}>
+        <summary className="reference-group__toggle">{book} · {references.length}</summary>
+        <ReferenceList verses={references} />
+      </details>
+    ))}
+  </div>;
 }
 
-export function PlaceDrawer({ place, detail, detailStatus, onClose }: { place: BiblicalPlace | null; detail: PlaceDetail | null; detailStatus: "idle" | "loading" | "ready" | "missing" | "error"; onClose: () => void }) {
+function PlacePhoto({ image }: { image: NonNullable<PlaceDetail["identification"]["image"]> }) {
+  const [url, setUrl] = useState<string | null>(image.url);
+  if (!url) return null;
+  return (
+    <figure className="place-drawer__image">
+      {/* The supplied Wikimedia derivative already has an appropriate size. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={url} alt={image.alt} onError={() => setUrl(url === image.url ? image.originalUrl ?? null : null)} />
+      <figcaption>
+        {image.creditUrl ? <a href={image.creditUrl} target="_blank" rel="noreferrer">{image.credit}</a> : image.credit} · {image.license}
+      </figcaption>
+    </figure>
+  );
+}
+
+export function PlaceDrawer({ place, detail, detailStatus, onClose }: {
+  place: BiblicalPlace | null;
+  detail: PlaceDetail | null;
+  detailStatus: "idle" | "loading" | "ready" | "missing" | "error";
+  onClose: () => void;
+}) {
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (document.activeElement === document.body) close.current?.focus();
+  }, []);
+
   if (!place) return null;
   const referenceCount = place.verseCount === 1 ? "1 Scripture reference" : `${place.verseCount} Scripture references`;
-  return <aside className="place-drawer" aria-label={`${place.name} details`}>
-    <button type="button" className="place-drawer__close" onClick={onClose} aria-label="Close place details">×</button>
-    {detail?.identification.image && <figure className="place-drawer__image"><img src={detail.identification.image.url} alt={detail.identification.image.alt} /><figcaption>{detail.identification.image.creditUrl ? <a href={detail.identification.image.creditUrl} target="_blank" rel="noreferrer">{detail.identification.image.credit}</a> : detail.identification.image.credit} · {detail.identification.image.license}</figcaption></figure>}
-    <div className="eyebrow">{place.primaryType ?? "Biblical place"}</div>
-    <h2>{place.name}</h2>
-    <p className="place-drawer__summary">{referenceCount}</p>
-    {detailStatus === "loading" && <p className="place-drawer__loading">Loading place details…</p>}
-    {detailStatus === "error" && <p className="place-drawer__loading">Place details could not load.</p>}
-    {detailStatus === "missing" && <p className="place-drawer__loading">No additional place details are available.</p>}
-    {detail && <>
-      <section className="place-drawer__section"><h3>In Scripture</h3>{detail.verses.length ? <ReferenceGroups verses={detail.verses} /> : <p>No Scripture references are listed for this location.</p>}</section>
-      {detail.identification.description && <section className="place-drawer__section"><h3>Identification</h3><p>{detail.identification.description.map((part, index) => part.kind === "reference" ? <em key={`${part.id}-${index}`} title={`${part.referenceType} reference ${part.id}`}>{part.text}</em> : <span key={`${part.text}-${index}`}>{part.text}</span>)}</p>{detail.identification.hasMultipleIdentifications && <small>This map shows one proposed identification among multiple source identifications.</small>}</section>}
-      {detail.identification.modernLocation && <section className="place-drawer__section"><h3>Present-day location</h3><p>{detail.identification.modernLocation.name}{detail.identification.modernLocation.type ? ` · ${detail.identification.modernLocation.type}` : ""}</p></section>}
-    </>}
-    <section className="place-drawer__section place-drawer__location"><h3>Location</h3><p>{coordinate(place.latitude, "N", "S")} · {coordinate(place.longitude, "E", "W")}</p>{detail?.identification.locationQualification && <small>{locationQualification(detail.identification.locationQualification)}</small>}</section>
-  </aside>;
+  const identification = detail?.identification;
+  const modern = identification?.modernLocation?.name ?? place.modernName;
+  const description = identification?.description;
+  const descriptionText = description?.map(({ text }) => text).join("").trim();
+  const showDescription = !!descriptionText && descriptionText !== modern && descriptionText !== place.name;
+  const qualification = identification?.locationQualification ?? place.identification.coordinateType;
+
+  return (
+    <aside className="place-drawer" aria-labelledby="place-heading">
+      <button ref={close} type="button" className="place-drawer__close" onClick={onClose} aria-label="Close place details">×</button>
+      <p className="eyebrow">{place.primaryType ?? "Biblical place"}</p>
+      <h2 id="place-heading">{place.name}</h2>
+      {modern && <p className="place-drawer__summary">
+        {!identification ? "Mapped location" : identification.hasMultipleIdentifications ? "Proposed location" : "Present-day location"} · {modern}
+      </p>}
+      <p className="place-drawer__coordinates">
+        {coordinate(place.latitude, "N", "S")} · {coordinate(place.longitude, "E", "W")}
+        {qualification && ` · ${locationQualification(qualification)}`}
+      </p>
+      {identification?.image && <PlacePhoto key={identification.image.url} image={identification.image} />}
+      {detailStatus === "loading" && <p className="place-drawer__loading" role="status">Loading place details…</p>}
+      {detailStatus === "error" && <p className="place-drawer__loading" role="status">Place details could not load.</p>}
+      {detailStatus === "missing" && <p className="place-drawer__loading">No additional place details are available.</p>}
+      <section className="place-drawer__section">
+        <h3>{referenceCount} {detail?.verses.length ? <span>· ESV</span> : null}</h3>
+        {detail?.verses.length ? <ReferenceGroups verses={detail.verses} />
+          : place.firstReference ? <ReferenceList verses={[place.firstReference]} />
+          : <p>No Scripture references are listed for this location.</p>}
+      </section>
+      {(showDescription || identification?.hasMultipleIdentifications || !!identification?.voteCount) && (
+        <section className="place-drawer__section">
+          <h3>Identification</h3>
+          {showDescription && <p>{description?.map((part, index) => part.kind === "reference"
+            ? <em key={index}>{part.text}</em> : <span key={index}>{part.text}</span>)}</p>}
+          {identification?.hasMultipleIdentifications && <small>OpenBible lists other possible locations.</small>}
+          {!!identification?.voteCount && <small>{identification.voteCount} contributing {identification.voteCount === 1 ? "vote" : "votes"} in OpenBible</small>}
+        </section>
+      )}
+    </aside>
+  );
 }

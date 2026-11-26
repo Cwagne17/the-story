@@ -13,7 +13,8 @@ export function AtlasControls({ onReset }: { onReset: () => void }) {
       <div className="atlas-control-divider" />
       <span className="atlas-control-legend">
         <i className="legend-dot legend-dot--major" />
-        Major <i className="legend-dot legend-dot--minor" />
+        Major <i className="legend-dot" />
+        Important <i className="legend-dot legend-dot--minor" />
         Minor
       </span>
     </div>
