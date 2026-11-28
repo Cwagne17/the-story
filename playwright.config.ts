@@ -3,6 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 const baseURL = "http://127.0.0.1:3174";
 const desktop = { width: 1440, height: 900 };
 const iphone = devices["iPhone 13"];
+const linuxCI = !!process.env.CI && process.platform === "linux";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -15,8 +16,9 @@ export default defineConfig({
   projects: [
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"], viewport: desktop, launchOptions: { args: ["--enable-unsafe-swiftshader"] } } },
     { name: "desktop-firefox", use: { ...devices["Desktop Firefox"], viewport: desktop,
-      // The GPU-less Linux runner otherwise blocklists WebGL 2 before the map starts.
-      launchOptions: process.env.CI && process.platform === "linux" ? { firefoxUserPrefs: { "webgl.force-enabled": true } } : undefined,
+      // The Linux runner uses Xvfb so Firefox can initialize WebGL through X11.
+      headless: !linuxCI,
+      launchOptions: linuxCI ? { firefoxUserPrefs: { "webgl.force-enabled": true } } : undefined,
     } },
     { name: "desktop-webkit", use: { ...devices["Desktop Safari"], viewport: desktop } },
     { name: "android-chromium", use: { ...devices["Pixel 7"], launchOptions: { args: ["--enable-unsafe-swiftshader"] } } },
