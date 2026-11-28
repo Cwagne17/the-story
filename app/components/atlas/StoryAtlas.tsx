@@ -12,6 +12,8 @@ import { MapCredits } from "./MapCredits";
 import { PlaceDrawer } from "./PlaceDrawer";
 import { TimelineDock } from "./TimelineDock";
 
+const storiesEnabled = process.env.NEXT_PUBLIC_ATLAS_STORIES === "1";
+
 export default function StoryAtlas() {
   const controller = useAtlasController();
   const placeDetails = usePlaceDetails(controller.selectedPlace);
@@ -30,7 +32,7 @@ export default function StoryAtlas() {
   }, []);
 
   const { dismissIntro, setSearchOpen, setPanel, searchOpen, panel, closePlace, closeStory, selectScene, storyView, selectedPlace } = controller;
-  const scene = storyView?.scene ?? null;
+  const scene = storiesEnabled ? storyView?.scene ?? null : null;
   const openSearch = useCallback(() => {
     setPanel(null);
     setSearchOpen(true);
@@ -67,7 +69,8 @@ export default function StoryAtlas() {
         onLayerToggle={controller.toggleLayer} storyOpen={!!scene} hasRegionShading={!!scene?.regions?.some((region) => region.shapePlaceId)}
         onMenuToggle={() => { setSearchOpen(false); setPanel(panel === "menu" ? null : "menu"); dismissIntro(); }}
         search={{
-          open: searchOpen, places, dataFailed, onSelect: controller.selectPlace, onStory: selectScene,
+          open: searchOpen, places, dataFailed, onSelect: controller.selectPlace,
+          onStory: storiesEnabled ? selectScene : undefined,
           onOpen: openSearch, onClose: closeSearch,
         }}
       />
@@ -79,7 +82,7 @@ export default function StoryAtlas() {
         </div>
       )}
       {controller.introVisible && <p className="atlas-startup-credits"><MapCredits /></p>}
-      {!controller.introVisible && !selectedPlace && <TimelineDock catalogOpen={panel === "stories"} view={storyView}
+      {storiesEnabled && !controller.introVisible && !selectedPlace && <TimelineDock catalogOpen={panel === "stories"} view={storyView}
         places={scene?.placeIds.flatMap((id) => places?.find((place) => place.id === id) ?? []) ?? []}
         onToggleCatalog={toggleStories} onCloseStory={closeStory}
         onSelect={selectScene} onPlaceSelect={controller.selectPlace} />}

@@ -12,7 +12,7 @@ type AtlasSearchProps = {
   onOpen: () => void;
   onClose: () => void;
   onSelect: (place: BiblicalPlace) => void;
-  onStory: (story: AtlasStory) => void;
+  onStory?: (story: AtlasStory) => void;
 };
 
 function normalize(value: string) {
@@ -60,17 +60,18 @@ export function AtlasSearch({ open, places, dataFailed, onOpen, onClose, onSelec
     action();
   };
   const normalized = normalize(query);
-  const matchingStories = STORIES.filter((story) => !normalized
-    || normalize(story.title).includes(normalized)
-    || (story.scenes.length === 1 && normalize(story.scenes[0].title).includes(normalized)));
+  const searchLabel = onStory ? "Search places and stories" : "Search places";
   const matches = normalized && places ? searchPlaces(places, normalized) : [];
+  const storyResults = onStory ? STORIES.filter((story) => !normalized
+    || normalize(story.title).includes(normalized)
+    || (story.scenes.length === 1 && normalize(story.scenes[0].title).includes(normalized))).map((story) => ({
+    id: story.id,
+    title: story.title,
+    subtitle: `Story · ${story.period}`,
+    action: () => onStory(story),
+  })) : [];
   const results = [
-    ...matchingStories.map((story) => ({
-      id: story.id,
-      title: story.title,
-      subtitle: `Story · ${story.period}`,
-      action: () => onStory(story),
-    })),
+    ...storyResults,
     ...matches.map((place) => ({
       id: place.id,
       title: place.name,
@@ -90,10 +91,10 @@ export function AtlasSearch({ open, places, dataFailed, onOpen, onClose, onSelec
     }}>
       <label className={`atlas-search ${open ? "is-open" : ""}`}>
         <span className="atlas-search__icon" aria-hidden="true">⌕</span>
-        <input ref={input} role="combobox" aria-label="Search places and stories" aria-autocomplete="list"
+        <input ref={input} role="combobox" aria-label={searchLabel} aria-autocomplete="list"
           aria-expanded={open} aria-controls={open ? "atlas-search-results" : undefined}
           aria-activedescendant={open && currentResult ? `search-${currentResult.id}` : undefined}
-          placeholder="Search places and stories…" value={query}
+          placeholder={`${searchLabel}…`} value={query}
           onFocus={onOpen} onClick={onOpen}
           onChange={(event) => { setQuery(event.target.value); setActive(0); onOpen(); }}
           onKeyDown={(event) => {
@@ -124,7 +125,9 @@ export function AtlasSearch({ open, places, dataFailed, onOpen, onClose, onSelec
           ))}
         </ul>
         {(!places || (normalized && !results.length)) && (
-          <p role="status">{dataFailed ? "Place search is unavailable." : places ? "No places or stories match." : "Loading places…"}</p>
+          <p role="status">{dataFailed ? "Place search is unavailable."
+            : !places ? "Loading places…"
+            : onStory ? "No places or stories match." : "No places match."}</p>
         )}
       </div>}
     </div>
