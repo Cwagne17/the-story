@@ -1,0 +1,157 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { formatReference, parseReference } from "../../lib/scripture/references";
+import { isTranslationId, plainScriptureText, scriptureProvider, sliceChapter,
+  type Passage, type ScriptureInline, type TranslationId } from "../../lib/scripture/provider";
+import { ResponsiveSheet } from "./ResponsiveSheet";
+
+const preferenceKey = "the-story-scripture-translation";
+const names = { bsb: "BSB — Berean Standard Bible", web: "WEB — World English Bible" };
+type LoadResult = { key: string; data: Passage } | { key: string; error: string };
+
+function preferredTranslation(): TranslationId {
+  try {
+    const saved = window.localStorage.getItem(preferenceKey);
+    return isTranslationId(saved) ? saved : "bsb";
+  } catch {
+    return "bsb";
+  }
+}
+
+function ScriptureNote({ note }: { note: Extract<ScriptureInline, { kind: "note" }> }) {
+  const [open, setOpen] = useState(false);
+  const label = note.style === "x" ? "cross-reference" : "footnote";
+  return <span className="scripture-note">
+    <button type="button" aria-label={`${open ? "Hide" : "Show"} ${label}`} aria-expanded={open}
+      onClick={() => setOpen(!open)}>{note.caller === "+" || note.caller === "-" ? (note.style === "x" ? "↗" : "†") : note.caller}</button>
+    {open && <span className="scripture-note__text"><InlineText parts={note.parts} /></span>}
+  </span>;
+}
+
+function InlineText({ parts }: { parts: ScriptureInline[] }) {
+  return parts.map((part, index) => typeof part === "string" ? part :
+    part.kind === "note" ? <ScriptureNote key={index} note={part} /> :
+    <span key={index} className={`scripture-inline-${part.style}`}><InlineText parts={part.parts} /></span>);
+}
+
+export function ScriptureReader({ value, mobile, fromPlace, onClose }: {
+  value: string;
+  mobile: boolean;
+  fromPlace: boolean;
+  onClose: () => void;
+}) {
+  const [original] = useState(() => parseReference(value));
+  const [translation, setTranslation] = useState(preferredTranslation);
+  const [chapterNumber, setChapterNumber] = useState<number | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [result, setResult] = useState<LoadResult | null>(null);
+  const [copyStatus, setCopyStatus] = useState("");
+  const title = useRef<HTMLHeadingElement>(null);
+  const key = `${translation}/${chapterNumber ?? "selected"}/${retry}`;
+
+  useEffect(() => { title.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => {
+    if (!original) return;
+    let current = true;
+    const address = chapterNumber ? { chapter: chapterNumber } : null;
+    const reference = address ? { book: original.book, start: address, end: address } : original;
+    void scriptureProvider.passage(translation, reference).then((data) => {
+      if (current) setResult({ key, data });
+    }).catch((error: unknown) => {
+      if (current) setResult({ key, error: error instanceof RangeError ? error.message : "The Scripture text could not be loaded." });
+    });
+    return () => { current = false; };
+  }, [chapterNumber, key, original, translation]);
+
+  const current = result?.key === key ? result : null;
+  const passage = current && "data" in current ? current.data : null;
+  const chapter = chapterNumber ?? original?.start.chapter ?? 0;
+  const count = original && result && "data" in result ? result.data.translation.chapters[original.book.id] : 0;
+  const label = original
+    ? chapterNumber ? `${original.book.name} ${chapterNumber}` : formatReference(original)
+    : value;
+  const reading = passage && original ? passage.chapters.map((item) => ({
+    ...item, ...sliceChapter(item, original, chapterNumber !== null),
+  })) : [];
+
+  function navigate(next: number | null) {
+    setChapterNumber(next);
+    setCopyStatus("");
+    title.current?.closest(".place-drawer")?.querySelector(".responsive-sheet__body")?.scrollTo({ top: 0 });
+    if (!mobile) title.current?.closest(".place-drawer")?.scrollTo({ top: 0 });
+  }
+
+  async function copy() {
+    const blocks = reading.flatMap((item) => item.blocks.map((block) => {
+      if (block.heading) return plainScriptureText(block.heading).trim();
+      return block.segments.map((segment) =>
+        `${segment.start ? `${segment.verse} ` : ""}${plainScriptureText(segment.parts).trim()}`).join(" ").trim();
+    }));
+    try {
+      await navigator.clipboard.writeText(`${label} (${translation.toUpperCase()})\n\n${blocks.join("\n")}`);
+      setCopyStatus("Passage copied.");
+    } catch {
+      setCopyStatus("Could not copy automatically. You can select and copy the passage text.");
+    }
+  }
+
+  return <ResponsiveSheet className="place-drawer scripture-reader" mobile={mobile} labelId="scripture-heading"
+    subject="Scripture" initialStop="full" closeLabel="Close Scripture reader" onClose={onClose} header={<>
+      <button className="scripture-back" onClick={onClose} type="button">
+        <span aria-hidden="true">← </span>{fromPlace ? "Back to place details" : "Back to story"}
+      </button>
+      <h2 ref={title} tabIndex={-1} id="scripture-heading">{label}</h2>
+    </>}>
+      <div className="scripture-toolbar">
+        <label>Translation
+          <select value={translation} onChange={(event) => {
+            const next = event.target.value;
+            if (!isTranslationId(next)) return;
+            setTranslation(next);
+            setCopyStatus("");
+            try { window.localStorage.setItem(preferenceKey, next); } catch { /* Storage can be disabled. */ }
+          }}>
+            <option value="bsb">{names.bsb}</option>
+            <option value="web">{names.web}</option>
+          </select>
+        </label>
+        {original && <nav aria-label="Scripture chapters">
+          <button type="button" disabled={chapter <= 1} onClick={() => navigate(chapter - 1)}>Previous chapter</button>
+          {chapterNumber ? <button type="button" onClick={() => navigate(null)}>Selected passage</button> :
+            <button type="button" onClick={() => navigate(chapter)}>Read full chapter</button>}
+          <button type="button" disabled={chapter >= count} onClick={() => navigate(chapter + 1)}>Next chapter</button>
+        </nav>}
+      </div>
+      {!original ? <p role="status">This Scripture reference could not be recognized.</p>
+        : !current ? <p role="status">Loading {translation.toUpperCase()} Scripture…</p>
+        : "error" in current ? <p role="status">{current.error} <button type="button" onClick={() => setRetry(retry + 1)}>Try again</button></p>
+        : <>
+          {reading.some((item) => !item.complete) && <p className="scripture-notice" role="status">
+            Some requested verse numbers are unavailable in {translation.toUpperCase()}. The text uses this edition’s numbering.
+          </p>}
+          {original.book.id === "psa" && <p className="scripture-notice">Psalm headings can affect verse numbering across editions.</p>}
+          <div className="scripture-text" key={key}>
+            {reading.map((item) => <section key={item.number} aria-label={`Chapter ${item.number}`}>
+              {reading.length > 1 && <h3>{original.book.name} {item.number}</h3>}
+              {item.blocks.map((block, index) => block.style === "b" ? <div key={index} className="scripture-space" aria-hidden="true" /> :
+                block.heading ? <p key={index} className="scripture-heading"><InlineText parts={block.heading} /></p> :
+                <p key={index} data-scripture-style={block.style}>
+                  {block.segments.map((segment, position) => <span key={position} className={segment.highlighted ? "scripture-selected" : undefined}>
+                    {segment.start && <sup className="scripture-verse">{segment.verse}</sup>}
+                    <InlineText parts={segment.parts} />
+                  </span>)}
+                </p>)}
+            </section>)}
+          </div>
+          <div className="scripture-attribution">
+            <button type="button" onClick={() => void copy()} disabled={!reading.some((item) => item.blocks.length)}>Copy Scripture</button>
+            <span role="status">{copyStatus}</span>
+            <p>{current.data.translation.edition}</p>
+            <p>{current.data.translation.attribution}</p>
+            <a href={current.data.translation.license} target="_blank" rel="noreferrer">About this edition</a>
+            <a href={translation === "bsb" ? "https://berean.bible/" : "https://ebible.org/engwebp/"} target="_blank" rel="noreferrer">Read on the publisher’s site</a>
+          </div>
+        </>}
+    </ResponsiveSheet>;
+}

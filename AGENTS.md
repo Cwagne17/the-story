@@ -387,6 +387,14 @@ add place deep links
 
 Avoid combining multiple major product features into a single implementation unless specifically requested.
 
+## Planning, pull requests, and releases
+
+1. Start with [The Story’s GitHub Project](https://github.com/users/Cwagne17/projects/2). Use the prioritized backlog and current milestone to find the highest-priority Ready issue that fits the request. Check its acceptance criteria, dependencies, linked pull requests, and **Work branch**. Reuse matching issues and open one for new work that needs tracking.
+2. Claim the issue before editing. Move it to **In progress**, set **Work branch**, and use a dedicated branch and Git worktree when sessions overlap. Recheck the claim before starting. Record blockers and handoffs on the issue. See [the product roadmap](docs/ROADMAP.md) for the board conventions.
+3. Commit a coherent change, run the applicable checks, and open a pull request with the scope, validation results, and closing references such as `Closes #123`. Move linked issues to **In review** once the PR is ready. Verify CI and required reviews before merging through the repository’s branch protection rules.
+4. After merging, verify the linked issues closed and move their Project cards to **Done** once the shipped behavior is validated. Clear **Work branch**. If deployment or verification fails, record the failure on the issue and keep it visible on the board.
+5. For an authorized release, check existing tags and releases, choose the next version, and use the changelog for user-facing release notes. Verify production deployment and run a smoke check. Create a GitHub release with a version tag pointing to the exact verified `main` commit. Verify the release URL and tag, and record the deployment and any remaining limitations in the handoff.
+
 ---
 
 # Completion checklist
@@ -413,3 +421,19 @@ In the final summary, state:
 3. files changed
 4. checks run
 5. any known limitations or follow-up work
+
+## Documentation and roadmap maintenance
+
+For meaningful product changes, update `CHANGELOG.md` and the relevant technical documentation. Update the README when live functionality changes. Maintain roadmap and issue status as scope or progress changes. Describe implemented behavior only after verification.
+
+## Scripture integrity
+
+Use authoritative publisher distributions. Preserve translation wording, numbering, and available notes and formatting. Document exact editions, licensing, sources, and conversion limitations. Keep Scripture distinct from commentary and narratives. Never generate, paraphrase, or silently substitute Scripture text.
+
+## Architecture and design
+
+Prefer maintainable changes that preserve static hosting and avoid unnecessary recurring costs. Add infrastructure only to meet a concrete product requirement. Protect private credentials and document significant architectural decisions. Preserve the atlas's visual identity, desktop and mobile behavior, accessible navigation, and predictable dismissal. Reuse existing interface components where practical.
+
+## Testing
+
+Follow the repository's test conventions and add or update coverage for changed behavior. Preserve existing regression tests and run the applicable checks before reporting completion. Identify the actual browser, viewport, and device used during verification.

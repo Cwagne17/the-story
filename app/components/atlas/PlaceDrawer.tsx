@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ResponsiveSheet } from "./ResponsiveSheet";
-import { esvLink, scriptureBook, scriptureName } from "../../lib/atlas/scripture";
+import { scriptureBook, scriptureName } from "../../lib/atlas/scripture";
 import type { BiblicalPlace, PlaceDetail, ScriptureReference } from "../../lib/atlas/types";
 
 function coordinate(value: number, positive: string, negative: string) {
@@ -13,25 +13,27 @@ function locationQualification(value: string) {
   return { point: "Mapped point", "representative point": "Representative point", center: "Approximate center", settlement: "Within the settlement" }[value] ?? value;
 }
 
-function ReferenceList({ verses }: { verses: ScriptureReference[] }) {
+type ReadReference = (reference: string, trigger: HTMLButtonElement) => void;
+
+function ReferenceList({ verses, onRead }: { verses: ScriptureReference[]; onRead: ReadReference }) {
   return (
     <ul className="reference-list">
       {verses.map((verse) => {
         const passage = scriptureName(verse);
-        return <li key={verse.osis}><a href={esvLink(passage)} target="_blank" rel="noreferrer">
-          {passage}<span className="sr-only"> (ESV, opens in a new tab)</span>
-        </a></li>;
+        return <li key={verse.osis}><button type="button" onClick={(event) => onRead(verse.osis, event.currentTarget)}>
+          {passage}
+        </button></li>;
       })}
     </ul>
   );
 }
 
-function ReferenceGroups({ verses }: { verses: ScriptureReference[] }) {
+function ReferenceGroups({ verses, onRead }: { verses: ScriptureReference[]; onRead: ReadReference }) {
   const [expanded, setExpanded] = useState(false);
   const preview = verses.slice(0, 6);
   if (!expanded) {
     return <>
-      <ReferenceList verses={preview} />
+      <ReferenceList verses={preview} onRead={onRead} />
       {verses.length > preview.length && <button type="button" className="place-drawer__action" onClick={() => setExpanded(true)}>
         View all {verses.length} references
       </button>}
@@ -49,7 +51,7 @@ function ReferenceGroups({ verses }: { verses: ScriptureReference[] }) {
     {[...groups].map(([book, references], index) => (
       <details key={book} className="reference-group" open={index === 0}>
         <summary className="reference-group__toggle">{book} · {references.length}</summary>
-        <ReferenceList verses={references} />
+        <ReferenceList verses={references} onRead={onRead} />
       </details>
     ))}
   </div>;
@@ -70,11 +72,12 @@ function PlacePhoto({ image }: { image: NonNullable<PlaceDetail["identification"
   );
 }
 
-export function PlaceDrawer({ place, detail, detailStatus, mobile, onClose }: {
+export function PlaceDrawer({ place, detail, detailStatus, mobile, onRead, onClose }: {
   place: BiblicalPlace | null;
   detail: PlaceDetail | null;
   detailStatus: "idle" | "loading" | "ready" | "missing" | "error";
   mobile: boolean;
+  onRead: ReadReference;
   onClose: () => void;
 }) {
 
@@ -101,9 +104,9 @@ export function PlaceDrawer({ place, detail, detailStatus, mobile, onClose }: {
       {detailStatus === "error" && <p className="place-drawer__loading" role="status">Place details could not load.</p>}
       {detailStatus === "missing" && <p className="place-drawer__loading">No additional place details are available.</p>}
       <section className="place-drawer__section">
-        <h3>{referenceCount} {detail?.verses.length ? <span>· ESV</span> : null}</h3>
-        {detail?.verses.length ? <ReferenceGroups verses={detail.verses} />
-          : place.firstReference ? <ReferenceList verses={[place.firstReference]} />
+        <h3>{referenceCount}</h3>
+        {detail?.verses.length ? <ReferenceGroups verses={detail.verses} onRead={onRead} />
+          : place.firstReference ? <ReferenceList verses={[place.firstReference]} onRead={onRead} />
           : <p>No Scripture references are listed for this location.</p>}
       </section>
     </ResponsiveSheet>

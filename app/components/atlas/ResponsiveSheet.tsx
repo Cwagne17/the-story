@@ -4,15 +4,19 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "
 
 import { stepSheet, swipeSheet, type SheetStop } from "../../lib/atlas/sheet";
 
-export function ResponsiveSheet({ mobile, labelId, className, header, children, onClose }: {
+export function ResponsiveSheet({ mobile, labelId, className, header, children, onClose,
+  initialStop = "collapsed", subject = "place", closeLabel = "Close place details" }: {
   mobile: boolean;
   labelId: string;
   className: string;
   header: ReactNode;
   children: ReactNode;
   onClose: () => void;
+  initialStop?: SheetStop;
+  subject?: string;
+  closeLabel?: string;
 }) {
-  const [size, setSize] = useState<SheetStop>("collapsed");
+  const [size, setSize] = useState<SheetStop>(initialStop);
   const gesture = useRef<{ id: number; startY: number; moved: boolean } | null>(null);
   const close = useRef<HTMLButtonElement>(null);
 
@@ -35,7 +39,7 @@ export function ResponsiveSheet({ mobile, labelId, className, header, children, 
       <div className="responsive-sheet__header">
         {mobile && <div className="responsive-sheet__controls">
           <button ref={handle} type="button" className="responsive-sheet__handle"
-            aria-label={size === "full" ? "Collapse place sheet" : "Expand place sheet"}
+            aria-label={`${size === "full" ? "Collapse" : "Expand"} ${subject} sheet`}
             onPointerDown={(event) => {
               if (!event.isPrimary || event.button !== 0) return;
               gesture.current = { id: event.pointerId, startY: event.clientY, moved: false };
@@ -47,17 +51,17 @@ export function ResponsiveSheet({ mobile, labelId, className, header, children, 
               gesture.current = null;
             }}><span aria-hidden="true" /></button>
           {size === "expanded" && <button type="button" className="responsive-sheet__collapse"
-            aria-label="Collapse place sheet" onClick={() => {
+            aria-label={`Collapse ${subject} sheet`} onClick={() => {
               setSize("collapsed");
               handle.current?.focus({ preventScroll: true });
             }}>⌄</button>}
         </div>}
         <button ref={close} type="button" className="place-drawer__close" onClick={onClose}
-          aria-label="Close place details">×</button>
+          aria-label={closeLabel}>×</button>
         {header}
       </div>
       <div className="responsive-sheet__body" inert={mobile && size === "collapsed"}
-        tabIndex={mobile && size !== "collapsed" ? 0 : undefined} aria-label={mobile && size !== "collapsed" ? "Place information" : undefined}>
+        tabIndex={mobile && size !== "collapsed" ? 0 : undefined} aria-label={mobile && size !== "collapsed" ? `${subject === "place" ? "Place information" : subject}` : undefined}>
         {children}
       </div>
     </aside>

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { esvLink } from "../../lib/atlas/scripture";
 import { STORIES, type AtlasStory, type StoryScene } from "../../lib/atlas/stories";
 import type { BiblicalPlace } from "../../lib/atlas/types";
 
@@ -12,9 +11,10 @@ type TimelineDockProps = {
   onCloseStory: () => void;
   onSelect: (story: AtlasStory, scene?: StoryScene) => void;
   onPlaceSelect: (place: BiblicalPlace) => void;
+  onRead: (reference: string, trigger: HTMLButtonElement) => void;
 };
 
-export function TimelineDock({ mobile, catalogOpen, view, places, onToggleCatalog, onCloseStory, onSelect, onPlaceSelect }: TimelineDockProps) {
+export function TimelineDock({ mobile, catalogOpen, view, places, onToggleCatalog, onCloseStory, onSelect, onPlaceSelect, onRead }: TimelineDockProps) {
   const entry = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const story = view?.story;
@@ -88,9 +88,8 @@ export function TimelineDock({ mobile, catalogOpen, view, places, onToggleCatalo
         <p>{scene.summary}</p>
       </div>
       <div className="timeline-dock__links">
-        <a href={esvLink(scene.passage)} target="_blank" rel="noreferrer">{scene.passage} (ESV)</a>
-        {scene.relatedPassages?.map((passage) => (
-          <a key={passage} href={esvLink(passage)} target="_blank" rel="noreferrer">{passage} (ESV)</a>
+        {[scene.passage, ...(scene.relatedPassages ?? [])].map((passage) => (
+          <button type="button" key={passage} onClick={(event) => onRead(passage, event.currentTarget)}>{passage}</button>
         ))}
       </div>
       {scene.routePlaceIds && <p className="timeline-route-note">Dashed lines connect selected stops. The paths are schematic.</p>}

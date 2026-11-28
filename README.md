@@ -1,50 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<div align="center">
+  <img src="public/logo-transparent.png" width="112" height="112" alt="The Story compass and cross">
 
-## Getting Started
+  <h1>The Story</h1>
 
-First, run the development server:
+  <p><strong>Explore the world of Scripture.</strong></p>
+  <p>66 books. Thousands of years. One unfolding story.</p>
+  <p><a href="https://thestory.chriswagner.dev"><strong>Explore The Story →</strong></a></p>
+</div>
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+[![The Story atlas landing screen, showing the eastern Mediterranean and the lands of Scripture](docs/images/home-page.png)](https://thestory.chriswagner.dev)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Read with a sense of place
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The Story is an interactive biblical geography and study platform. Find a place on the map, see how it relates to neighboring places, and read the passages that mention it. The terrain can help you picture the distances people traveled and the regions that shaped their lives.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The project’s mission is to make the geography and historical context of Scripture accessible to anyone studying the Bible.
 
-## Learn More
+## Explore the atlas
 
-To learn more about Next.js, take a look at the following resources:
+- **Find places and regions.** Search by name, adjust map layers, and see how settlements and landscapes relate to one another.
+- **Follow a reference into Scripture.** Read passages in the Berean Standard Bible or World English Bible, open a full chapter, and return to the place you were exploring.
+- **Examine the evidence.** Location details include coordinates, identification qualifications, imagery where available, and source credits.
+- **Use the atlas on desktop or mobile.** The map stays central, with responsive search and scrollable place and Scripture panels.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Where The Story is headed
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The [product roadmap](docs/ROADMAP.md) outlines curated interactive stories, a visual Story Studio, historical timelines and changing boundaries, Scripture-driven exploration, richer context, and additional translations. The [changelog](CHANGELOG.md) records what has been implemented.
 
-## Deploy to AWS
+## Sources and acknowledgments
 
-See the [production deployment guide](docs/DEPLOYMENT.md) for CDK, GitHub Actions, Cloudflare DNS, and the optional DynamoDB table.
+Biblical geography comes from [OpenBible.info](https://www.openbible.info/geo/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Map data and terrain are provided by [OpenFreeMap](https://openfreemap.org/), [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), and [Natural Earth](https://www.naturalearthdata.com/). Location photos carry their credits in the atlas. The [Scripture documentation](docs/SCRIPTURE.md) lists translation editions, publisher sources, and redistribution terms.
 
-## Testing the atlas
+## Support the project
 
-```bash
-npm ci
-npm exec -- playwright install chromium firefox webkit
-npm run lint
-npm run typecheck
-npm run test:unit
-npm run test:e2e
-npm run build:static
-```
+The Story is independently developed to make biblical study more accessible. If you find it useful, you can share it or support the developer.
 
-The browser suite starts a production Next.js build with Stories enabled so it can verify the feature while production keeps its current flag setting. It covers desktop Chromium, Firefox, and WebKit, Android Chromium, and iPhone WebKit in portrait, a 320 × 568 viewport, and landscape. The suite supplies deterministic tile and photo responses for the atlas tests. Run `PLAYWRIGHT_LIVE_MAP=1 npm run test:e2e -- --project=desktop-chromium --grep @live` to check real OpenFreeMap tiles and atlas data.
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Christopher%20Wagner-0077B5?logo=linkedin)](https://www.linkedin.com/in/cwagnerdevops)
 
-Open the reports and screenshots with `npm exec -- playwright show-report`. The suite compares isolated navigation and search screenshots and captures entire atlas states for visual review. CI uploads reports, screenshots, and traces on failure. The viewport tests emulate mobile browsers. Use a physical iPhone to verify Safari toolbar transitions, the software keyboard, and multi-touch gestures.
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-Support-FFDD00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/cwagne17)
+
+## Develop and contribute
+
+See the [development guide](docs/DEVELOPMENT.md) for local setup, tests, and contributions, or the [deployment guide](docs/DEPLOYMENT.md) for the static AWS deployment. Bugs and feature requests are welcome in [GitHub Issues](https://github.com/Cwagne17/the-story/issues).
