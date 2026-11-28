@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { ResponsiveSheet } from "./ResponsiveSheet";
 import { esvLink, scriptureBook, scriptureName } from "../../lib/atlas/scripture";
 import type { BiblicalPlace, PlaceDetail, ScriptureReference } from "../../lib/atlas/types";
 
@@ -69,16 +70,13 @@ function PlacePhoto({ image }: { image: NonNullable<PlaceDetail["identification"
   );
 }
 
-export function PlaceDrawer({ place, detail, detailStatus, onClose }: {
+export function PlaceDrawer({ place, detail, detailStatus, mobile, onClose }: {
   place: BiblicalPlace | null;
   detail: PlaceDetail | null;
   detailStatus: "idle" | "loading" | "ready" | "missing" | "error";
+  mobile: boolean;
   onClose: () => void;
 }) {
-  const close = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (document.activeElement === document.body) close.current?.focus();
-  }, []);
 
   if (!place) return null;
   const referenceCount = place.verseCount === 1 ? "1 Scripture reference" : `${place.verseCount} Scripture references`;
@@ -87,8 +85,7 @@ export function PlaceDrawer({ place, detail, detailStatus, onClose }: {
   const qualification = identification?.locationQualification ?? place.identification.coordinateType;
 
   return (
-    <aside className="place-drawer" aria-labelledby="place-heading">
-      <button ref={close} type="button" className="place-drawer__close" onClick={onClose} aria-label="Close place details">×</button>
+    <ResponsiveSheet mobile={mobile} className="place-drawer" labelId="place-heading" onClose={onClose} header={<>
       <p className="eyebrow">{place.primaryType ?? "Biblical place"}</p>
       <h2 id="place-heading">{place.name}</h2>
       {modern && <p className="place-drawer__summary">
@@ -98,6 +95,7 @@ export function PlaceDrawer({ place, detail, detailStatus, onClose }: {
         {coordinate(place.latitude, "N", "S")} · {coordinate(place.longitude, "E", "W")}
         {qualification && ` · ${locationQualification(qualification)}`}
       </p>
+      </>}>
       {identification?.image && <PlacePhoto key={identification.image.url} image={identification.image} />}
       {detailStatus === "loading" && <p className="place-drawer__loading" role="status">Loading place details…</p>}
       {detailStatus === "error" && <p className="place-drawer__loading" role="status">Place details could not load.</p>}
@@ -108,6 +106,6 @@ export function PlaceDrawer({ place, detail, detailStatus, onClose }: {
           : place.firstReference ? <ReferenceList verses={[place.firstReference]} />
           : <p>No Scripture references are listed for this location.</p>}
       </section>
-    </aside>
+    </ResponsiveSheet>
   );
 }

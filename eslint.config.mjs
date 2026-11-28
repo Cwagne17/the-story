@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "cdk.out/**",
+    "playwright-report/**",
+    "test-results/**",
     "next-env.d.ts",
     "public/maplibre/**",
   ]),

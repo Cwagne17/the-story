@@ -7,6 +7,7 @@ import type { BiblicalPlace } from "../../lib/atlas/types";
 
 type AtlasSearchProps = {
   open: boolean;
+  sheet?: boolean;
   places: BiblicalPlace[] | null;
   dataFailed: boolean;
   onOpen: () => void;
@@ -37,12 +38,13 @@ function searchPlaces(places: BiblicalPlace[], query: string) {
     .map(({ place }) => place);
 }
 
-export function AtlasSearch({ open, places, dataFailed, onOpen, onClose, onSelect, onStory }: AtlasSearchProps) {
+export function AtlasSearch({ open, places, dataFailed, onOpen, onClose, onSelect, onStory, sheet = false }: AtlasSearchProps) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (sheet) return;
     const focusSearch = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return;
       event.preventDefault();
@@ -51,7 +53,7 @@ export function AtlasSearch({ open, places, dataFailed, onOpen, onClose, onSelec
     };
     window.addEventListener("keydown", focusSearch);
     return () => window.removeEventListener("keydown", focusSearch);
-  }, [onOpen]);
+  }, [onOpen, sheet]);
 
   const select = (action: () => void) => {
     setQuery("");
@@ -86,8 +88,8 @@ export function AtlasSearch({ open, places, dataFailed, onOpen, onClose, onSelec
   const currentResult = results[active];
 
   return (
-    <div className="atlas-search-wrap" onBlur={(event) => {
-      if (!event.currentTarget.contains(event.relatedTarget)) onClose();
+    <div className="atlas-search-wrap" data-atlas-overlay onBlur={(event) => {
+      if (!sheet && !event.currentTarget.contains(event.relatedTarget)) onClose();
     }}>
       <label className={`atlas-search ${open ? "is-open" : ""}`}>
         <span className="atlas-search__icon" aria-hidden="true">⌕</span>
@@ -95,8 +97,8 @@ export function AtlasSearch({ open, places, dataFailed, onOpen, onClose, onSelec
           aria-expanded={open} aria-controls={open ? "atlas-search-results" : undefined}
           aria-activedescendant={open && currentResult ? `search-${currentResult.id}` : undefined}
           placeholder={`${searchLabel}…`} value={query}
-          onFocus={onOpen} onClick={onOpen}
-          onChange={(event) => { setQuery(event.target.value); setActive(0); onOpen(); }}
+          onFocus={sheet ? undefined : onOpen} onClick={sheet ? undefined : onOpen}
+          onChange={(event) => { setQuery(event.target.value); setActive(0); if (!sheet) onOpen(); }}
           onKeyDown={(event) => {
             if (event.key === "Escape" && open) {
               event.stopPropagation();
@@ -112,7 +114,7 @@ export function AtlasSearch({ open, places, dataFailed, onOpen, onClose, onSelec
               requestAnimationFrame(() => document.getElementById(`search-${results[next].id}`)?.scrollIntoView({ block: "nearest" }));
             }
           }} />
-        <kbd aria-hidden="true">⌘ / Ctrl K</kbd>
+        {!sheet && <kbd aria-hidden="true">⌘ / Ctrl K</kbd>}
       </label>
       {open && <div className="atlas-popover atlas-search-panel">
         <ul id="atlas-search-results" role="listbox" aria-label="Search results">

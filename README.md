@@ -32,3 +32,19 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 ## Deploy to AWS
 
 See the [production deployment guide](docs/DEPLOYMENT.md) for CDK, GitHub Actions, Cloudflare DNS, and the optional DynamoDB table.
+
+## Testing the atlas
+
+```bash
+npm ci
+npm exec -- playwright install chromium firefox webkit
+npm run lint
+npm run typecheck
+npm run test:unit
+npm run test:e2e
+npm run build:static
+```
+
+The browser suite starts a production Next.js build with Stories enabled so it can verify the feature while production keeps its current flag setting. It covers desktop Chromium, Firefox, and WebKit, Android Chromium, and iPhone WebKit in portrait, a 320 × 568 viewport, and landscape. The suite supplies deterministic tile and photo responses for the atlas tests. Run `PLAYWRIGHT_LIVE_MAP=1 npm run test:e2e -- --project=desktop-chromium --grep @live` to check real OpenFreeMap tiles and atlas data.
+
+Open the reports and screenshots with `npm exec -- playwright show-report`. The suite compares isolated navigation and search screenshots and captures entire atlas states for visual review. CI uploads reports, screenshots, and traces on failure. The viewport tests emulate mobile browsers. Use a physical iPhone to verify Safari toolbar transitions, the software keyboard, and multi-touch gestures.

@@ -1,12 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
+import { useAtlasMobile } from "../../hooks/useAtlasMobile";
 import { useAtlasController } from "../../hooks/useAtlasController";
 import { usePlaceDetails } from "../../hooks/usePlaceDetails";
 import { loadPlaces } from "../../lib/atlas/data";
 import type { BiblicalPlace } from "../../lib/atlas/types";
 import { AtlasIntro } from "./AtlasIntro";
 import { AtlasMap } from "./AtlasMap";
+import { AtlasMobileNav } from "./AtlasMobileNav";
+import { MobileSearchSheet } from "./MobileSearchSheet";
 import { AtlasTopBar } from "./AtlasTopBar";
 import { MapCredits } from "./MapCredits";
 import { PlaceDrawer } from "./PlaceDrawer";
@@ -16,6 +20,7 @@ const storiesEnabled = process.env.NEXT_PUBLIC_ATLAS_STORIES === "1";
 
 export default function StoryAtlas() {
   const controller = useAtlasController();
+  const mobile = useAtlasMobile();
   const placeDetails = usePlaceDetails(controller.selectedPlace);
   const [places, setPlaces] = useState<BiblicalPlace[] | null>(null);
   const [dataFailed, setDataFailed] = useState(false);
@@ -31,49 +36,44 @@ export default function StoryAtlas() {
     return () => request.abort();
   }, []);
 
-  const { dismissIntro, setSearchOpen, setPanel, searchOpen, panel, closePlace, closeStory, selectScene, storyView, selectedPlace } = controller;
+  const { dismissIntro, overlay, closeOverlay, openSearch, closePlace, closeStory, selectScene, storyView, selectedPlace } = controller;
   const scene = storiesEnabled ? storyView?.scene ?? null : null;
-  const openSearch = useCallback(() => {
-    setPanel(null);
-    setSearchOpen(true);
-    dismissIntro();
-  }, [setPanel, setSearchOpen, dismissIntro]);
-  const closeSearch = useCallback(() => setSearchOpen(false), [setSearchOpen]);
-  const toggleStories = () => {
-    setSearchOpen(false);
-    setPanel(panel === "stories" ? null : "stories");
-    dismissIntro();
+  const search = {
+    open: overlay === "search", places, dataFailed, onSelect: controller.selectPlace,
+    onStory: storiesEnabled ? selectScene : undefined, onOpen: openSearch, onClose: closeOverlay,
   };
+  // Keep Safari's search input focus inside the tap that opens the dialog.
+  const openMobileSearch = () => flushSync(openSearch);
+  const toggleStories = () => controller.toggleOverlay("stories");
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        if (searchOpen) closeSearch();
-        else if (panel) setPanel(null);
-        else if (selectedPlace) closePlace();
-        else if (scene) closeStory();
-      }
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (overlay) closeOverlay();
+      else if (selectedPlace) closePlace();
+      else if (scene) closeStory();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [closeSearch, setPanel, searchOpen, panel, closePlace, closeStory, scene, selectedPlace]);
+  }, [overlay, closeOverlay, closePlace, closeStory, scene, selectedPlace]);
 
   return (
-    <main className="atlas-shell">
+    <main className="atlas-shell" data-map-status={dataFailed ? "data-error" : status} onPointerDown={(event) => {
+      if (overlay && !(event.target as Element).closest("[data-atlas-overlay]")) closeOverlay();
+    }}>
       <AtlasMap places={places} layerVisibility={controller.layerVisibility} selectedPlace={selectedPlace}
+        mobile={mobile} zoomCommand={controller.zoomCommand}
         scene={scene} resetVersion={controller.resetVersion} onMapReady={onMapReady}
-        onBaseStyleError={onBaseStyleError} onExplore={dismissIntro} onSelectPlace={controller.selectPlace} />
+        onBaseStyleError={onBaseStyleError} onExplore={dismissIntro} onMapTap={controller.onMapTap} />
       <div className={`atlas-wash ${controller.introVisible ? "is-visible" : ""}`} aria-hidden="true" />
       <AtlasIntro visible={controller.introVisible} onExplore={dismissIntro} />
-      <AtlasTopBar
-        onReset={controller.reset} menuOpen={panel === "menu"} visibility={controller.layerVisibility}
+      <AtlasTopBar mobile={mobile} onReset={controller.reset} overlay={overlay} visibility={controller.layerVisibility}
         onLayerToggle={controller.toggleLayer} storyOpen={!!scene} hasRegionShading={!!scene?.regions?.some((region) => region.shapePlaceId)}
-        onMenuToggle={() => { setSearchOpen(false); setPanel(panel === "menu" ? null : "menu"); dismissIntro(); }}
-        search={{
-          open: searchOpen, places, dataFailed, onSelect: controller.selectPlace,
-          onStory: storiesEnabled ? selectScene : undefined,
-          onOpen: openSearch, onClose: closeSearch,
-        }}
-      />
+        onToggle={controller.toggleOverlay} onZoom={controller.zoom} search={search} />
+      {mobile && !controller.introVisible && <AtlasMobileNav storiesEnabled={storiesEnabled}
+        destination={overlay === "search" ? "search" : overlay === "stories" || scene ? "stories" : "explore"}
+        explore={controller.explore} search={openMobileSearch} stories={toggleStories} />}
+      {mobile && search.open && <MobileSearchSheet {...search} />}
       {(dataFailed || status !== "ready") && (
         <div className={`atlas-status ${dataFailed || status === "style-error" ? "is-error" : ""}`}
           role={dataFailed || status === "style-error" ? "alert" : "status"}>
@@ -82,12 +82,12 @@ export default function StoryAtlas() {
         </div>
       )}
       {controller.introVisible && <p className="atlas-startup-credits"><MapCredits /></p>}
-      {storiesEnabled && !controller.introVisible && !selectedPlace && <TimelineDock catalogOpen={panel === "stories"} view={storyView}
+      {storiesEnabled && !controller.introVisible && !selectedPlace && overlay !== "search" && <TimelineDock mobile={mobile} catalogOpen={overlay === "stories"} view={storyView}
         places={scene?.placeIds.flatMap((id) => places?.find((place) => place.id === id) ?? []) ?? []}
         onToggleCatalog={toggleStories} onCloseStory={closeStory}
         onSelect={selectScene} onPlaceSelect={controller.selectPlace} />}
       <PlaceDrawer key={selectedPlace?.id} place={selectedPlace} detail={placeDetails.detail}
-        detailStatus={placeDetails.status} onClose={closePlace} />
+        detailStatus={placeDetails.status} mobile={mobile} onClose={closePlace} />
     </main>
   );
 }

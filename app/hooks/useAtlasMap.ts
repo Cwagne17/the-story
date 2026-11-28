@@ -23,15 +23,17 @@ export type AtlasMapOptions = {
   scene: StoryScene | null;
   selectedPlace: BiblicalPlace | null;
   resetVersion: number;
+  mobile: boolean;
+  zoomCommand: { delta: 1 | -1 } | null;
   onMapReady: () => void;
   onBaseStyleError: () => void;
   onExplore: () => void;
-  onSelectPlace: (place: BiblicalPlace) => void;
+  onMapTap: (place: BiblicalPlace | null) => void;
 };
 
 export function useAtlasMap({
-  containerRef, places, layerVisibility, scene, selectedPlace, resetVersion,
-  onMapReady, onBaseStyleError, onExplore, onSelectPlace,
+  containerRef, places, layerVisibility, scene, selectedPlace, resetVersion, mobile, zoomCommand,
+  onMapReady, onBaseStyleError, onExplore, onMapTap,
 }: AtlasMapOptions & { containerRef: React.RefObject<HTMLDivElement | null> }) {
   const mapRef = useRef<Map | null>(null);
   const [styleReady, setStyleReady] = useState(false);
@@ -49,6 +51,7 @@ export function useAtlasMap({
         minZoom: 2,
         maxZoom: 12,
         renderWorldCopies: false,
+        trackResize: false,
         attributionControl: false,
       });
     } catch {
@@ -56,6 +59,8 @@ export function useAtlasMap({
       return;
     }
     mapRef.current = map;
+    const resizeObserver = new ResizeObserver(() => map.resize());
+    resizeObserver.observe(container);
     map.dragRotate.disable();
     map.touchZoomRotate.disableRotation();
     const explore = (event: { originalEvent?: unknown }) => {
@@ -69,6 +74,7 @@ export function useAtlasMap({
       console.warn("Atlas map resource failed", event.error.message);
     });
     return () => {
+      resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;
     };
@@ -86,7 +92,8 @@ export function useAtlasMap({
       const { x, y } = event.point;
       let bestDistance = Infinity;
       let bestPlace: BiblicalPlace | undefined;
-      for (const feature of map.queryRenderedFeatures([[x - 8, y - 8], [x + 8, y + 8]], { layers: markerLayers })) {
+      const radius = mobile ? 11 : 8;
+      for (const feature of map.queryRenderedFeatures([[x - radius, y - radius], [x + radius, y + radius]], { layers: markerLayers })) {
         const place = byId.get(feature.properties.id);
         if (!place) continue;
         const point = map.project([place.longitude, place.latitude]);
@@ -99,22 +106,52 @@ export function useAtlasMap({
       }
       return bestPlace;
     };
+    let activation: ReturnType<typeof setTimeout> | undefined;
+    const cancelActivation = () => clearTimeout(activation);
+    const cancelOutsideMap = (event: PointerEvent) => {
+      if (event.target instanceof Node && !map.getCanvasContainer().contains(event.target)) cancelActivation();
+    };
     const select = (event: MapMouseEvent) => {
+      cancelActivation();
+      if (event.originalEvent.detail > 1) return;
       onExplore();
       const place = findPlace(event);
-      if (place) onSelectPlace(place);
+      // Double-click/tap zoom can begin after MapLibre emits its first click.
+      activation = setTimeout(() => onMapTap(place ?? null), 300);
     };
     const hover = (event: MapMouseEvent) => {
       map.getCanvas().style.cursor = findPlace(event) ? "pointer" : "";
     };
     map.on("click", select);
+    map.on("dragstart", cancelActivation);
+    map.on("zoomstart", cancelActivation);
+    document.addEventListener("pointerdown", cancelOutsideMap, true);
     map.on("mousemove", hover);
     onMapReady();
     return () => {
       map.off("click", select);
+      map.off("dragstart", cancelActivation);
+      map.off("zoomstart", cancelActivation);
+      document.removeEventListener("pointerdown", cancelOutsideMap, true);
       map.off("mousemove", hover);
+      cancelActivation();
     };
-  }, [places, styleReady, onMapReady, onSelectPlace, onExplore]);
+  }, [places, styleReady, onMapReady, onMapTap, onExplore, mobile]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !places || !styleReady) return;
+    for (const tier of PLACE_TIERS) {
+      map.setLayerZoomRange(tier.id, mobile ? tier.mobileMinZoom : tier.minZoom, 24);
+    }
+  }, [places, styleReady, mobile]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !zoomCommand) return;
+    const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 250;
+    map.zoomTo(map.getZoom() + zoomCommand.delta, { duration });
+  }, [zoomCommand]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -158,7 +195,7 @@ export function useAtlasMap({
     const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 800;
     if (selectedPlace) {
       const width = map.getContainer().clientWidth;
-      const offset: [number, number] = width < 768 ? [0, -map.getContainer().clientHeight * 0.32] : [-Math.min(200, width / 4), 0];
+      const offset: [number, number] = mobile ? [0, -map.getContainer().clientHeight * 0.26] : [-Math.min(200, width / 4), 0];
       map.easeTo({
         center: [selectedPlace.longitude, selectedPlace.latitude],
         zoom: Math.max(map.getZoom(), 6.25),
@@ -166,8 +203,7 @@ export function useAtlasMap({
         duration,
       });
     } else if (scene) {
-      const { clientHeight, clientWidth } = map.getContainer();
-      const mobile = clientWidth < 768;
+      const { clientHeight } = map.getContainer();
       const pictureHeight = mobile ? Math.min(clientHeight * 0.48, 396) : 338;
       const inlinePadding = mobile ? 42 : 30;
       map.fitBounds(scene.bounds, {
@@ -177,7 +213,7 @@ export function useAtlasMap({
     } else if (reset || sceneChanged) {
       map.easeTo({ center: INITIAL_CENTER, zoom: INITIAL_ZOOM, duration });
     }
-  }, [styleReady, selectedPlace, scene, resetVersion]);
+  }, [styleReady, selectedPlace, scene, resetVersion, mobile]);
 }
 
 function addPlaceLayers(map: Map, places: BiblicalPlace[]) {

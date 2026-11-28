@@ -4,3 +4,5 @@ node_modules
 /cdk.out/
 /cdk.context.json
 /public/maplibre/
+/playwright-report/
+/test-results/

@@ -1,0 +1,338 @@
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import type { FeatureCollection, Point } from "geojson";
+import { INITIAL_CENTER } from "../../app/lib/atlas/constants";
+
+async function mockExternalAssets(page: Page) {
+  await page.route("https://tiles.openfreemap.org/**", async (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === "/planet") {
+      await route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: {
+        tilejson: "3.0.0", minzoom: 0, maxzoom: 14,
+        tiles: ["https://tiles.openfreemap.org/test/{z}/{x}/{y}.pbf"],
+      } });
+    } else if (pathname.endsWith(".png")) {
+      await route.fulfill({ headers: { "access-control-allow-origin": "*" }, contentType: "image/png",
+        body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aGqkAAAAASUVORK5CYII=", "base64") });
+    } else {
+      await route.fulfill({ headers: { "access-control-allow-origin": "*" }, contentType: "application/x-protobuf", body: "" });
+    }
+  });
+  await page.route("https://upload.wikimedia.org/**", (route) => route.fulfill({
+    contentType: "image/svg+xml",
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="220"><rect width="400" height="220" fill="#594631"/></svg>',
+  }));
+}
+
+async function isolateMarkers(page: Page) {
+  const data = JSON.parse(await readFile("public/data/biblical-places.geojson", "utf8")) as FeatureCollection<Point, { id: string }>;
+  const jerusalem = data.features.find(({ properties }) => properties.id === "a15257a");
+  const babylon = data.features.find(({ properties }) => properties.id === "a217d18");
+  if (!jerusalem || !babylon) throw new Error("Expected Jerusalem and Babylon in the generated atlas data");
+  jerusalem.geometry.coordinates = INITIAL_CENTER;
+  await page.route("**/data/biblical-places.geojson", (route) => route.fulfill({ json: { ...data, features: [jerusalem, babylon] } }));
+}
+
+test("landing, keyboard-readable search, place imagery and references", async ({ page }, info) => {
+  test.skip(info.project.name.includes("mobile") || info.project.name.startsWith("iphone") || info.project.name.startsWith("android"));
+  await mockExternalAssets(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Explore the World of Scripture" })).toBeVisible();
+  await page.getByRole("button", { name: "Explore the map" }).click();
+  const input = page.getByRole("combobox", { name: /Search places/ });
+  await input.fill("Jerusalem");
+  await expect(page.getByRole("option", { name: /^Jerusalem/ }).first()).toBeVisible();
+  await input.press("Enter");
+  const place = page.getByRole("complementary", { name: "Jerusalem" });
+  await expect(place.getByRole("img")).toBeVisible();
+  await expect(place.getByText("31.777° N", { exact: false })).toBeVisible();
+  await expect(place.getByRole("link", { name: /^Joshua 10:1/ }).first()).toBeVisible();
+  await place.getByRole("button", { name: /View all.*references/ }).click();
+  await expect(place.getByText(/Joshua · /)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(place).toHaveCount(0);
+});
+
+const ready = (page: Page) => expect(page.locator('main[data-map-status="ready"]')).toBeVisible();
+const map = (page: Page) => page.locator(".maplibregl-canvas");
+const sheet = (page: Page, place: string) => page.getByRole("complementary", { name: place, exact: true });
+const atlasNav = (page: Page) => page.getByRole("navigation", { name: "Atlas navigation" });
+
+async function explore(page: Page) {
+  await mockExternalAssets(page);
+  await page.goto("/");
+  await ready(page);
+  await page.getByRole("button", { name: "Explore the map" }).click();
+}
+
+async function find(page: Page, place: string, mobile: boolean) {
+  if (mobile) await atlasNav(page).getByRole("button", { name: "Search", exact: true }).click();
+  const input = page.getByRole("combobox", { name: /Search places/ });
+  await input.fill(place);
+  await page.getByRole("option", { name: new RegExp(`^${place}\\b`, "i") }).first().click();
+}
+
+async function assertViewport(page: Page) {
+  const dimensions = await page.evaluate(() => ({
+    width: window.innerWidth, height: window.innerHeight,
+    documentWidth: document.documentElement.scrollWidth,
+    documentHeight: document.documentElement.scrollHeight,
+    shell: document.querySelector("main")!.getBoundingClientRect().toJSON(),
+  }));
+  expect(dimensions.documentWidth).toBe(dimensions.width);
+  expect(dimensions.documentHeight).toBe(dimensions.height);
+  expect(dimensions.shell.width).toBe(dimensions.width);
+  expect(dimensions.shell.height).toBe(dimensions.height);
+}
+
+async function snapshot(page: Page, info: TestInfo, name: string) {
+  const path = info.outputPath(`${name}.png`);
+  await page.screenshot({ path, animations: "disabled", scale: "css" });
+  await info.attach(name, { path, contentType: "image/png" });
+}
+
+test("desktop overlays, marker selection, pan and layer controls", async ({ page, isMobile }) => {
+  test.skip(isMobile);
+  await isolateMarkers(page);
+  await explore(page);
+  await assertViewport(page);
+  await expect(atlasNav(page)).toHaveCount(0);
+  const box = await map(page).boundingBox();
+  if (!box) throw new Error("Map canvas has no bounds");
+  await expect(async () => {
+    await map(page).click({ position: { x: box.width / 2, y: box.height / 2 } });
+    await expect(sheet(page, "Jerusalem")).toBeVisible({ timeout: 800 });
+  }).toPass({ timeout: 8000 });
+  await page.mouse.move(120, 130);
+  await page.mouse.down();
+  await page.mouse.move(175, 155, { steps: 8 });
+  await page.mouse.up();
+  await expect(sheet(page, "Jerusalem")).toBeVisible();
+  await map(page).dblclick({ position: { x: 85, y: 130 } });
+  await expect(sheet(page, "Jerusalem")).toBeVisible();
+  await map(page).click({ position: { x: 75, y: 140 } });
+  await expect(sheet(page, "Jerusalem")).toHaveCount(0);
+  await find(page, "Jerusalem", false);
+  await find(page, "Babylon", false);
+  await expect(sheet(page, "Babylon")).toBeVisible();
+  await page.getByRole("button", { name: "Close place details" }).click();
+  await expect(sheet(page, "Babylon")).toHaveCount(0);
+  const menu = page.getByRole("button", { name: "Map options" });
+  await menu.click();
+  const layer = page.getByRole("checkbox", { name: "Major places" });
+  await expect(layer).toBeChecked();
+  await layer.uncheck();
+  await expect(layer).not.toBeChecked();
+  await map(page).click({ position: { x: 50, y: 140 } });
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await page.getByRole("button", { name: "Stories & timeline" }).click();
+  await page.getByRole("button", { name: /journey of Abraham/i }).click();
+  await expect(page.getByRole("heading", { name: "From Ur to Haran" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "From Ur to Haran" })).toHaveCount(0);
+});
+
+test("mobile navigation, focus, layers, and Stories", async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await explore(page);
+  await assertViewport(page);
+  await expect(page.locator("header").getByRole("combobox")).toHaveCount(0);
+  const nav = atlasNav(page);
+  await expect(nav).toBeVisible();
+  for (const button of await nav.getByRole("button").all()) {
+    const box = await button.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    expect(box?.width).toBeGreaterThanOrEqual(44);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  }
+  const menu = page.getByRole("button", { name: "More options" });
+  await menu.click();
+  await expect(page.getByRole("button", { name: "Reset map" })).toBeVisible();
+  await map(page).click({ position: { x: 10, y: 135 } });
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await page.getByRole("button", { name: "Map layers" }).click();
+  await page.getByRole("checkbox", { name: "Place labels" }).uncheck();
+  await expect(page.getByRole("checkbox", { name: "Place labels" })).not.toBeChecked();
+  const search = nav.getByRole("button", { name: "Search", exact: true });
+  await search.click();
+  const dialog = page.getByRole("dialog", { name: "Search" });
+  await expect(dialog.getByRole("combobox")).toBeFocused();
+  await dialog.getByRole("combobox").fill("Jerusalem");
+  await expect(dialog.getByRole("option", { name: /^Jerusalem/ }).first()).toBeVisible();
+  const viewport = page.viewportSize()!;
+  const shorterHeight = Math.max(250, viewport.height - 180);
+  await page.setViewportSize({ ...viewport, height: shorterHeight });
+  await expect(dialog.getByRole("combobox")).toBeInViewport();
+  await expect(dialog.getByRole("button", { name: "Close search" })).toBeInViewport();
+  await expect.poll(async () => (await dialog.boundingBox())?.height).toBe(shorterHeight);
+  await page.setViewportSize(viewport);
+  await dialog.getByRole("button", { name: "Close search" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(search).toBeFocused();
+  await nav.getByRole("button", { name: "Stories", exact: true }).click();
+  await page.getByRole("button", { name: /journey of Abraham/i }).click();
+  await expect(page.getByRole("heading", { name: "From Ur to Haran" })).toBeVisible();
+  await nav.getByRole("button", { name: "Explore", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "From Ur to Haran" })).toHaveCount(0);
+});
+
+test("mobile sheet sizes, scrolling, dismissal, and selection replacement", async ({ page, isMobile }, info) => {
+  test.skip(!isMobile);
+  await explore(page);
+  await find(page, "Jerusalem", true);
+  const place = sheet(page, "Jerusalem");
+  const close = place.getByRole("button", { name: "Close place details" });
+  const expand = place.getByRole("button", { name: "Expand place sheet" });
+  await expect(place).toHaveAttribute("data-sheet", "collapsed");
+  await expect(place).toHaveCSS("transition-duration", "0.001s");
+  await expect(close).toBeVisible();
+  await expect(place.getByText("31.777° N", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Zoom in" })).toBeVisible();
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect(place).toHaveAttribute("data-sheet", "collapsed");
+  await expand.press("Enter");
+  await expect(place).toHaveAttribute("data-sheet", "expanded");
+  await expect(place.getByRole("img")).toBeVisible();
+  await expect(place.locator("figcaption")).toBeVisible();
+  const body = place.locator(".responsive-sheet__body");
+  await expect.poll(() => body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await place.getByRole("button", { name: /View all.*references/ }).click();
+  await expect(place.getByText(/Joshua · /)).toBeVisible();
+  await expect(place).toHaveAttribute("data-sheet", "expanded");
+  await expand.click();
+  await expect(place).toHaveAttribute("data-sheet", "full");
+  await expect(close).toBeInViewport();
+  await assertViewport(page);
+  if (info.project.name === "small-mobile" || info.project.name === "mobile-landscape") await snapshot(page, info, "full-screen-place");
+  await place.getByRole("button", { name: "Collapse place sheet" }).click();
+  await expect(place).toHaveAttribute("data-sheet", "expanded");
+  await place.getByRole("button", { name: "Collapse place sheet" }).click();
+  await expect(place).toHaveAttribute("data-sheet", "collapsed");
+  await map(page).click({ position: { x: 10, y: 76 } });
+  await expect(place).toHaveCount(0);
+  await find(page, "Jerusalem", true);
+  await find(page, "Babylon", true);
+  await expect(sheet(page, "Babylon")).toHaveAttribute("data-sheet", "collapsed");
+  await page.getByRole("button", { name: "Close place details" }).click();
+  await expect(sheet(page, "Babylon")).toHaveCount(0);
+});
+
+test("dragging the sheet handle changes height and dismisses it", async ({ page, isMobile }, info) => {
+  test.skip(!isMobile);
+  await explore(page);
+  await find(page, "Jerusalem", true);
+  const place = sheet(page, "Jerusalem");
+  const touch = info.project.name === "android-chromium" ? await page.context().newCDPSession(page) : null;
+  async function dragHandle(delta: number) {
+    const handle = place.locator(".responsive-sheet__handle");
+    await handle.click({ trial: true });
+    const box = (await handle.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    if (touch) {
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let step = 1; step <= 6; step++) {
+        await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + delta * step / 6 }] });
+      }
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      return;
+    }
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + delta, { steps: 6 });
+    await page.mouse.up();
+  }
+  await dragHandle(-65);
+  await expect(place).toHaveAttribute("data-sheet", "expanded");
+  await dragHandle(65);
+  await expect(place).toHaveAttribute("data-sheet", "collapsed");
+  await dragHandle(65);
+  await expect(place).toHaveCount(0);
+});
+
+test("touch selects a visible marker and tapping empty map clears it", async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await isolateMarkers(page);
+  await explore(page);
+  const canvas = await map(page).boundingBox();
+  if (!canvas) throw new Error("Map canvas has no bounds");
+  await expect(async () => {
+    await page.touchscreen.tap(canvas.width / 2, canvas.height / 2);
+    await expect(sheet(page, "Jerusalem")).toHaveAttribute("data-sheet", "collapsed", { timeout: 1000 });
+  }).toPass({ timeout: 6000 });
+  await page.touchscreen.tap(14, 78);
+  await expect(sheet(page, "Jerusalem")).toHaveCount(0);
+});
+
+test("viewport resize keeps map and selected place usable", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop-chromium");
+  await explore(page);
+  await find(page, "Jerusalem", false);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(atlasNav(page)).toBeVisible();
+  await expect(sheet(page, "Jerusalem")).toHaveAttribute("data-sheet", "collapsed");
+  await expect(map(page)).toHaveJSProperty("clientWidth", 390);
+  await assertViewport(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(atlasNav(page)).toHaveCount(0);
+  await expect(sheet(page, "Jerusalem")).toBeVisible();
+  await expect(map(page)).toHaveJSProperty("clientWidth", 1440);
+  await assertViewport(page);
+});
+
+test("visual states @visual", async ({ page, isMobile }, info) => {
+  test.skip(!["desktop-chromium", "iphone-webkit"].includes(info.project.name));
+  await mockExternalAssets(page);
+  await page.goto("/");
+  await ready(page);
+  await snapshot(page, info, "landing");
+  await page.getByRole("button", { name: "Explore the map" }).click();
+  await snapshot(page, info, "default-map");
+  if (isMobile) {
+    await info.attach("mobile-navigation", { body: await atlasNav(page).screenshot({ scale: "css" }), contentType: "image/png" });
+    await atlasNav(page).getByRole("button", { name: "Search" }).click();
+  }
+  await page.getByRole("combobox").fill("Jerusalem");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await snapshot(page, info, "search");
+  await page.getByRole("option", { name: /^Jerusalem/ }).first().click();
+  await snapshot(page, info, "selected-place");
+  if (isMobile) {
+    await page.getByRole("button", { name: "Expand place sheet" }).click();
+    await expect(sheet(page, "Jerusalem").getByRole("img")).toBeVisible();
+    await snapshot(page, info, "expanded-place");
+    await page.getByRole("button", { name: "Expand place sheet" }).click();
+    await snapshot(page, info, "full-screen-place");
+  }
+  await page.getByRole("button", { name: "Close place details" }).click();
+  await page.getByRole("button", { name: isMobile ? "More options" : "Map options" }).click();
+  await snapshot(page, info, isMobile ? "overflow-menu" : "map-layers");
+  await page.getByRole("button", { name: isMobile ? "Stories" : "Stories & timeline", exact: true }).click();
+  await snapshot(page, info, "stories");
+});
+
+test("isolated control appearance @visual", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop-chromium");
+  await explore(page);
+  // Keep this comparison independent of external map tiles, focus, and system fonts.
+  const style = `
+    .atlas-map { visibility: hidden; }
+    .atlas-search, .atlas-search *, .atlas-search input::placeholder, .atlas-mobile-nav button { color: transparent !important; }
+    :focus-visible { outline: none !important; }
+  `;
+  const options = { scale: "css" as const, animations: "disabled" as const, maxDiffPixelRatio: 0.012 };
+  await page.addStyleTag({ content: style });
+  await expect(page.locator(".atlas-search")).toHaveScreenshot("desktop-search.png", options);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(atlasNav(page)).toHaveScreenshot("mobile-navigation.png", options);
+});
+
+test("real OpenFreeMap tile and atlas data smoke @live", async ({ page }, info) => {
+  test.skip(process.env.PLAYWRIGHT_LIVE_MAP !== "1" || info.project.name !== "desktop-chromium");
+  const tile = page.waitForResponse((response) => response.ok()
+    && /^https:\/\/tiles\.openfreemap\.org\/.+\/\d+\/\d+\/\d+\.(?:pbf|png)/.test(response.url()));
+  await page.goto("/");
+  await ready(page);
+  await tile;
+  await expect(map(page)).toBeVisible();
+});

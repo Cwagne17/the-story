@@ -4,6 +4,7 @@ import { STORIES, type AtlasStory, type StoryScene } from "../../lib/atlas/stori
 import type { BiblicalPlace } from "../../lib/atlas/types";
 
 type TimelineDockProps = {
+  mobile: boolean;
   catalogOpen: boolean;
   view: { story: AtlasStory; scene: StoryScene } | null;
   places: BiblicalPlace[];
@@ -13,7 +14,7 @@ type TimelineDockProps = {
   onPlaceSelect: (place: BiblicalPlace) => void;
 };
 
-export function TimelineDock({ catalogOpen, view, places, onToggleCatalog, onCloseStory, onSelect, onPlaceSelect }: TimelineDockProps) {
+export function TimelineDock({ mobile, catalogOpen, view, places, onToggleCatalog, onCloseStory, onSelect, onPlaceSelect }: TimelineDockProps) {
   const entry = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const story = view?.story;
@@ -27,8 +28,9 @@ export function TimelineDock({ catalogOpen, view, places, onToggleCatalog, onClo
   }, [catalogOpen, story]);
 
   if (!catalogOpen && !view) {
+    if (mobile) return null;
     return (
-      <button ref={entry} type="button" className="timeline-entry" onClick={onToggleCatalog} aria-expanded={false}>
+      <button ref={entry} type="button" className="timeline-entry" data-atlas-overlay onClick={onToggleCatalog} aria-expanded={false}>
         Stories &amp; timeline
       </button>
     );
@@ -36,7 +38,7 @@ export function TimelineDock({ catalogOpen, view, places, onToggleCatalog, onClo
 
   if (catalogOpen) {
     return (
-      <aside className="timeline-dock" aria-labelledby="story-catalog-title">
+      <aside className="timeline-dock" data-atlas-overlay aria-labelledby="story-catalog-title">
         <button className="place-drawer__close" type="button" onClick={onToggleCatalog} aria-label="Close story list">×</button>
         <h2 ref={heading} tabIndex={-1} id="story-catalog-title">Stories &amp; timeline</h2>
         <ol className="story-list">
@@ -57,7 +59,7 @@ export function TimelineDock({ catalogOpen, view, places, onToggleCatalog, onClo
   if (!view) return null;
   const { story: currentStory, scene } = view;
   return (
-    <aside className="timeline-dock" aria-label={currentStory.title}>
+    <aside className="timeline-dock" data-atlas-overlay aria-label={currentStory.title}>
       <div className="timeline-dock__top">
         <button type="button" className="timeline-dock__back" onClick={onToggleCatalog} aria-label="Back to all stories">
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
