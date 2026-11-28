@@ -46,14 +46,14 @@ test("landing, keyboard-readable search, place imagery and references", async ({
   const place = page.getByRole("complementary", { name: "Jerusalem" });
   await expect(place.getByRole("img")).toBeVisible();
   await expect(place.getByText("31.777° N", { exact: false })).toBeVisible();
-  await expect(place.getByRole("link", { name: /^Joshua 10:1/ }).first()).toBeVisible();
+  await expect(place.getByRole("button", { name: /^Joshua 10:1/ }).first()).toBeVisible();
   await place.getByRole("button", { name: /View all.*references/ }).click();
   await expect(place.getByText(/Joshua · /)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(place).toHaveCount(0);
 });
 
-const ready = (page: Page) => expect(page.locator('main[data-map-status="ready"]')).toBeVisible();
+const ready = (page: Page) => expect(page.locator('main[data-map-status="ready"]')).toBeVisible({ timeout: 15_000 });
 const map = (page: Page) => page.locator(".maplibregl-canvas");
 const sheet = (page: Page, place: string) => page.getByRole("complementary", { name: place, exact: true });
 const atlasNav = (page: Page) => page.getByRole("navigation", { name: "Atlas navigation" });
@@ -335,4 +335,121 @@ test("real OpenFreeMap tile and atlas data smoke @live", async ({ page }, info) 
   await ready(page);
   await tile;
   await expect(map(page)).toBeVisible();
+});
+
+test("browser metadata and install manifest point to supplied assets", async ({ page, request }, info) => {
+  test.skip(info.project.name !== "desktop-chromium");
+  await mockExternalAssets(page);
+  await page.goto("/");
+  await expect(page).toHaveTitle("The Story");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /^https:\/\/thestory\.chriswagner\.dev\/?$/);
+  await expect(page.locator('link[rel="icon"][href="/favicon.ico"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", "/apple-touch-icon.png");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://thestory.chriswagner.dev/icon-1024x1024.png");
+  const manifestResponse = await request.get("/manifest.webmanifest");
+  expect(manifestResponse.ok()).toBe(true);
+  const manifest = await manifestResponse.json();
+  expect(manifest).toMatchObject({ name: "The Story", start_url: "/", scope: "/", display: "standalone", theme_color: "#17110c" });
+  expect(manifest.icons.map((icon: { purpose: string; sizes: string }) => [icon.purpose, icon.sizes])).toEqual([
+    ["any", "192x192"], ["any", "512x512"], ["maskable", "192x192"], ["maskable", "512x512"],
+  ]);
+  const icons = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]').evaluateAll((elements) => elements.map((element) => element.getAttribute("href")!));
+  for (const path of new Set([...icons, ...manifest.icons.map((icon: { src: string }) => icon.src), "/icon-1024x1024.png"])) {
+    expect((await request.get(path as string)).ok(), String(path)).toBe(true);
+  }
+});
+
+test("Scripture is loaded on demand, switches editions, copies, and restores location", async ({ page, isMobile }, info) => {
+  test.skip(!["desktop-chromium", "iphone-webkit"].includes(info.project.name));
+  const assets: string[] = [];
+  const externalScripture: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith("/scripture/")) assets.push(url.pathname);
+    if (["www.esv.org", "ebible.org", "berean.bible"].includes(url.hostname)) externalScripture.push(request.url());
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: (value: string) => { document.documentElement.dataset.copiedPassage = value; return Promise.resolve(); } },
+    });
+  });
+  let release: () => void = () => {};
+  const hold = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/scripture/web/jos/10.json", async (route) => {
+    await hold;
+    await route.continue();
+  });
+  try {
+    await explore(page);
+    await find(page, "Jerusalem", isMobile);
+    const place = sheet(page, "Jerusalem");
+    if (isMobile) await place.getByRole("button", { name: "Expand place sheet" }).click();
+    expect(assets).toHaveLength(0);
+    await place.getByRole("button", { name: "Joshua 10:1", exact: true }).click();
+    const reader = sheet(page, "Joshua 10:1");
+    await expect(reader).toBeVisible();
+    await expect(place).not.toBeVisible();
+    if (isMobile) await expect(reader).toHaveAttribute("data-sheet", "full");
+    const translation = reader.getByRole("combobox", { name: "Translation" });
+    await expect(translation).toHaveValue("bsb");
+    await expect(reader.locator(".scripture-text")).toContainText("Adoni-zedek");
+    expect(assets).toEqual(["/scripture/translations.json", "/scripture/bsb/jos/10.json"]);
+    await reader.getByRole("button", { name: "Show footnote" }).first().click();
+    await expect(reader.getByText(/Forms of the Hebrew/)).toBeVisible();
+    await reader.getByRole("button", { name: "Hide footnote" }).click();
+    await translation.selectOption("web");
+    await expect(reader.getByText("Loading WEB Scripture…")).toBeVisible();
+    await translation.selectOption("bsb");
+    await expect(reader.locator(".scripture-text")).toContainText("Adoni-zedek");
+    const delayedWeb = page.waitForResponse((response) => response.url().endsWith("/scripture/web/jos/10.json"));
+    release();
+    await delayedWeb;
+    await expect(translation).toHaveValue("bsb");
+    await expect(reader.locator(".scripture-text")).toContainText("Adoni-zedek");
+    await translation.selectOption("web");
+    await expect(reader.locator(".scripture-text")).toContainText("Adoni-Zedek");
+    await expect(reader.locator(".scripture-selected")).toHaveCount(0);
+    await expect(reader.getByText(/American Protestant edition. Public domain/)).toBeVisible();
+    await snapshot(page, info, "scripture-reader");
+    await reader.getByRole("button", { name: "Copy Scripture" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-copied-passage", /^Joshua 10:1 \(WEB\)/);
+    await reader.getByRole("button", { name: "Read full chapter" }).click();
+    await expect(sheet(page, "Joshua 10").locator(".scripture-selected").first()).toContainText("Adoni-Zedek");
+    await page.getByRole("button", { name: "Next chapter" }).click();
+    await expect(sheet(page, "Joshua 11").locator(".scripture-text")).toBeVisible();
+    await page.getByRole("button", { name: "Back to place details" }).click();
+    await expect(place).toBeVisible();
+    if (isMobile) await expect(place).toHaveAttribute("data-sheet", "expanded");
+    await expect(place.getByRole("button", { name: "Joshua 10:1", exact: true })).toBeFocused();
+    expect(externalScripture).toHaveLength(0);
+
+    await page.reload();
+    await page.getByRole("button", { name: "Explore the map" }).click();
+    await find(page, "Jerusalem", isMobile);
+    if (isMobile) await place.getByRole("button", { name: "Expand place sheet" }).click();
+    await place.getByRole("button", { name: "Joshua 10:1", exact: true }).click();
+    await expect(sheet(page, "Joshua 10:1").getByRole("combobox", { name: "Translation" })).toHaveValue("web");
+  } finally {
+    release();
+  }
+});
+
+test("Scripture chapter errors recover and story references preserve the scene", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop-chromium");
+  await page.route("**/scripture/bsb/gen/11.json", (route) => route.fulfill({ status: 503 }), { times: 1 });
+  await explore(page);
+  await page.getByRole("button", { name: "Stories & timeline" }).click();
+  await page.getByRole("button", { name: /journey of Abraham/i }).click();
+  const link = page.getByRole("button", { name: "Genesis 11:31–12:5" });
+  await link.click();
+  const reader = sheet(page, "Genesis 11:31–12:5");
+  await expect(reader.getByText("The Scripture text could not be loaded.")).toBeVisible();
+  await reader.getByRole("button", { name: "Try again" }).click();
+  await expect(reader.getByRole("region", { name: "Chapter 11" })).toBeVisible();
+  await expect(reader.getByRole("region", { name: "Chapter 12" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(reader).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "From Ur to Haran" })).toBeVisible();
+  await expect(link).toBeFocused();
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useAtlasMobile } from "../../hooks/useAtlasMobile";
 import { useAtlasController } from "../../hooks/useAtlasController";
@@ -14,6 +14,7 @@ import { MobileSearchSheet } from "./MobileSearchSheet";
 import { AtlasTopBar } from "./AtlasTopBar";
 import { MapCredits } from "./MapCredits";
 import { PlaceDrawer } from "./PlaceDrawer";
+import { ScriptureReader } from "./ScriptureReader";
 import { TimelineDock } from "./TimelineDock";
 
 const storiesEnabled = process.env.NEXT_PUBLIC_ATLAS_STORIES === "1";
@@ -37,6 +38,17 @@ export default function StoryAtlas() {
   }, []);
 
   const { dismissIntro, overlay, closeOverlay, openSearch, closePlace, closeStory, selectScene, storyView, selectedPlace } = controller;
+  const { scripture, openScripture, closeScripture } = controller;
+  const scriptureTrigger = useRef<HTMLButtonElement | null>(null);
+  const readScripture = (reference: string, trigger: HTMLButtonElement) => {
+    scriptureTrigger.current = trigger;
+    openScripture(reference);
+  };
+  useEffect(() => {
+    if (scripture) return;
+    scriptureTrigger.current?.focus({ preventScroll: true });
+    scriptureTrigger.current = null;
+  }, [scripture]);
   const scene = storiesEnabled ? storyView?.scene ?? null : null;
   const search = {
     open: overlay === "search", places, dataFailed, onSelect: controller.selectPlace,
@@ -49,13 +61,14 @@ export default function StoryAtlas() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (overlay) closeOverlay();
+      if (scripture) closeScripture();
+      else if (overlay) closeOverlay();
       else if (selectedPlace) closePlace();
       else if (scene) closeStory();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [overlay, closeOverlay, closePlace, closeStory, scene, selectedPlace]);
+  }, [scripture, closeScripture, overlay, closeOverlay, closePlace, closeStory, scene, selectedPlace]);
 
   return (
     <main className="atlas-shell" data-map-status={dataFailed ? "data-error" : status} onPointerDown={(event) => {
@@ -82,12 +95,13 @@ export default function StoryAtlas() {
         </div>
       )}
       {controller.introVisible && <p className="atlas-startup-credits"><MapCredits /></p>}
-      {storiesEnabled && !controller.introVisible && !selectedPlace && overlay !== "search" && <TimelineDock mobile={mobile} catalogOpen={overlay === "stories"} view={storyView}
+      {storiesEnabled && !controller.introVisible && !selectedPlace && overlay !== "search" && <div hidden={!!scripture}><TimelineDock mobile={mobile} catalogOpen={overlay === "stories"} view={storyView}
         places={scene?.placeIds.flatMap((id) => places?.find((place) => place.id === id) ?? []) ?? []}
         onToggleCatalog={toggleStories} onCloseStory={closeStory}
-        onSelect={selectScene} onPlaceSelect={controller.selectPlace} />}
-      <PlaceDrawer key={selectedPlace?.id} place={selectedPlace} detail={placeDetails.detail}
-        detailStatus={placeDetails.status} mobile={mobile} onClose={closePlace} />
+        onSelect={selectScene} onPlaceSelect={controller.selectPlace} onRead={readScripture} /></div>}
+      <div hidden={!!scripture}><PlaceDrawer key={selectedPlace?.id} place={selectedPlace} detail={placeDetails.detail}
+        detailStatus={placeDetails.status} mobile={mobile} onRead={readScripture} onClose={closePlace} /></div>
+      {scripture && <ScriptureReader key={scripture} value={scripture} mobile={mobile} fromPlace={!!selectedPlace} onClose={closeScripture} />}
     </main>
   );
 }

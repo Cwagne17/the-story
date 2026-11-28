@@ -394,7 +394,7 @@ html, body { overscroll-behavior: none; overflow: hidden; }
     padding-bottom: env(safe-area-inset-bottom);
     z-index: 32;
   }
-  .atlas-shell:has([data-sheet="full"]) :is(.atlas-mobile-nav, .atlas-topbar) { visibility: hidden; }
+  .atlas-shell:has(> :not([hidden]) > [data-sheet="full"], > [data-sheet="full"]) :is(.atlas-mobile-nav, .atlas-topbar) { visibility: hidden; }
   .responsive-sheet__header { min-width: 0; }
   [data-sheet] .responsive-sheet__header { position: relative; padding: 0 max(16px, var(--atlas-right)) 8px max(16px, var(--atlas-left)); }
   [data-sheet="full"] .responsive-sheet__header { padding-top: env(safe-area-inset-top); }
@@ -463,4 +463,54 @@ html, body { overscroll-behavior: none; overflow: hidden; }
     [data-sheet] .responsive-sheet__header { padding-bottom: 4px; }
     [data-sheet] .responsive-sheet__header h2 { font-size: 24px; }
   }
+}
+
+:is(.reference-list, .timeline-dock__links) button, .scripture-attribution a {
+  color: var(--atlas-gold-bright);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.scripture-reader { width: min(448px, calc(100% - 40px)); }
+.scripture-reader #scripture-heading { font-size: clamp(26px, 5vw, 34px); }
+.scripture-reader h2:focus-visible { outline: 2px solid var(--atlas-gold-bright); outline-offset: 3px; }
+.scripture-back { min-height: 38px; color: var(--atlas-gold-bright); font-size: 13px; cursor: pointer; }
+.scripture-toolbar { margin: 10px 0 16px; display: grid; gap: 12px; }
+.scripture-toolbar label { display: grid; gap: 5px; font-size: 12px; color: var(--atlas-text-secondary); }
+.scripture-toolbar select { width: 100%; height: 44px; padding: 0 8px; border: 1px solid var(--atlas-border-strong); border-radius: 8px; background: var(--atlas-bg); color: var(--atlas-text); font: inherit; font-size: 16px; }
+.scripture-toolbar nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.scripture-toolbar button, .scripture-attribution button {
+  min-height: 44px; padding: 4px 6px; border: 1px solid var(--atlas-border); border-radius: 8px;
+  color: var(--atlas-gold-bright); font-size: 12px; cursor: pointer;
+}
+.scripture-toolbar button:disabled, .scripture-attribution button:disabled { opacity: .5; cursor: default; }
+.scripture-text { font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.65; }
+.scripture-text h3 { margin-top: 18px; font-size: 20px; color: var(--atlas-text-secondary); }
+.scripture-text p { margin: 0 0 .7em; }
+.scripture-text :is([data-scripture-style="q1"], [data-scripture-style="q2"], [data-scripture-style="q3"], [data-scripture-style="qr"]) { margin: 0 0 .1em 1em; }
+.scripture-text [data-scripture-style="q2"] { margin-left: 2em; }
+.scripture-text [data-scripture-style="q3"] { margin-left: 3em; }
+.scripture-text [data-scripture-style="qr"] { text-align: right; }
+.scripture-text :is([data-scripture-style="li1"], [data-scripture-style="li2"], [data-scripture-style="pi1"], [data-scripture-style="pmo"]) { margin-left: 1em; }
+.scripture-text [data-scripture-style="li2"] { margin-left: 2em; }
+.scripture-text [data-scripture-style="pc"] { text-align: center; }
+.scripture-heading, .scripture-text [data-scripture-style="d"] { color: var(--atlas-text-secondary); font-style: italic; }
+.scripture-space { height: .8em; }
+.scripture-verse { margin-right: .35em; color: var(--atlas-gold); font: 600 .7em system-ui, sans-serif; vertical-align: super; }
+.scripture-selected { background: rgba(216,172,97,.15); }
+.scripture-inline-wj { color: #efb49a; }
+.scripture-inline-fqa, .scripture-inline-qs { font-style: italic; }
+.scripture-note button { color: var(--atlas-gold-bright); font-family: system-ui, sans-serif; padding: 0 5px; cursor: pointer; }
+.scripture-note__text { display: block; margin: .3em 0; padding: 8px; border-left: 2px solid var(--atlas-gold); background: var(--atlas-bg); font: 14px/1.5 system-ui, sans-serif; }
+.scripture-notice, .scripture-attribution { color: var(--atlas-text-secondary); font-size: 13px; line-height: 1.5; }
+.scripture-notice { margin: 0 0 12px; }
+.scripture-attribution { margin-top: 18px; display: grid; justify-items: start; gap: 8px; }
+
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
+  .scripture-reader .scripture-back { min-height: 44px; }
+  .scripture-reader[data-sheet] #scripture-heading { line-height: 1.1; }
+  .scripture-reader .scripture-toolbar { margin-top: 4px; }
+  .reference-list button { min-height: 36px; }
 }

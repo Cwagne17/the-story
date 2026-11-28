@@ -14,7 +14,10 @@ export default defineConfig({
   use: { baseURL, reducedMotion: "reduce", screenshot: "only-on-failure", trace: "retain-on-failure" },
   projects: [
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"], viewport: desktop, launchOptions: { args: ["--enable-unsafe-swiftshader"] } } },
-    { name: "desktop-firefox", use: { ...devices["Desktop Firefox"], viewport: desktop } },
+    { name: "desktop-firefox", use: { ...devices["Desktop Firefox"], viewport: desktop,
+      // The GPU-less Linux runner otherwise blocklists WebGL 2 before the map starts.
+      launchOptions: process.env.CI && process.platform === "linux" ? { firefoxUserPrefs: { "webgl.force-enabled": true } } : undefined,
+    } },
     { name: "desktop-webkit", use: { ...devices["Desktop Safari"], viewport: desktop } },
     { name: "android-chromium", use: { ...devices["Pixel 7"], launchOptions: { args: ["--enable-unsafe-swiftshader"] } } },
     { name: "iphone-webkit", use: iphone },

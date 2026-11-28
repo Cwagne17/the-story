@@ -413,3 +413,19 @@ In the final summary, state:
 3. files changed
 4. checks run
 5. any known limitations or follow-up work
+
+## Documentation and roadmap maintenance
+
+For meaningful product changes, update `CHANGELOG.md` and the relevant technical documentation. Update the README when live functionality changes. Maintain roadmap and issue status as scope or progress changes. Describe implemented behavior only after verification.
+
+## Scripture integrity
+
+Use authoritative publisher distributions. Preserve translation wording, numbering, and available notes and formatting. Document exact editions, licensing, sources, and conversion limitations. Keep Scripture distinct from commentary and narratives. Never generate, paraphrase, or silently substitute Scripture text.
+
+## Architecture and design
+
+Prefer maintainable changes that preserve static hosting and avoid unnecessary recurring costs. Add infrastructure only to meet a concrete product requirement. Protect private credentials and document significant architectural decisions. Preserve the atlas's visual identity, desktop and mobile behavior, accessible navigation, and predictable dismissal. Reuse existing interface components where practical.
+
+## Testing
+
+Follow the repository's test conventions and add or update coverage for changed behavior. Preserve existing regression tests and run the applicable checks before reporting completion. Identify the actual browser, viewport, and device used during verification.

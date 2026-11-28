@@ -11,8 +11,9 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit --incremental false",
-    "test:unit": "node --import tsx --test tests/unit/*.test.ts",
+    "test:unit": "node --import tsx --test tests/unit/*.test.ts && python3 -B -m unittest discover -s tests/unit -p test_*.py",
     "test:e2e": "NEXT_PUBLIC_ATLAS_STORIES=1 npm run build && playwright test",
+    "scripture:import": "python3 scripts/import-scripture.py",
     "data:build": "tsx scripts/build-openbible.ts"
   },
   "dependencies": {
