@@ -87,9 +87,19 @@ export function TimelineDock({ catalogOpen, view, places, onToggleCatalog, onClo
       <div aria-live="polite" aria-atomic="true">
         <p className="eyebrow">{currentStory.title}</p>
         <h2 ref={heading} tabIndex={-1}>{scene.title}</h2>
-        <p className="story-period">{currentStory.period}</p>
         <p>{scene.summary}</p>
       </div>
+      <details key={`${currentStory.id}/${scene.id}`} className="story-sources">
+        <summary>Sources &amp; map notes</summary>
+        <p>{scene.mapNote}</p>
+        {scene.map.routes?.length ? <p>Dashed lines join selected locations schematically. They do not trace the exact roads or sailing tracks.</p> : null}
+        {scene.map.regions?.some(({ shapePlaceId }) => shapePlaceId) && <p>Shaded areas show approximate regions without dated borders.</p>}
+        <ul>
+          {scene.sources.map(({ title, url }) => <li key={url}>
+            <a href={url} target="_blank" rel="noreferrer">{title}</a>
+          </li>)}
+        </ul>
+      </details>
       <div className="timeline-dock__links">
         {[scene.passage, ...(scene.relatedPassages ?? [])].map((passage) => (
           <button type="button" key={passage} onClick={(event) => onRead(passage, event.currentTarget)}>{passage}</button>

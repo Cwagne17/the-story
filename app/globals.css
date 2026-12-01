@@ -241,7 +241,11 @@ kbd { border: 1px solid var(--atlas-border); border-radius: 5px; color: var(--at
 .story-scene-pagination { display: flex; justify-content: space-between; align-items: center; color: var(--atlas-text-muted); font-size: 12px; }
 .story-scene-pagination button { min-width: 44px; min-height: 44px; color: var(--atlas-gold-bright); cursor: pointer; }
 .story-scene-pagination button:disabled { opacity: .45; cursor: default; }
-.story-period { margin-block: 0 8px; color: var(--atlas-text-muted); font-size: 12px; }
+.story-sources { margin-top: 14px; color: var(--atlas-text-secondary); font-size: 12px; line-height: 1.55; }
+.story-sources summary { width: fit-content; padding-block: 6px; color: var(--atlas-gold-bright); cursor: pointer; }
+.story-sources p { margin-top: 5px; }
+.story-sources ul { display: grid; gap: 6px; margin-top: 10px; }
+.story-sources a { color: var(--atlas-gold-bright); text-decoration: underline; text-underline-offset: 3px; }
 .story-list {
   margin-top: 12px;
   border-top: 1px solid var(--atlas-border);

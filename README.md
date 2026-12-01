@@ -29,6 +29,8 @@ The [product roadmap](docs/ROADMAP.md) outlines curated interactive stories, a v
 
 ## Sources and acknowledgments
 
+The [story source review](docs/STORY_SOURCES.md) documents how the catalog distinguishes Scripture accounts, historical context, and proposed locations.
+
 Biblical geography comes from [OpenBible.info](https://www.openbible.info/geo/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Map data and terrain are provided by [OpenFreeMap](https://openfreemap.org/), [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), and [Natural Earth](https://www.naturalearthdata.com/). Location photos carry their credits in the atlas. The [Scripture documentation](docs/SCRIPTURE.md) lists translation editions, publisher sources, and redistribution terms.
 
 ## Support the project

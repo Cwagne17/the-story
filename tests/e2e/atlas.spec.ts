@@ -143,6 +143,8 @@ test("stories and Scripture share the desktop drawer and keep mobile sheets", as
   const drawer = page.locator("#atlas-reading-drawer");
   const panel = drawer.getByRole("complementary");
   await expect(panel.getByRole("heading", { name: "Stories & timeline" })).toBeVisible();
+  await expect(panel.getByText(/The Patriarchs · 4 scenes/)).toBeVisible();
+  await expect(panel.getByText("Paul’s Missionary Journeys", { exact: true })).toBeVisible();
   if (!isMobile) {
     await expect(stories).toHaveCount(0);
     const position = await drawer.boundingBox();
@@ -153,6 +155,12 @@ test("stories and Scripture share the desktop drawer and keep mobile sheets", as
   }
   await panel.getByRole("button", { name: /journey of Abraham/i }).click();
   await expect(panel.getByRole("heading", { name: "From Ur to Haran" })).toBeVisible();
+  await expect(panel.getByText("The Patriarchs", { exact: true })).toHaveCount(0);
+  const sources = panel.getByText("Sources & map notes", { exact: true });
+  await sources.click();
+  await expect(panel.getByText(/Ur marker uses the commonly proposed site/)).toBeVisible();
+  await expect(panel.getByRole("link", { name: /Abram Travels to Canaan/ })).toHaveAttribute("href", /esv-global-study-bible/);
+  await sources.click();
   await expect(panel.getByText(/paths are schematic/i)).toHaveCount(0);
   const link = panel.getByRole("button", { name: "Genesis 11:31–12:5" });
   await link.click();

@@ -125,6 +125,7 @@ export default function StoryAtlas() {
       <div ref={placeOverlay} hidden={!!scripture} className={anchorPlace ? "atlas-story-place" : undefined}>
         <PlaceDrawer key={selectedPlace?.id} place={selectedPlace} detail={placeDetails.detail}
           detailStatus={placeDetails.status} mobile={mobile} focusOnOpen={!mobile && showStories}
+          proposed={!!selectedPlace && mapScene?.proposedPlaceIds?.includes(selectedPlace.id)}
           onRead={readScripture} onClose={closePlace} /></div>
       {showReading && <div id="atlas-reading-drawer" ref={readingDrawer} className={mobile ? undefined : "atlas-reading-drawer"} data-atlas-overlay>
         {showStories && <div hidden={!!scripture}><TimelineDock catalogOpen={catalogOpen} view={storyView}

@@ -15,6 +15,8 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 ### Changed
 
+- Story scenes include sources and map notes. The catalog distinguishes proposed locations, traditional sites, regional reference points, and schematic routes.
+
 - The story catalog uses shared map scenes for camera framing, featured places, region shading, and schematic routes.
 - A top-right Stories & timeline button opens a shared desktop drawer for the catalog, story scenes, and Scripture. The atlas centers search and frames scenes in the map area beside the drawer. Stories with more than four scenes get a scrollable tab row and previous and next scene controls.
 - The Scripture title row shows a compact translation picker. Whole-chapter references open with previous and next chapter controls, and translation details are available on demand.
