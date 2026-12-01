@@ -25,6 +25,7 @@ export type AtlasMapOptions = {
   resetVersion: number;
   mobile: boolean;
   readingDrawerRef: React.RefObject<HTMLDivElement | null>;
+  placeOverlayRef: React.RefObject<HTMLDivElement | null>;
   zoomCommand: { delta: 1 | -1 } | null;
   onMapReady: () => void;
   onBaseStyleError: () => void;
@@ -33,7 +34,7 @@ export type AtlasMapOptions = {
 };
 
 export function useAtlasMap({
-  containerRef, places, layerVisibility, scene, selectedPlace, resetVersion, mobile, readingDrawerRef, zoomCommand,
+  containerRef, places, layerVisibility, scene, selectedPlace, resetVersion, mobile, readingDrawerRef, placeOverlayRef, zoomCommand,
   onMapReady, onBaseStyleError, onExplore, onMapTap,
 }: AtlasMapOptions & { containerRef: React.RefObject<HTMLDivElement | null> }) {
   const mapRef = useRef<Map | null>(null);
@@ -197,7 +198,10 @@ export function useAtlasMap({
     const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 800;
     if (selectedPlace) {
       const width = map.getContainer().clientWidth;
-      const offset: [number, number] = mobile ? [0, -map.getContainer().clientHeight * 0.26] : [-Math.min(200, width / 4), 0];
+      const storyDrawerWidth = mobile ? 0 : readingDrawerRef.current?.offsetWidth ?? 0;
+      const placeWidth = placeOverlayRef.current?.firstElementChild?.getBoundingClientRect().width ?? 0;
+      const horizontalOffset = storyDrawerWidth ? (storyDrawerWidth + placeWidth + 16) / 2 : Math.min(200, width / 4);
+      const offset: [number, number] = mobile ? [0, -map.getContainer().clientHeight * 0.26] : [-horizontalOffset, 0];
       map.easeTo({
         center: [selectedPlace.longitude, selectedPlace.latitude],
         zoom: Math.max(map.getZoom(), 6.25),
@@ -227,7 +231,7 @@ export function useAtlasMap({
     } else if (reset || sceneChanged) {
       map.easeTo({ center: INITIAL_CENTER, zoom: INITIAL_ZOOM, duration, ...sceneOrientation() });
     }
-  }, [styleReady, selectedPlace, scene, resetVersion, mobile, readingDrawerRef]);
+  }, [styleReady, selectedPlace, scene, resetVersion, mobile, readingDrawerRef, placeOverlayRef]);
 }
 
 function addPlaceLayers(map: Map, places: BiblicalPlace[]) {

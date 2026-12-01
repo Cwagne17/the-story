@@ -9,7 +9,7 @@ type TimelineDockProps = {
   onToggleCatalog: () => void;
   onCloseStory: () => void;
   onSelect: (story: AtlasStory, scene?: StoryScene) => void;
-  onPlaceSelect: (place: BiblicalPlace) => void;
+  onPlaceSelect: (place: BiblicalPlace, trigger: HTMLButtonElement) => void;
   onRead: (reference: string, trigger: HTMLButtonElement) => void;
 };
 
@@ -23,7 +23,7 @@ export function TimelineDock({ catalogOpen, view, places, onToggleCatalog, onClo
   if (catalogOpen) {
     return (
       <aside className="timeline-dock" data-atlas-overlay aria-labelledby="story-catalog-title">
-        <button className="place-drawer__close" type="button" onClick={onToggleCatalog} aria-label="Close story list">×</button>
+        <button className="place-drawer__close" type="button" onClick={onCloseStory} aria-label="Close story list">×</button>
         <h2 ref={heading} tabIndex={-1} id="story-catalog-title">Stories &amp; timeline</h2>
         <ol className="story-list">
           {STORIES.map((story) => (
@@ -45,10 +45,8 @@ export function TimelineDock({ catalogOpen, view, places, onToggleCatalog, onClo
   return (
     <aside className="timeline-dock" data-atlas-overlay aria-label={currentStory.title}>
       <div className="timeline-dock__top">
-        <button type="button" className="timeline-dock__back" onClick={onToggleCatalog} aria-label="Back to all stories">
-          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 12H5m6-6-6 6 6 6" />
-          </svg>
+        <button type="button" className="reading-back" onClick={onToggleCatalog}>
+          <span aria-hidden="true">← </span>All stories
         </button>
         <button className="place-drawer__close" type="button" onClick={onCloseStory} aria-label="Return to atlas">×</button>
       </div>
@@ -77,8 +75,10 @@ export function TimelineDock({ catalogOpen, view, places, onToggleCatalog, onClo
         ))}
       </div>
       {places.length > 0 && (
-        <div className="timeline-dock__places" aria-label="Featured places" role="group">
-          {places.map((place) => <button type="button" key={place.id} onClick={() => onPlaceSelect(place)}>{scene.map.placeNames?.[place.id] ?? place.name}{scene.map.proposedPlaceIds?.includes(place.id) ? " (proposed)" : ""}</button>)}
+        <div className="scene-place-shortcuts" aria-label="Featured places" role="group">
+          {places.map((place) => <button type="button" key={place.id} onClick={(event) => onPlaceSelect(place, event.currentTarget)}>
+            {scene.map.placeNames?.[place.id] ?? place.name}{scene.map.proposedPlaceIds?.includes(place.id) ? " (proposed)" : ""}
+          </button>)}
         </div>
       )}
     </aside>

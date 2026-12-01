@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "
 
 import { stepSheet, swipeSheet, type SheetStop } from "../../lib/atlas/sheet";
 
-export function ResponsiveSheet({ mobile, labelId, className, header, children, onClose,
+export function ResponsiveSheet({ mobile, labelId, className, header, children, onClose, focusOnOpen,
   initialStop = "collapsed", subject = "place", closeLabel = "Close place details" }: {
   mobile: boolean;
   labelId: string;
@@ -12,6 +12,7 @@ export function ResponsiveSheet({ mobile, labelId, className, header, children, 
   header: ReactNode;
   children: ReactNode;
   onClose: () => void;
+  focusOnOpen?: boolean;
   initialStop?: SheetStop;
   subject?: string;
   closeLabel?: string;
@@ -22,8 +23,8 @@ export function ResponsiveSheet({ mobile, labelId, className, header, children, 
 
   const handle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (document.activeElement === document.body) close.current?.focus({ preventScroll: true });
-  }, []);
+    if (focusOnOpen || document.activeElement === document.body) close.current?.focus({ preventScroll: true });
+  }, [focusOnOpen]);
 
   function finishGesture(event: PointerEvent<HTMLButtonElement>) {
     const drag = gesture.current;

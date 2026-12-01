@@ -447,7 +447,7 @@ Controls must use The Story visual system.
 
 # Map layers
 
-The atlas shows place categories by zoom and uses scene rules for featured places, regions, and routes. Map attribution appears on the map.
+The atlas shows place categories by zoom and uses scene rules for featured places, regions, and routes. Map attribution appears as text on the intro.
 
 ---
 
@@ -455,7 +455,7 @@ The atlas shows place categories by zoom and uses scene rules for featured place
 
 Timeline is a planned major component and should have a reserved component boundary even before its data model is finished.
 
-The desktop top-right Stories & timeline button opens a full-height drawer flush with the right edge. The story catalog, active story stage, and Scripture reader share this surface. Use the available map area beside it when fitting scene geography. Mobile keeps the Stories navigation tab and bottom sheets.
+The desktop top-right Stories & timeline button opens a full-height drawer flush with the right edge. The launcher hides while the drawer is open. The story catalog, active story stage, and Scripture reader share this surface. Use the available map area beside it when fitting scene geography. Selecting a featured marker opens place details next to the story. Featured-place shortcuts appear on keyboard focus. Mobile keeps the Stories navigation tab and bottom sheets.
 
 Long-term timeline modes may include:
 

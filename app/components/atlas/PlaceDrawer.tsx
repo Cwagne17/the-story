@@ -72,13 +72,14 @@ function PlacePhoto({ image }: { image: NonNullable<PlaceDetail["identification"
   );
 }
 
-export function PlaceDrawer({ place, detail, detailStatus, mobile, onRead, onClose }: {
+export function PlaceDrawer({ place, detail, detailStatus, mobile, onRead, onClose, focusOnOpen }: {
   place: BiblicalPlace | null;
   detail: PlaceDetail | null;
   detailStatus: "idle" | "loading" | "ready" | "missing" | "error";
   mobile: boolean;
   onRead: ReadReference;
   onClose: () => void;
+  focusOnOpen?: boolean;
 }) {
 
   if (!place) return null;
@@ -88,7 +89,7 @@ export function PlaceDrawer({ place, detail, detailStatus, mobile, onRead, onClo
   const qualification = identification?.locationQualification ?? place.identification.coordinateType;
 
   return (
-    <ResponsiveSheet mobile={mobile} className="place-drawer" labelId="place-heading" onClose={onClose} header={<>
+    <ResponsiveSheet mobile={mobile} className="place-drawer" labelId="place-heading" onClose={onClose} focusOnOpen={focusOnOpen} header={<>
       <p className="eyebrow">{place.primaryType ?? "Biblical place"}</p>
       <h2 id="place-heading">{place.name}</h2>
       {modern && <p className="place-drawer__summary">

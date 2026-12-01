@@ -17,6 +17,7 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 - The story catalog uses shared map scenes for camera framing, featured places, region shading, and schematic routes.
 - A top-right Stories & timeline button opens a shared desktop drawer for the catalog, story stages, and Scripture. The atlas frames scenes beside the drawer and uses automatic layer visibility.
+- Featured places open beside the active desktop story. Keyboard shortcuts provide access to the same places as map markers.
 
 - The README introduces the atlas, its mission, and the live application.
 - Mobile navigation uses an uncluttered header, dedicated search, and a responsive place sheet.

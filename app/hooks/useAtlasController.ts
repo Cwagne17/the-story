@@ -70,7 +70,11 @@ export function useAtlasController() {
     setOverlay(null);
     setIntroVisible(false);
   }, []);
-  const closeStory = useCallback(() => setStoryView(null), []);
+  const closeStory = useCallback(() => {
+    setStoryView(null);
+    setSelectedPlace(null);
+    setOverlay((current) => current === "stories" ? null : current);
+  }, []);
 
   return {
     selectedPlace, introVisible, overlay, storyView, selectScene, closeStory,

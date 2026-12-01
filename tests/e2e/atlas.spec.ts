@@ -131,18 +131,23 @@ test("stories and Scripture share the desktop drawer and keep mobile sheets", as
   await mockExternalAssets(page);
   await page.goto("/");
   await ready(page);
+  const credits = page.locator(".atlas-map-credits");
+  await expect(credits.getByRole("link", { name: "OpenStreetMap contributors", exact: true })).toBeVisible();
+  await expect(credits).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   if (isMobile) await page.getByRole("button", { name: "Explore the map" }).click();
   const stories = isMobile ? atlasNav(page).getByRole("button", { name: "Stories" })
     : page.locator("header").getByRole("button", { name: "Stories & timeline" });
   await expect(page.getByRole("button", { name: /Map layers|Map options|More options/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "OpenStreetMap contributors", exact: true })).toHaveCount(1);
   await stories.click();
+  await expect(credits).toHaveCount(0);
   const drawer = page.locator("#atlas-reading-drawer");
   const panel = drawer.getByRole("complementary");
   await expect(panel.getByRole("heading", { name: "Stories & timeline" })).toBeVisible();
   if (!isMobile) {
+    await expect(stories).toHaveCount(0);
     const position = await drawer.boundingBox();
     expect(position).toMatchObject({ y: 0, height: page.viewportSize()!.height });
+    expect(position!.width).toBeGreaterThan(500);
     expect(position!.x + position!.width).toBe(page.viewportSize()!.width);
     await drawer.evaluate((element) => { element.setAttribute("data-test-drawer", "catalog"); });
   }
@@ -156,15 +161,26 @@ test("stories and Scripture share the desktop drawer and keep mobile sheets", as
   else await expect(drawer).toHaveAttribute("data-test-drawer", "catalog");
   await panel.getByRole("button", { name: "Back to story" }).click();
   await expect(link).toBeFocused();
-  await panel.getByRole("button", { name: "Back to all stories" }).click();
+  await panel.getByRole("button", { name: "All stories" }).click();
   await panel.getByRole("button", { name: /Nahum/ }).click();
   await expect(panel.getByText("Regions in this scene")).toHaveCount(0);
-  await panel.getByRole("button", { name: "Elkosh (proposed)" }).click();
-  await expect(sheet(page, "Elkosh")).toBeVisible();
+  await expect(panel.getByRole("group", { name: "Featured places" })).toHaveCSS("clip-path", "inset(50%)");
+  const elkosh = panel.getByRole("button", { name: "Elkosh (proposed)" });
+  await elkosh.focus();
+  await elkosh.press("Enter");
+  const place = sheet(page, "Elkosh");
+  await expect(place).toBeVisible();
+  if (!isMobile) {
+    await expect(panel.getByRole("heading", { name: "The fall of Nineveh" })).toBeVisible();
+    const [card, sidebar] = await Promise.all([place.boundingBox(), drawer.boundingBox()]);
+    expect(card!.x + card!.width).toBeLessThan(sidebar!.x);
+  }
   await page.keyboard.press("Escape");
   await expect(panel.getByRole("heading", { name: "The fall of Nineveh" })).toBeVisible();
-  await page.keyboard.press("Escape");
+  await panel.getByRole("button", { name: "All stories" }).click();
+  await panel.getByRole("button", { name: "Close story list" }).click();
   await expect(drawer).toHaveCount(0);
+  if (!isMobile) await expect(stories).toBeFocused();
 });
 
 test("mobile navigation, focus, zoom controls, and Stories", async ({ page, isMobile }) => {

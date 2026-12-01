@@ -98,7 +98,7 @@ export function ScriptureReader({ value, mobile, fromPlace, onClose }: {
 
   return <ResponsiveSheet className="place-drawer scripture-reader" mobile={mobile} labelId="scripture-heading"
     subject="Scripture" initialStop="full" closeLabel="Close Scripture reader" onClose={onClose} header={<>
-      <button className="scripture-back" onClick={onClose} type="button">
+      <button className="reading-back" onClick={onClose} type="button">
         <span aria-hidden="true">← </span>{fromPlace ? "Back to place details" : "Back to story"}
       </button>
       <h2 ref={title} tabIndex={-1} id="scripture-heading">{label}</h2>
