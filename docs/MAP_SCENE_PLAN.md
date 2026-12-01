@@ -6,13 +6,13 @@ Issue [#2 — Shared Map Scene Architecture](https://github.com/Cwagne17/the-sto
 
 - `AtlasMapScene` is serializable and describes what the map shows. The caller owns scene identity, narrative, Scripture references, and when to activate or leave the scene. `StoryScene` composes the map data with its editorial fields.
 - The camera accepts bounds with an optional zoom cap or an explicit center and zoom. Both accept bearing and pitch. Omitted orientation uses north-up and flat. The MapLibre adapter owns responsive framing and reduced-motion timing.
-- Effective visibility combines user choices with the scene's hidden layers. The controls show this effective state. Closing a scene removes its layer restrictions and leaves the user's choices in place.
+- Effective visibility combines atlas defaults with the scene's hidden layers. Closing a scene restores the default atlas layers.
 - Reference places and region shapes by existing dataset IDs. Keep alternate names, proposed identifications, region label anchors, and display metadata available where used. Represent each schematic route as an ordered sequence of place IDs. Support separate route segments without drawing a line across missing stops. Keep descriptions, citations, and the route explanation in the calling experience.
 - Allow an optional opaque historical period ID. Leave the choice of period taxonomy and historical boundary data to the timeline work. An omitted or unresolved period keeps the existing basemap.
 
 ## Product behavior
 
-The controller owns the active scene and selection. Activating a scene applies its camera and layers. Users can pan and zoom afterward. A layer toggle or overlay update should not replay the camera. Preserve story behavior when a place is opened or closed, including the temporary camera focus and return to story framing. Leaving a story restores the current Explore defaults, and the atlas Reset action keeps its existing semantics. Future callers own their entry and exit behavior.
+The controller owns the active scene and selection. Activating a scene applies its camera and layers. Users can pan and zoom afterward. The desktop catalog, story stage, and Scripture reader share a right-side drawer. Opening or returning from Scripture keeps the map's position. Opening a place temporarily focuses it, and closing it returns to story framing. Leaving a story restores the Explore defaults.
 
 ## Implementation and verification
 
@@ -23,9 +23,9 @@ The controller owns the active scene and selection. Activating a scene applies i
 
 ## QA walkthrough
 
-1. Enable the catalog with `NEXT_PUBLIC_ATLAS_STORIES=1 npm run dev`. In Explore, turn off one marker group.
-2. Open **Nahum**. Check the region shading, turn it off and back on, and confirm the camera stays put. Open **Elkosh (proposed)**, then dismiss the details and check that the story framing returns.
-3. Exit the story. Check that the atlas returns to its default framing and the marker-group preference from Explore is restored. On mobile, use the **Explore** tab or **Return to atlas**.
-4. Open **The journey of Abraham** and move from **Haran** to **Canaan**. Check that the camera and dashed route follow the active stage.
+1. Enable the catalog with `NEXT_PUBLIC_ATLAS_STORIES=1 npm run dev`. Open **Stories & timeline** from the desktop header or **Stories** from mobile navigation.
+2. Open **The journey of Abraham** and move from **Haran** to **Canaan**. Check that the camera and dashed route follow the active stage. Routes connect selected stops schematically.
+3. Open a Scripture reference and use **Back to story**. Check that the desktop drawer stays in place and the map retains its position.
+4. Open **Nahum** and select **Elkosh (proposed)**. Dismiss the place and check that the scene framing returns. The shading shows approximate geographic areas.
 
 Story Studio, the redesigned player, timeline UI, Bible-first navigation, and historical boundary datasets have their own scope.

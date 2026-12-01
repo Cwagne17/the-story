@@ -15,7 +15,8 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 ### Changed
 
-- The story catalog uses shared map scenes for camera framing, featured places, region shading, and schematic routes. Layer controls show which marker groups a story hides and restore the previous choices in Explore.
+- The story catalog uses shared map scenes for camera framing, featured places, region shading, and schematic routes.
+- A top-right Stories & timeline button opens a shared desktop drawer for the catalog, story stages, and Scripture. The atlas frames scenes beside the drawer and uses automatic layer visibility.
 
 - The README introduces the atlas, its mission, and the live application.
 - Mobile navigation uses an uncluttered header, dedicated search, and a responsive place sheet.

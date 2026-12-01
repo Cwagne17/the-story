@@ -445,24 +445,9 @@ Controls must use The Story visual system.
 
 ---
 
-# Layer menu
+# Map layers
 
-Layer menu initially supports:
-
-- Major places
-- Important places
-- Minor places
-- Place labels
-
-Later:
-
-- Regions
-- Rivers
-- Journeys
-- Biblical eras
-- Modern reference map
-
-Layer state is owned by React/controller state and translated into MapLibre visibility/filter changes.
+The atlas shows place categories by zoom and uses scene rules for featured places, regions, and routes. Map attribution appears on the map.
 
 ---
 
@@ -470,11 +455,7 @@ Layer state is owned by React/controller state and translated into MapLibre visi
 
 Timeline is a planned major component and should have a reserved component boundary even before its data model is finished.
 
-Desktop placement:
-
-bottom center.
-
-The timeline should not occupy the entire bottom of the screen unless expanded.
+The desktop top-right Stories & timeline button opens a full-height drawer flush with the right edge. The story catalog, active story stage, and Scripture reader share this surface. Use the available map area beside it when fitting scene geography. Mobile keeps the Stories navigation tab and bottom sheets.
 
 Long-term timeline modes may include:
 

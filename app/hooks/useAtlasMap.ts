@@ -24,6 +24,7 @@ export type AtlasMapOptions = {
   selectedPlace: BiblicalPlace | null;
   resetVersion: number;
   mobile: boolean;
+  readingDrawerRef: React.RefObject<HTMLDivElement | null>;
   zoomCommand: { delta: 1 | -1 } | null;
   onMapReady: () => void;
   onBaseStyleError: () => void;
@@ -32,7 +33,7 @@ export type AtlasMapOptions = {
 };
 
 export function useAtlasMap({
-  containerRef, places, layerVisibility, scene, selectedPlace, resetVersion, mobile, zoomCommand,
+  containerRef, places, layerVisibility, scene, selectedPlace, resetVersion, mobile, readingDrawerRef, zoomCommand,
   onMapReady, onBaseStyleError, onExplore, onMapTap,
 }: AtlasMapOptions & { containerRef: React.RefObject<HTMLDivElement | null> }) {
   const mapRef = useRef<Map | null>(null);
@@ -207,25 +208,26 @@ export function useAtlasMap({
     } else if (scene) {
       const { camera } = scene;
       const { clientHeight } = map.getContainer();
-      const pictureHeight = mobile ? Math.min(clientHeight * 0.48, 396) : 338;
       const inlinePadding = mobile ? 42 : 30;
       const top = 80;
+      const bottom = mobile ? Math.min(clientHeight * 0.48, 396) : 30;
+      const right = inlinePadding + (mobile ? 0 : readingDrawerRef.current?.offsetWidth ?? 0);
       const orientation = sceneOrientation(camera);
       if (camera.kind === "bounds") {
         map.fitBounds(camera.bounds, {
-          padding: { top, right: inlinePadding, bottom: pictureHeight, left: inlinePadding },
+          padding: { top, right, bottom, left: inlinePadding },
           maxZoom: camera.maxZoom ?? map.getMaxZoom(), duration, ...orientation,
         });
       } else {
         map.easeTo({
-          center: camera.center, zoom: camera.zoom, offset: [0, (top - pictureHeight) / 2],
+          center: camera.center, zoom: camera.zoom, offset: [(inlinePadding - right) / 2, (top - bottom) / 2],
           duration, ...orientation,
         });
       }
     } else if (reset || sceneChanged) {
       map.easeTo({ center: INITIAL_CENTER, zoom: INITIAL_ZOOM, duration, ...sceneOrientation() });
     }
-  }, [styleReady, selectedPlace, scene, resetVersion, mobile]);
+  }, [styleReady, selectedPlace, scene, resetVersion, mobile, readingDrawerRef]);
 }
 
 function addPlaceLayers(map: Map, places: BiblicalPlace[]) {

@@ -91,7 +91,7 @@ async function snapshot(page: Page, info: TestInfo, name: string) {
   await info.attach(name, { path, contentType: "image/png" });
 }
 
-test("desktop overlays, marker selection, pan and layer controls", async ({ page, isMobile }) => {
+test("desktop overlays, marker selection and pan", async ({ page, isMobile }) => {
   test.skip(isMobile);
   await isolateMarkers(page);
   await explore(page);
@@ -117,56 +117,57 @@ test("desktop overlays, marker selection, pan and layer controls", async ({ page
   await expect(sheet(page, "Babylon")).toBeVisible();
   await page.getByRole("button", { name: "Close place details" }).click();
   await expect(sheet(page, "Babylon")).toHaveCount(0);
-  const menu = page.getByRole("button", { name: "Map options" });
-  await menu.click();
-  const layer = page.getByRole("checkbox", { name: "Major places" });
-  await expect(layer).toBeChecked();
-  await layer.uncheck();
-  await expect(layer).not.toBeChecked();
-  await map(page).click({ position: { x: 50, y: 140 } });
-  await expect(menu).toHaveAttribute("aria-expanded", "false");
-  await page.getByRole("button", { name: "Stories & timeline" }).click();
+  const stories = page.locator("header").getByRole("button", { name: "Stories & timeline" });
+  await stories.click();
   await page.getByRole("button", { name: /journey of Abraham/i }).click();
   await expect(page.getByRole("heading", { name: "From Ur to Haran" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "From Ur to Haran" })).toHaveCount(0);
+  await expect(stories).toBeFocused();
 });
 
-test("a story masks ordinary markers and restores Explore layer preferences", async ({ page, isMobile }, info) => {
+test("stories and Scripture share the desktop drawer and keep mobile sheets", async ({ page, isMobile }, info) => {
   test.skip(!["desktop-chromium", "iphone-webkit"].includes(info.project.name));
-  await explore(page);
-  const layers = page.getByRole("button", { name: isMobile ? "Map layers" : "Map options" });
-  const major = page.getByRole("checkbox", { name: "Major places" });
-  const minor = page.getByRole("checkbox", { name: "Minor places" });
-  await layers.click();
-  await expect(major).toBeChecked();
-  await minor.uncheck();
-  await layers.click();
-  await (isMobile ? atlasNav(page).getByRole("button", { name: "Stories" })
-    : page.getByRole("button", { name: "Stories & timeline" })).click();
-  await page.getByRole("button", { name: /Nahum/ }).click();
-  await expect(page.getByRole("heading", { name: "The fall of Nineveh" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Elkosh.*proposed/i })).toBeVisible();
-  await page.getByRole("button", { name: /Elkosh.*proposed/i }).click();
+  await mockExternalAssets(page);
+  await page.goto("/");
+  await ready(page);
+  if (isMobile) await page.getByRole("button", { name: "Explore the map" }).click();
+  const stories = isMobile ? atlasNav(page).getByRole("button", { name: "Stories" })
+    : page.locator("header").getByRole("button", { name: "Stories & timeline" });
+  await expect(page.getByRole("button", { name: /Map layers|Map options|More options/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "OpenStreetMap contributors", exact: true })).toHaveCount(1);
+  await stories.click();
+  const drawer = page.locator("#atlas-reading-drawer");
+  const panel = drawer.getByRole("complementary");
+  await expect(panel.getByRole("heading", { name: "Stories & timeline" })).toBeVisible();
+  if (!isMobile) {
+    const position = await drawer.boundingBox();
+    expect(position).toMatchObject({ y: 0, height: page.viewportSize()!.height });
+    expect(position!.x + position!.width).toBe(page.viewportSize()!.width);
+    await drawer.evaluate((element) => { element.setAttribute("data-test-drawer", "catalog"); });
+  }
+  await panel.getByRole("button", { name: /journey of Abraham/i }).click();
+  await expect(panel.getByRole("heading", { name: "From Ur to Haran" })).toBeVisible();
+  await expect(panel.getByText(/paths are schematic/i)).toHaveCount(0);
+  const link = panel.getByRole("button", { name: "Genesis 11:31–12:5" });
+  await link.click();
+  await expect(panel.getByRole("heading", { name: "Genesis 11:31–12:5" })).toBeFocused();
+  if (isMobile) await expect(panel).toHaveAttribute("data-sheet", "full");
+  else await expect(drawer).toHaveAttribute("data-test-drawer", "catalog");
+  await panel.getByRole("button", { name: "Back to story" }).click();
+  await expect(link).toBeFocused();
+  await panel.getByRole("button", { name: "Back to all stories" }).click();
+  await panel.getByRole("button", { name: /Nahum/ }).click();
+  await expect(panel.getByText("Regions in this scene")).toHaveCount(0);
+  await panel.getByRole("button", { name: "Elkosh (proposed)" }).click();
   await expect(sheet(page, "Elkosh")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("heading", { name: "The fall of Nineveh" })).toBeVisible();
-  await layers.click();
-  await expect(major).toBeDisabled();
-  await expect(major).not.toBeChecked();
-  const shading = page.getByRole("checkbox", { name: "Region shading" });
-  await shading.uncheck();
-  await expect(shading).not.toBeChecked();
+  await expect(panel.getByRole("heading", { name: "The fall of Nineveh" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("heading", { name: "The fall of Nineveh" })).toHaveCount(0);
-  await layers.click();
-  await expect(major).toBeEnabled();
-  await expect(major).toBeChecked();
-  await expect(minor).not.toBeChecked();
+  await expect(drawer).toHaveCount(0);
 });
 
-test("mobile navigation, focus, layers, and Stories", async ({ page, isMobile }) => {
+test("mobile navigation, focus, zoom controls, and Stories", async ({ page, isMobile }) => {
   test.skip(!isMobile);
   await explore(page);
   await assertViewport(page);
@@ -179,14 +180,8 @@ test("mobile navigation, focus, layers, and Stories", async ({ page, isMobile })
     expect(box?.width).toBeGreaterThanOrEqual(44);
     expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   }
-  const menu = page.getByRole("button", { name: "More options" });
-  await menu.click();
-  await expect(page.getByRole("button", { name: "Reset map" })).toBeVisible();
-  await map(page).click({ position: { x: 10, y: 135 } });
-  await expect(menu).toHaveAttribute("aria-expanded", "false");
-  await page.getByRole("button", { name: "Map layers" }).click();
-  await page.getByRole("checkbox", { name: "Place labels" }).uncheck();
-  await expect(page.getByRole("checkbox", { name: "Place labels" })).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Zoom in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Zoom out" })).toBeVisible();
   const search = nav.getByRole("button", { name: "Search", exact: true });
   await search.click();
   const dialog = page.getByRole("dialog", { name: "Search" });
@@ -339,10 +334,13 @@ test("visual states @visual", async ({ page, isMobile }, info) => {
     await snapshot(page, info, "full-screen-place");
   }
   await page.getByRole("button", { name: "Close place details" }).click();
-  await page.getByRole("button", { name: isMobile ? "More options" : "Map options" }).click();
-  await snapshot(page, info, isMobile ? "overflow-menu" : "map-layers");
   await page.getByRole("button", { name: isMobile ? "Stories" : "Stories & timeline", exact: true }).click();
   await snapshot(page, info, "stories");
+  await page.getByRole("button", { name: /journey of Abraham/i }).click();
+  await snapshot(page, info, "story-scene");
+  await page.getByRole("button", { name: "Genesis 11:31–12:5" }).click();
+  await expect(page.getByRole("region", { name: "Chapter 11" })).toBeVisible();
+  await snapshot(page, info, "story-scripture");
 });
 
 test("isolated control appearance @visual", async ({ page }, info) => {

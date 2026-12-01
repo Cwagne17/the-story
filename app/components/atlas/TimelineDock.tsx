@@ -3,7 +3,6 @@ import { STORIES, type AtlasStory, type StoryScene } from "../../lib/atlas/stori
 import type { BiblicalPlace } from "../../lib/atlas/types";
 
 type TimelineDockProps = {
-  mobile: boolean;
   catalogOpen: boolean;
   view: { story: AtlasStory; scene: StoryScene } | null;
   places: BiblicalPlace[];
@@ -14,27 +13,12 @@ type TimelineDockProps = {
   onRead: (reference: string, trigger: HTMLButtonElement) => void;
 };
 
-export function TimelineDock({ mobile, catalogOpen, view, places, onToggleCatalog, onCloseStory, onSelect, onPlaceSelect, onRead }: TimelineDockProps) {
-  const entry = useRef<HTMLButtonElement>(null);
+export function TimelineDock({ catalogOpen, view, places, onToggleCatalog, onCloseStory, onSelect, onPlaceSelect, onRead }: TimelineDockProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const story = view?.story;
-  const wasOpen = useRef(false);
   useEffect(() => {
-    const hadPanel = wasOpen.current;
-    wasOpen.current = catalogOpen || !!story;
-    if (document.activeElement !== document.body) return;
-    if (wasOpen.current) heading.current?.focus({ preventScroll: true });
-    else if (hadPanel) entry.current?.focus({ preventScroll: true });
+    if (catalogOpen || story) heading.current?.focus({ preventScroll: true });
   }, [catalogOpen, story]);
-
-  if (!catalogOpen && !view) {
-    if (mobile) return null;
-    return (
-      <button ref={entry} type="button" className="timeline-entry" data-atlas-overlay onClick={onToggleCatalog} aria-expanded={false}>
-        Stories &amp; timeline
-      </button>
-    );
-  }
 
   if (catalogOpen) {
     return (
@@ -92,23 +76,10 @@ export function TimelineDock({ mobile, catalogOpen, view, places, onToggleCatalo
           <button type="button" key={passage} onClick={(event) => onRead(passage, event.currentTarget)}>{passage}</button>
         ))}
       </div>
-      {!!scene.map.routes?.length && <p className="timeline-route-note">Dashed lines connect selected stops. The paths are schematic.</p>}
       {places.length > 0 && (
         <div className="timeline-dock__places" aria-label="Featured places" role="group">
           {places.map((place) => <button type="button" key={place.id} onClick={() => onPlaceSelect(place)}>{scene.map.placeNames?.[place.id] ?? place.name}{scene.map.proposedPlaceIds?.includes(place.id) ? " (proposed)" : ""}</button>)}
         </div>
-      )}
-      {scene.regionNotes && (
-        <details className="timeline-regions">
-          <summary>Regions in this scene</summary>
-          <p>Labels and <a href="https://www.openbible.info/geo/" target="_blank" rel="noreferrer">OpenBible</a> shading show approximate geographic areas. The shaded shapes do not represent borders for a specific year.</p>
-          <dl>
-            {Object.entries(scene.regionNotes).map(([name, note]) => (
-              <div key={name}><dt>{name}</dt><dd>{note}</dd></div>
-            ))}
-          </dl>
-          {currentStory.sources?.map((source) => <a key={source.url} href={source.url} target="_blank" rel="noreferrer">{source.title}</a>)}
-        </details>
       )}
     </aside>
   );

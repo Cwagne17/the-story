@@ -18,10 +18,10 @@ The project’s mission is to make the geography and historical context of Scrip
 
 ## Explore the atlas
 
-- **Find places and regions.** Search by name, adjust map layers, and see how settlements and landscapes relate to one another.
+- **Find places and regions.** Search by name and see how settlements and landscapes relate to one another.
 - **Follow a reference into Scripture.** Read passages in the Berean Standard Bible or World English Bible, open a full chapter, and return to the place you were exploring.
 - **Examine the evidence.** Location details include coordinates, identification qualifications, imagery where available, and source credits.
-- **Use the atlas on desktop or mobile.** The map stays central, with responsive search and scrollable place and Scripture panels.
+- **Use the atlas on desktop or mobile.** The map stays central, with responsive search, a desktop reading drawer, and mobile sheets.
 
 ## Where The Story is headed
 
