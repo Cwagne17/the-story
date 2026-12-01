@@ -35,7 +35,7 @@ AWS_PROFILE=wagner-production bash scripts/publish-site.sh
 
 The script uploads immutable Next.js chunks first, then the other assets, then HTML. It waits for CloudFront to finish invalidation. To roll back the site, rebuild and publish a known-good revision or revert the release commit on `main`.
 
-Stories and the timeline are off by default. To preview them locally, run `NEXT_PUBLIC_ATLAS_STORIES=1 npm run dev`. To enable them in production, set the GitHub Actions repository variable `NEXT_PUBLIC_ATLAS_STORIES` to `1` and run the deployment workflow again. The flag is applied when the site builds.
+Production builds enable the story catalog by default. Set the GitHub Actions repository variable `NEXT_PUBLIC_ATLAS_STORIES` to `0` to turn it off in the next deployment. To preview Stories locally, run `NEXT_PUBLIC_ATLAS_STORIES=1 npm run dev`. The flag is applied at build time.
 
 ## Cloudflare custom domain
 

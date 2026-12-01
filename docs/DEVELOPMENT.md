@@ -36,7 +36,7 @@ The browser suite builds a production Next.js app with Stories enabled. It cover
 PLAYWRIGHT_LIVE_MAP=1 npm run test:e2e -- --project=desktop-chromium --grep @live
 ```
 
-Run `npm exec -- playwright show-report` to inspect the report. CI uploads screenshots, traces and reports on failure. Controls have isolated visual baselines, and whole-page screenshots are diagnostic. Verify Safari's software keyboard, native toolbar, safe-area behavior, and installation on a physical iPhone when those surfaces change.
+Run `npm exec -- playwright show-report` to inspect the local browser report, screenshots, and failure traces. GitHub Actions runs lint, type checking, and unit tests. Controls have isolated visual baselines, and whole-page screenshots are diagnostic. Verify Safari's software keyboard, native toolbar, safe-area behavior, and installation on a physical iPhone when those surfaces change.
 
 ## Data and contributions
 

@@ -4,6 +4,24 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-01
+
+### Added
+
+- A story catalog with four stories and 13 sourced scenes. Scene notes explain proposed locations, traditional sites, regional reference points, and schematic routes.
+
+### Changed
+
+- The desktop catalog, scenes, and Scripture reader share a right-side drawer. Search stays available beside the drawer, and place cards open beside their map pins.
+- The Scripture reader has a compact translation picker and chapter navigation suited to whole-chapter and verse references.
+- The atlas manages map layer visibility automatically.
+
+### Removed
+
+- The map filter menu and the Scripture copy action.
+
+## [0.1.0] - 2026-11-28
+
 ### Added
 
 - In-app Scripture reading for place and story references, with chapter navigation, publisher footnotes, and a saved BSB or WEB translation preference.
@@ -15,13 +33,6 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 ### Changed
 
-- Story scenes include sources and map notes. The catalog distinguishes proposed locations, traditional sites, regional reference points, and schematic routes.
-
-- The story catalog uses shared map scenes for camera framing, featured places, region shading, and schematic routes.
-- A top-right Stories & timeline button opens a shared desktop drawer for the catalog, story scenes, and Scripture. The atlas centers search and frames scenes in the map area beside the drawer. Stories with more than four scenes get a scrollable tab row and previous and next scene controls.
-- The Scripture title row shows a compact translation picker. Whole-chapter references open with previous and next chapter controls, and translation details are available on demand.
-- Featured places open beside their map pins while the desktop story stays visible. Search works with the drawer open, and keyboard shortcuts provide access to the same places as map markers.
-
 - The README introduces the atlas, its mission, and the live application.
 - Mobile navigation uses an uncluttered header, dedicated search, and a responsive place sheet.
 - Map and overlay dismissal distinguish intentional taps from pan and zoom gestures.
@@ -30,3 +41,7 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 ### Fixed
 
 - Map resizing and mobile viewport handling accommodate portrait and landscape layouts and keep controls within the safe area.
+
+[Unreleased]: https://github.com/Cwagne17/the-story/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Cwagne17/the-story/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/Cwagne17/the-story/releases/tag/v0.1.0
