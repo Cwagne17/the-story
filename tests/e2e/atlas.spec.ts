@@ -132,6 +132,40 @@ test("desktop overlays, marker selection, pan and layer controls", async ({ page
   await expect(page.getByRole("heading", { name: "From Ur to Haran" })).toHaveCount(0);
 });
 
+test("a story masks ordinary markers and restores Explore layer preferences", async ({ page, isMobile }, info) => {
+  test.skip(!["desktop-chromium", "iphone-webkit"].includes(info.project.name));
+  await explore(page);
+  const layers = page.getByRole("button", { name: isMobile ? "Map layers" : "Map options" });
+  const major = page.getByRole("checkbox", { name: "Major places" });
+  const minor = page.getByRole("checkbox", { name: "Minor places" });
+  await layers.click();
+  await expect(major).toBeChecked();
+  await minor.uncheck();
+  await layers.click();
+  await (isMobile ? atlasNav(page).getByRole("button", { name: "Stories" })
+    : page.getByRole("button", { name: "Stories & timeline" })).click();
+  await page.getByRole("button", { name: /Nahum/ }).click();
+  await expect(page.getByRole("heading", { name: "The fall of Nineveh" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Elkosh.*proposed/i })).toBeVisible();
+  await page.getByRole("button", { name: /Elkosh.*proposed/i }).click();
+  await expect(sheet(page, "Elkosh")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "The fall of Nineveh" })).toBeVisible();
+  await layers.click();
+  await expect(major).toBeDisabled();
+  await expect(major).not.toBeChecked();
+  const shading = page.getByRole("checkbox", { name: "Region shading" });
+  await shading.uncheck();
+  await expect(shading).not.toBeChecked();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "The fall of Nineveh" })).toHaveCount(0);
+  await layers.click();
+  await expect(major).toBeEnabled();
+  await expect(major).toBeChecked();
+  await expect(minor).not.toBeChecked();
+});
+
 test("mobile navigation, focus, layers, and Stories", async ({ page, isMobile }) => {
   test.skip(!isMobile);
   await explore(page);

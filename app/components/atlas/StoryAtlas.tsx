@@ -6,6 +6,7 @@ import { useAtlasMobile } from "../../hooks/useAtlasMobile";
 import { useAtlasController } from "../../hooks/useAtlasController";
 import { usePlaceDetails } from "../../hooks/usePlaceDetails";
 import { loadPlaces } from "../../lib/atlas/data";
+import { resolveSceneVisibility } from "../../lib/atlas/mapScene";
 import type { BiblicalPlace } from "../../lib/atlas/types";
 import { AtlasIntro } from "./AtlasIntro";
 import { AtlasMap } from "./AtlasMap";
@@ -50,6 +51,7 @@ export default function StoryAtlas() {
     scriptureTrigger.current = null;
   }, [scripture]);
   const scene = storiesEnabled ? storyView?.scene ?? null : null;
+  const mapScene = scene?.map ?? null;
   const search = {
     open: overlay === "search", places, dataFailed, onSelect: controller.selectPlace,
     onStory: storiesEnabled ? selectScene : undefined, onOpen: openSearch, onClose: closeOverlay,
@@ -76,12 +78,13 @@ export default function StoryAtlas() {
     }}>
       <AtlasMap places={places} layerVisibility={controller.layerVisibility} selectedPlace={selectedPlace}
         mobile={mobile} zoomCommand={controller.zoomCommand}
-        scene={scene} resetVersion={controller.resetVersion} onMapReady={onMapReady}
+        scene={mapScene} resetVersion={controller.resetVersion} onMapReady={onMapReady}
         onBaseStyleError={onBaseStyleError} onExplore={dismissIntro} onMapTap={controller.onMapTap} />
       <div className={`atlas-wash ${controller.introVisible ? "is-visible" : ""}`} aria-hidden="true" />
       <AtlasIntro visible={controller.introVisible} onExplore={dismissIntro} />
-      <AtlasTopBar mobile={mobile} onReset={controller.reset} overlay={overlay} visibility={controller.layerVisibility}
-        onLayerToggle={controller.toggleLayer} storyOpen={!!scene} hasRegionShading={!!scene?.regions?.some((region) => region.shapePlaceId)}
+      <AtlasTopBar mobile={mobile} onReset={controller.reset} overlay={overlay}
+        visibility={resolveSceneVisibility(controller.layerVisibility, mapScene)} hiddenLayers={mapScene?.hiddenLayers}
+        onLayerToggle={controller.toggleLayer} storyOpen={!!scene} hasRegionShading={!!mapScene?.regions?.some((region) => region.shapePlaceId)}
         onToggle={controller.toggleOverlay} onZoom={controller.zoom} search={search} />
       {mobile && !controller.introVisible && <AtlasMobileNav storiesEnabled={storiesEnabled}
         destination={overlay === "search" ? "search" : overlay === "stories" || scene ? "stories" : "explore"}
@@ -96,7 +99,7 @@ export default function StoryAtlas() {
       )}
       {controller.introVisible && <p className="atlas-startup-credits"><MapCredits /></p>}
       {storiesEnabled && !controller.introVisible && !selectedPlace && overlay !== "search" && <div hidden={!!scripture}><TimelineDock mobile={mobile} catalogOpen={overlay === "stories"} view={storyView}
-        places={scene?.placeIds.flatMap((id) => places?.find((place) => place.id === id) ?? []) ?? []}
+        places={mapScene?.placeIds?.flatMap((id) => places?.find((place) => place.id === id) ?? []) ?? []}
         onToggleCatalog={toggleStories} onCloseStory={closeStory}
         onSelect={selectScene} onPlaceSelect={controller.selectPlace} onRead={readScripture} /></div>}
       <div hidden={!!scripture}><PlaceDrawer key={selectedPlace?.id} place={selectedPlace} detail={placeDetails.detail}

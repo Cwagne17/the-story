@@ -8,6 +8,8 @@ The [Scripture, branding, and product foundation milestone](https://github.com/C
 
 ## Future priorities
 
+The [shared map scene plan](MAP_SCENE_PLAN.md) describes the contract and its first integration with the story catalog.
+
 | Priority | Direction |
 | --- | --- |
 | P1 | [Shared map scenes](https://github.com/Cwagne17/the-story/issues/2), [internal Story Studio](https://github.com/Cwagne17/the-story/issues/5), [curated story player](https://github.com/Cwagne17/the-story/issues/7), [historical timeline](https://github.com/Cwagne17/the-story/issues/6), and [Bible-first exploration](https://github.com/Cwagne17/the-story/issues/8) |

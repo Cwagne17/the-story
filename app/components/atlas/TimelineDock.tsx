@@ -92,19 +92,19 @@ export function TimelineDock({ mobile, catalogOpen, view, places, onToggleCatalo
           <button type="button" key={passage} onClick={(event) => onRead(passage, event.currentTarget)}>{passage}</button>
         ))}
       </div>
-      {scene.routePlaceIds && <p className="timeline-route-note">Dashed lines connect selected stops. The paths are schematic.</p>}
+      {!!scene.map.routes?.length && <p className="timeline-route-note">Dashed lines connect selected stops. The paths are schematic.</p>}
       {places.length > 0 && (
         <div className="timeline-dock__places" aria-label="Featured places" role="group">
-          {places.map((place) => <button type="button" key={place.id} onClick={() => onPlaceSelect(place)}>{scene.placeNames?.[place.id] ?? place.name}{scene.proposedPlaceIds?.includes(place.id) ? " (proposed)" : ""}</button>)}
+          {places.map((place) => <button type="button" key={place.id} onClick={() => onPlaceSelect(place)}>{scene.map.placeNames?.[place.id] ?? place.name}{scene.map.proposedPlaceIds?.includes(place.id) ? " (proposed)" : ""}</button>)}
         </div>
       )}
-      {scene.regions && (
+      {scene.regionNotes && (
         <details className="timeline-regions">
           <summary>Regions in this scene</summary>
           <p>Labels and <a href="https://www.openbible.info/geo/" target="_blank" rel="noreferrer">OpenBible</a> shading show approximate geographic areas. The shaded shapes do not represent borders for a specific year.</p>
           <dl>
-            {scene.regions.map((region) => (
-              <div key={region.name}><dt>{region.name}</dt><dd>{region.description}</dd></div>
+            {Object.entries(scene.regionNotes).map(([name, note]) => (
+              <div key={name}><dt>{name}</dt><dd>{note}</dd></div>
             ))}
           </dl>
           {currentStory.sources?.map((source) => <a key={source.url} href={source.url} target="_blank" rel="noreferrer">{source.title}</a>)}

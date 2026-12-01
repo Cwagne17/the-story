@@ -13,12 +13,13 @@ type AtlasTopBarProps = {
   onToggle: (overlay: "menu" | "layers") => void;
   onZoom: (delta: 1 | -1) => void;
   visibility: AtlasLayerVisibility;
+  hiddenLayers?: readonly (keyof AtlasLayerVisibility)[];
   onLayerToggle: (layer: keyof AtlasLayerVisibility) => void;
   storyOpen: boolean;
   hasRegionShading: boolean;
 };
 
-export function AtlasTopBar({ mobile, onReset, search, overlay, onToggle, onZoom, visibility, onLayerToggle, storyOpen, hasRegionShading }: AtlasTopBarProps) {
+export function AtlasTopBar({ mobile, onReset, search, overlay, onToggle, onZoom, visibility, hiddenLayers, onLayerToggle, storyOpen, hasRegionShading }: AtlasTopBarProps) {
   const menuOpen = overlay === "menu" || (!mobile && overlay === "layers");
   const layersOpen = mobile && overlay === "layers";
 
@@ -52,15 +53,15 @@ export function AtlasTopBar({ mobile, onReset, search, overlay, onToggle, onZoom
               <legend>Map layers</legend>
               {PLACE_TIERS.map(({ id, label }) => (
                 <label key={id}>
-                  <input type="checkbox" checked={visibility[id]} disabled={storyOpen}
+                  <input type="checkbox" checked={visibility[id]} disabled={hiddenLayers?.includes(id)}
                     onChange={() => onLayerToggle(id)} />
                   <i aria-hidden="true" className={`legend-dot legend-dot--${id}`} />{label}
                 </label>
               ))}
-              <label><input type="checkbox" checked={visibility.labels}
+              <label><input type="checkbox" checked={visibility.labels} disabled={hiddenLayers?.includes("labels")}
                 onChange={() => onLayerToggle("labels")} />Place labels</label>
               {hasRegionShading && (
-                <label><input type="checkbox" checked={visibility.regions}
+                <label><input type="checkbox" checked={visibility.regions} disabled={hiddenLayers?.includes("regions")}
                   onChange={() => onLayerToggle("regions")} />Region shading</label>
               )}
               {storyOpen && <p>This story shows its featured places.</p>}

@@ -23,7 +23,7 @@ export function useAtlasController() {
     setSelectedPlace(place);
     setIntroVisible(false);
     setOverlay(null);
-    setStoryView((current) => current?.scene.placeIds.includes(place.id) ? current : null);
+    setStoryView((current) => current?.scene.map.placeIds?.includes(place.id) ? current : null);
   }, []);
   const closePlace = useCallback(() => setSelectedPlace(null), []);
   const closeOverlay = useCallback(() => setOverlay(null), []);

@@ -1,12 +1,13 @@
 import type { ExpressionSpecification, GeoJSONSource, Map } from "maplibre-gl";
-import type { StoryScene } from "./stories";
-import type { BiblicalPlace } from "./types";
+import { resolveSceneRoutes } from "./mapScene";
+import type { AtlasMapScene, BiblicalPlace } from "./types";
 
+// Retain the existing style layer and source IDs for scene overlays.
 const sourceId = "story-geography";
 const highlightId = "story-region-highlights";
 const regionFilter = (ids: string[]): ExpressionSpecification => ["in", ["get", "placeId"], ["literal", ids]];
 
-export function addStoryLayers(map: Map) {
+export function addSceneLayers(map: Map) {
   map.addSource(highlightId, { type: "geojson", data: "/data/story-regions.geojson" });
   map.addLayer({
     id: highlightId, type: "fill", source: highlightId, filter: regionFilter([]),
@@ -36,25 +37,25 @@ export function addStoryLayers(map: Map) {
   });
 }
 
-export function setStoryRegionHighlight(map: Map, scene: StoryScene | null, visible: boolean) {
+export function setSceneRegionHighlight(map: Map, scene: AtlasMapScene | null, visible: boolean) {
   const ids = visible ? scene?.regions?.flatMap((region) => region.shapePlaceId ? [region.shapePlaceId] : []) ?? [] : [];
   map.setFilter(highlightId, regionFilter(ids));
 }
 
-export function updateStoryLayers(map: Map, scene: StoryScene | null, places: BiblicalPlace[]) {
-  const coordinates = scene?.routePlaceIds?.map((id) => {
-    const place = places.find((item) => item.id === id);
-    return place ? [place.longitude, place.latitude] : null;
-  });
-  map.getSource<GeoJSONSource>(sourceId)?.setData({
-    type: "FeatureCollection",
+export function buildSceneFeatures(scene: AtlasMapScene | null, places: readonly Pick<BiblicalPlace, "id" | "longitude" | "latitude">[]) {
+  return {
+    type: "FeatureCollection" as const,
     features: [
-      ...(coordinates && coordinates.length > 1 && coordinates.every((point) => point !== null)
-        ? [{ type: "Feature" as const, geometry: { type: "LineString" as const, coordinates }, properties: {} }]
-        : []),
+      ...resolveSceneRoutes(scene?.routes, places).map((coordinates) => ({
+        type: "Feature" as const, geometry: { type: "LineString" as const, coordinates }, properties: {},
+      })),
       ...(scene?.regions ?? []).map(({ name, anchor, labelSide }) => ({
         type: "Feature" as const, geometry: { type: "Point" as const, coordinates: anchor }, properties: { name, west: labelSide === "west" },
       })),
     ],
-  });
+  };
+}
+
+export function updateSceneLayers(map: Map, scene: AtlasMapScene | null, places: BiblicalPlace[]) {
+  map.getSource<GeoJSONSource>(sourceId)?.setData(buildSceneFeatures(scene, places));
 }

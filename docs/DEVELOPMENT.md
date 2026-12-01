@@ -15,6 +15,10 @@ Open `http://localhost:3000`. Next.js copies the MapLibre worker assets before s
 - `NEXT_PUBLIC_SCRIPTURE_ASSET_BASE` overrides the default `/scripture` asset root at build time. A separate origin needs CORS for the application origin. See the [Scripture data contract](SCRIPTURE.md).
 - The [deployment guide](DEPLOYMENT.md) covers AWS, Cloudflare, and GitHub Actions.
 
+## Map scenes
+
+The story catalog uses the shared `AtlasMapScene` contract. See the [map scene plan](MAP_SCENE_PLAN.md) for camera framing, layer precedence, and a QA walkthrough for the existing stories.
+
 ## Validation
 
 ```bash
