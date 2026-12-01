@@ -40,3 +40,28 @@ export type PlaceDetail = {
 };
 
 export type AtlasLayerVisibility = { minor: boolean; important: boolean; major: boolean; labels: boolean; regions: boolean };
+
+export type AtlasCoordinate = [longitude: number, latitude: number];
+
+export type AtlasSceneCamera = (
+  | { kind: "bounds"; bounds: [AtlasCoordinate, AtlasCoordinate]; maxZoom?: number }
+  | { kind: "center"; center: AtlasCoordinate; zoom: number }
+) & { bearing?: number; pitch?: number };
+
+export type AtlasSceneRegion = {
+  name: string;
+  anchor: AtlasCoordinate;
+  labelSide?: "west";
+  shapePlaceId?: string;
+};
+
+export type AtlasMapScene = {
+  camera: AtlasSceneCamera;
+  hiddenLayers?: readonly (keyof AtlasLayerVisibility)[];
+  placeIds?: readonly string[];
+  placeNames?: Readonly<Record<string, string>>;
+  proposedPlaceIds?: readonly string[];
+  regions?: readonly AtlasSceneRegion[];
+  routes?: readonly (readonly string[])[];
+  historicalPeriodId?: string;
+};

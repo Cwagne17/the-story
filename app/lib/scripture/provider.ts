@@ -94,7 +94,3 @@ export function sliceChapter(chapter: Chapter, reference: PassageReference, whol
       total + Math.max(0, Math.min(last, high) - Math.max(first, low) + 1), 0) === high - low + 1);
   return { blocks, complete };
 }
-
-export function plainScriptureText(parts: ScriptureInline[]): string {
-  return parts.map((part) => typeof part === "string" ? part : part.kind === "span" ? plainScriptureText(part.parts) : "").join("");
-}

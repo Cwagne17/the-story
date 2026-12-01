@@ -37,7 +37,8 @@ export default function StoryAtlas() {
     return () => request.abort();
   }, []);
 
-  const { dismissIntro, overlay, closeOverlay, openSearch, closePlace, closeStory, selectScene, storyView, selectedPlace } = controller;
+  const { dismissIntro, catalogOpen, searchOpen, closeSearch, closeCatalog, openSearch, closePlace,
+    closeStory, selectScene, storyView, selectedPlace } = controller;
   const { scripture, openScripture, closeScripture } = controller;
   const scriptureTrigger = useRef<HTMLButtonElement | null>(null);
   const readScripture = (reference: string, trigger: HTMLButtonElement) => {
@@ -50,41 +51,67 @@ export default function StoryAtlas() {
     scriptureTrigger.current = null;
   }, [scripture]);
   const scene = storiesEnabled ? storyView?.scene ?? null : null;
+  const mapScene = scene?.map ?? null;
+  const showStories = storiesEnabled && !controller.introVisible && (!mobile || (!selectedPlace && !searchOpen))
+    && (catalogOpen || !!scene);
+  const anchorPlace = !mobile && showStories && !!selectedPlace;
+  const showReading = showStories || !!scripture;
+  const readingDrawer = useRef<HTMLDivElement>(null);
+  const placeOverlay = useRef<HTMLDivElement>(null);
+  const placeShortcut = useRef<HTMLButtonElement | null>(null);
+  const storiesButton = useRef<HTMLButtonElement>(null);
+  const wasShowingStories = useRef(false);
+  useEffect(() => {
+    if (selectedPlace) return;
+    placeShortcut.current?.focus({ preventScroll: true });
+    placeShortcut.current = null;
+  }, [selectedPlace]);
+  useEffect(() => {
+    if (wasShowingStories.current && !showStories && !mobile && !selectedPlace && !searchOpen && !controller.introVisible) {
+      storiesButton.current?.focus({ preventScroll: true });
+    }
+    wasShowingStories.current = showStories;
+  }, [showStories, mobile, selectedPlace, searchOpen, controller.introVisible]);
+  const openDesktopSearch = useCallback(() => openSearch(showReading), [openSearch, showReading]);
   const search = {
-    open: overlay === "search", places, dataFailed, onSelect: controller.selectPlace,
-    onStory: storiesEnabled ? selectScene : undefined, onOpen: openSearch, onClose: closeOverlay,
+    open: searchOpen, places, dataFailed, onSelect: (place: BiblicalPlace) => controller.selectPlace(place, !mobile),
+    onStory: storiesEnabled ? selectScene : undefined, onOpen: openDesktopSearch, onClose: closeSearch,
   };
   // Keep Safari's search input focus inside the tap that opens the dialog.
-  const openMobileSearch = () => flushSync(openSearch);
-  const toggleStories = () => controller.toggleOverlay("stories");
+  const openMobileSearch = () => flushSync(() => openSearch(false));
+  const toggleStories = controller.toggleStories;
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (scripture) closeScripture();
-      else if (overlay) closeOverlay();
+      if (searchOpen) closeSearch();
+      else if (scripture) closeScripture();
+      else if (catalogOpen) closeStory();
       else if (selectedPlace) closePlace();
       else if (scene) closeStory();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [scripture, closeScripture, overlay, closeOverlay, closePlace, closeStory, scene, selectedPlace]);
+  }, [searchOpen, closeSearch, scripture, closeScripture, catalogOpen, closePlace, closeStory, scene, selectedPlace]);
 
   return (
-    <main className="atlas-shell" data-map-status={dataFailed ? "data-error" : status} onPointerDown={(event) => {
-      if (overlay && !(event.target as Element).closest("[data-atlas-overlay]")) closeOverlay();
+    <main className="atlas-shell" data-reading-open={!mobile && showReading ? "" : undefined}
+      data-map-status={dataFailed ? "data-error" : status} onPointerDown={(event) => {
+      if ((event.target as Element).closest("[data-atlas-overlay]")) return;
+      if (searchOpen) closeSearch();
+      else if (catalogOpen) closeCatalog();
     }}>
       <AtlasMap places={places} layerVisibility={controller.layerVisibility} selectedPlace={selectedPlace}
-        mobile={mobile} zoomCommand={controller.zoomCommand}
-        scene={scene} resetVersion={controller.resetVersion} onMapReady={onMapReady}
+        mobile={mobile} zoomCommand={controller.zoomCommand} readingDrawerRef={readingDrawer}
+        placeOverlayRef={placeOverlay} anchorPlace={anchorPlace} focusSelectedPlace={controller.focusSelectedPlace}
+        scene={mapScene} resetVersion={controller.resetVersion} onMapReady={onMapReady}
         onBaseStyleError={onBaseStyleError} onExplore={dismissIntro} onMapTap={controller.onMapTap} />
       <div className={`atlas-wash ${controller.introVisible ? "is-visible" : ""}`} aria-hidden="true" />
       <AtlasIntro visible={controller.introVisible} onExplore={dismissIntro} />
-      <AtlasTopBar mobile={mobile} onReset={controller.reset} overlay={overlay} visibility={controller.layerVisibility}
-        onLayerToggle={controller.toggleLayer} storyOpen={!!scene} hasRegionShading={!!scene?.regions?.some((region) => region.shapePlaceId)}
-        onToggle={controller.toggleOverlay} onZoom={controller.zoom} search={search} />
+      <AtlasTopBar mobile={mobile} onReset={controller.reset} onZoom={controller.zoom} search={search}
+        onStories={storiesEnabled && !showReading ? toggleStories : undefined} storiesButtonRef={storiesButton} />
       {mobile && !controller.introVisible && <AtlasMobileNav storiesEnabled={storiesEnabled}
-        destination={overlay === "search" ? "search" : overlay === "stories" || scene ? "stories" : "explore"}
+        destination={searchOpen ? "search" : catalogOpen || scene ? "stories" : "explore"}
         explore={controller.explore} search={openMobileSearch} stories={toggleStories} />}
       {mobile && search.open && <MobileSearchSheet {...search} />}
       {(dataFailed || status !== "ready") && (
@@ -94,14 +121,22 @@ export default function StoryAtlas() {
             : status === "style-error" ? "The map could not load. Place search is still available." : "Loading atlas…"}
         </div>
       )}
-      {controller.introVisible && <p className="atlas-startup-credits"><MapCredits /></p>}
-      {storiesEnabled && !controller.introVisible && !selectedPlace && overlay !== "search" && <div hidden={!!scripture}><TimelineDock mobile={mobile} catalogOpen={overlay === "stories"} view={storyView}
-        places={scene?.placeIds.flatMap((id) => places?.find((place) => place.id === id) ?? []) ?? []}
-        onToggleCatalog={toggleStories} onCloseStory={closeStory}
-        onSelect={selectScene} onPlaceSelect={controller.selectPlace} onRead={readScripture} /></div>}
-      <div hidden={!!scripture}><PlaceDrawer key={selectedPlace?.id} place={selectedPlace} detail={placeDetails.detail}
-        detailStatus={placeDetails.status} mobile={mobile} onRead={readScripture} onClose={closePlace} /></div>
-      {scripture && <ScriptureReader key={scripture} value={scripture} mobile={mobile} fromPlace={!!selectedPlace} onClose={closeScripture} />}
+      {controller.introVisible && <p className="atlas-map-credits"><MapCredits /></p>}
+      <div ref={placeOverlay} hidden={!!scripture} className={anchorPlace ? "atlas-story-place" : undefined}>
+        <PlaceDrawer key={selectedPlace?.id} place={selectedPlace} detail={placeDetails.detail}
+          detailStatus={placeDetails.status} mobile={mobile} focusOnOpen={!mobile && showStories}
+          proposed={!!selectedPlace && mapScene?.proposedPlaceIds?.includes(selectedPlace.id)}
+          onRead={readScripture} onClose={closePlace} /></div>
+      {showReading && <div id="atlas-reading-drawer" ref={readingDrawer} className={mobile ? undefined : "atlas-reading-drawer"} data-atlas-overlay>
+        {showStories && <div hidden={!!scripture}><TimelineDock catalogOpen={catalogOpen} view={storyView}
+          places={mapScene?.placeIds?.flatMap((id) => places?.find((place) => place.id === id) ?? []) ?? []}
+          onToggleCatalog={toggleStories} onCloseStory={closeStory}
+          onSelect={selectScene} onPlaceSelect={(place, trigger) => {
+            placeShortcut.current = trigger;
+            controller.selectPlace(place);
+          }} onRead={readScripture} /></div>}
+        {scripture && <ScriptureReader key={scripture} value={scripture} mobile={mobile} fromPlace={!!selectedPlace} onClose={closeScripture} />}
+      </div>}
     </main>
   );
 }

@@ -91,7 +91,7 @@ async function snapshot(page: Page, info: TestInfo, name: string) {
   await info.attach(name, { path, contentType: "image/png" });
 }
 
-test("desktop overlays, marker selection, pan and layer controls", async ({ page, isMobile }) => {
+test("desktop overlays, marker selection and pan", async ({ page, isMobile }) => {
   test.skip(isMobile);
   await isolateMarkers(page);
   await explore(page);
@@ -117,22 +117,96 @@ test("desktop overlays, marker selection, pan and layer controls", async ({ page
   await expect(sheet(page, "Babylon")).toBeVisible();
   await page.getByRole("button", { name: "Close place details" }).click();
   await expect(sheet(page, "Babylon")).toHaveCount(0);
-  const menu = page.getByRole("button", { name: "Map options" });
-  await menu.click();
-  const layer = page.getByRole("checkbox", { name: "Major places" });
-  await expect(layer).toBeChecked();
-  await layer.uncheck();
-  await expect(layer).not.toBeChecked();
-  await map(page).click({ position: { x: 50, y: 140 } });
-  await expect(menu).toHaveAttribute("aria-expanded", "false");
-  await page.getByRole("button", { name: "Stories & timeline" }).click();
+  const stories = page.locator("header").getByRole("button", { name: "Stories & timeline" });
+  await stories.click();
   await page.getByRole("button", { name: /journey of Abraham/i }).click();
   await expect(page.getByRole("heading", { name: "From Ur to Haran" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "From Ur to Haran" })).toHaveCount(0);
+  await expect(stories).toBeFocused();
 });
 
-test("mobile navigation, focus, layers, and Stories", async ({ page, isMobile }) => {
+test("stories and Scripture share the desktop drawer and keep mobile sheets", async ({ page, isMobile }, info) => {
+  test.skip(!["desktop-chromium", "iphone-webkit"].includes(info.project.name));
+  await mockExternalAssets(page);
+  await page.goto("/");
+  await ready(page);
+  const credits = page.locator(".atlas-map-credits");
+  await expect(credits.getByRole("link", { name: "OpenStreetMap contributors", exact: true })).toBeVisible();
+  await expect(credits).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  if (isMobile) await page.getByRole("button", { name: "Explore the map" }).click();
+  const stories = isMobile ? atlasNav(page).getByRole("button", { name: "Stories" })
+    : page.locator("header").getByRole("button", { name: "Stories & timeline" });
+  await expect(page.getByRole("button", { name: /Map layers|Map options|More options/ })).toHaveCount(0);
+  await stories.click();
+  await expect(credits).toHaveCount(0);
+  const drawer = page.locator("#atlas-reading-drawer");
+  const panel = drawer.getByRole("complementary");
+  await expect(panel.getByRole("heading", { name: "Stories & timeline" })).toBeVisible();
+  await expect(panel.getByText(/The Patriarchs · 4 scenes/)).toBeVisible();
+  await expect(panel.getByText("Paul’s Missionary Journeys", { exact: true })).toBeVisible();
+  if (!isMobile) {
+    await expect(stories).toHaveCount(0);
+    const position = await drawer.boundingBox();
+    expect(position).toMatchObject({ y: 0, height: page.viewportSize()!.height });
+    expect(position!.width).toBeGreaterThan(500);
+    expect(position!.x + position!.width).toBe(page.viewportSize()!.width);
+    await drawer.evaluate((element) => { element.setAttribute("data-test-drawer", "catalog"); });
+  }
+  await panel.getByRole("button", { name: /journey of Abraham/i }).click();
+  await expect(panel.getByRole("heading", { name: "From Ur to Haran" })).toBeVisible();
+  await expect(panel.getByText("The Patriarchs", { exact: true })).toHaveCount(0);
+  const sources = panel.getByText("Sources & map notes", { exact: true });
+  await sources.click();
+  await expect(panel.getByText(/Ur marker uses the commonly proposed site/)).toBeVisible();
+  await expect(panel.getByRole("link", { name: /Abram Travels to Canaan/ })).toHaveAttribute("href", /esv-global-study-bible/);
+  await sources.click();
+  await expect(panel.getByText(/paths are schematic/i)).toHaveCount(0);
+  const link = panel.getByRole("button", { name: "Genesis 11:31–12:5" });
+  await link.click();
+  await expect(panel.getByRole("heading", { name: "Genesis 11:31–12:5" })).toBeFocused();
+  if (isMobile) await expect(panel).toHaveAttribute("data-sheet", "full");
+  else await expect(drawer).toHaveAttribute("data-test-drawer", "catalog");
+  await panel.getByRole("button", { name: "Back to story" }).click();
+  await expect(link).toBeFocused();
+  await panel.getByRole("button", { name: "All stories" }).click();
+  await panel.getByRole("button", { name: /Nahum/ }).click();
+  await expect(panel.getByText("Regions in this scene")).toHaveCount(0);
+  await expect(panel.getByRole("group", { name: "Featured places" })).toHaveCSS("clip-path", "inset(50%)");
+  const elkosh = panel.getByRole("button", { name: "Elkosh (proposed)" });
+  await elkosh.focus();
+  await elkosh.press("Enter");
+  const place = sheet(page, "Elkosh");
+  await expect(place).toBeVisible();
+  if (!isMobile) {
+    await expect(panel.getByRole("heading", { name: "The fall of Nineveh" })).toBeVisible();
+    const [card, sidebar] = await Promise.all([place.boundingBox(), drawer.boundingBox()]);
+    expect(card!.x + card!.width).toBeLessThan(sidebar!.x);
+    await expect(page.locator(".atlas-story-place")).toHaveAttribute("style", /--atlas-place-x/);
+  }
+  await page.keyboard.press("Escape");
+  await expect(panel.getByRole("heading", { name: "The fall of Nineveh" })).toBeVisible();
+  if (!isMobile) {
+    const input = page.getByRole("combobox", { name: "Search places and stories" });
+    const before = await input.boundingBox();
+    await input.click();
+    await input.fill("Babylon");
+    const result = page.getByRole("option", { name: /^Babylon\b/ }).first();
+    await expect(result).toBeVisible();
+    await expect(panel.getByRole("heading", { name: "The fall of Nineveh" })).toBeVisible();
+    expect(await input.boundingBox()).toEqual(before);
+    await result.click();
+    await expect(sheet(page, "Babylon")).toBeVisible();
+    await expect(panel.getByRole("heading", { name: "The fall of Nineveh" })).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+  await panel.getByRole("button", { name: "All stories" }).click();
+  await panel.getByRole("button", { name: "Close story list" }).click();
+  await expect(drawer).toHaveCount(0);
+  if (!isMobile) await expect(stories).toBeFocused();
+});
+
+test("mobile navigation, focus, zoom controls, and Stories", async ({ page, isMobile }) => {
   test.skip(!isMobile);
   await explore(page);
   await assertViewport(page);
@@ -145,14 +219,8 @@ test("mobile navigation, focus, layers, and Stories", async ({ page, isMobile })
     expect(box?.width).toBeGreaterThanOrEqual(44);
     expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   }
-  const menu = page.getByRole("button", { name: "More options" });
-  await menu.click();
-  await expect(page.getByRole("button", { name: "Reset map" })).toBeVisible();
-  await map(page).click({ position: { x: 10, y: 135 } });
-  await expect(menu).toHaveAttribute("aria-expanded", "false");
-  await page.getByRole("button", { name: "Map layers" }).click();
-  await page.getByRole("checkbox", { name: "Place labels" }).uncheck();
-  await expect(page.getByRole("checkbox", { name: "Place labels" })).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Zoom in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Zoom out" })).toBeVisible();
   const search = nav.getByRole("button", { name: "Search", exact: true });
   await search.click();
   const dialog = page.getByRole("dialog", { name: "Search" });
@@ -305,10 +373,13 @@ test("visual states @visual", async ({ page, isMobile }, info) => {
     await snapshot(page, info, "full-screen-place");
   }
   await page.getByRole("button", { name: "Close place details" }).click();
-  await page.getByRole("button", { name: isMobile ? "More options" : "Map options" }).click();
-  await snapshot(page, info, isMobile ? "overflow-menu" : "map-layers");
   await page.getByRole("button", { name: isMobile ? "Stories" : "Stories & timeline", exact: true }).click();
   await snapshot(page, info, "stories");
+  await page.getByRole("button", { name: /journey of Abraham/i }).click();
+  await snapshot(page, info, "story-scene");
+  await page.getByRole("button", { name: "Genesis 11:31–12:5" }).click();
+  await expect(page.getByRole("region", { name: "Chapter 11" })).toBeVisible();
+  await snapshot(page, info, "story-scripture");
 });
 
 test("isolated control appearance @visual", async ({ page }, info) => {
@@ -359,7 +430,7 @@ test("browser metadata and install manifest point to supplied assets", async ({ 
   }
 });
 
-test("Scripture is loaded on demand, switches editions, copies, and restores location", async ({ page, isMobile }, info) => {
+test("Scripture is loaded on demand, switches editions, and restores location", async ({ page, isMobile }, info) => {
   test.skip(!["desktop-chromium", "iphone-webkit"].includes(info.project.name));
   const assets: string[] = [];
   const externalScripture: string[] = [];
@@ -367,12 +438,6 @@ test("Scripture is loaded on demand, switches editions, copies, and restores loc
     const url = new URL(request.url());
     if (url.pathname.startsWith("/scripture/")) assets.push(url.pathname);
     if (["www.esv.org", "ebible.org", "berean.bible"].includes(url.hostname)) externalScripture.push(request.url());
-  });
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: { writeText: (value: string) => { document.documentElement.dataset.copiedPassage = value; return Promise.resolve(); } },
-    });
   });
   let release: () => void = () => {};
   const hold = new Promise<void>((resolve) => { release = resolve; });
@@ -391,29 +456,36 @@ test("Scripture is loaded on demand, switches editions, copies, and restores loc
     await expect(reader).toBeVisible();
     await expect(place).not.toBeVisible();
     if (isMobile) await expect(reader).toHaveAttribute("data-sheet", "full");
-    const translation = reader.getByRole("combobox", { name: "Translation" });
-    await expect(translation).toHaveValue("bsb");
+    const translation = reader.getByRole("button", { name: /^Translation:/ });
+    const choose = async (edition: "BSB" | "WEB") => {
+      await translation.click();
+      const options = reader.getByRole("group", { name: "Available translations" });
+      await options.getByRole("button", { name: new RegExp(`^${edition} —`) }).click();
+      await expect(translation).toBeFocused();
+    };
+    await expect(translation).toHaveText("BSB");
     await expect(reader.locator(".scripture-text")).toContainText("Adoni-zedek");
     expect(assets).toEqual(["/scripture/translations.json", "/scripture/bsb/jos/10.json"]);
     await reader.getByRole("button", { name: "Show footnote" }).first().click();
     await expect(reader.getByText(/Forms of the Hebrew/)).toBeVisible();
     await reader.getByRole("button", { name: "Hide footnote" }).click();
-    await translation.selectOption("web");
+    await choose("WEB");
     await expect(reader.getByText("Loading WEB Scripture…")).toBeVisible();
-    await translation.selectOption("bsb");
+    await choose("BSB");
     await expect(reader.locator(".scripture-text")).toContainText("Adoni-zedek");
     const delayedWeb = page.waitForResponse((response) => response.url().endsWith("/scripture/web/jos/10.json"));
     release();
     await delayedWeb;
-    await expect(translation).toHaveValue("bsb");
+    await expect(translation).toHaveText("BSB");
     await expect(reader.locator(".scripture-text")).toContainText("Adoni-zedek");
-    await translation.selectOption("web");
+    await choose("WEB");
     await expect(reader.locator(".scripture-text")).toContainText("Adoni-Zedek");
     await expect(reader.locator(".scripture-selected")).toHaveCount(0);
+    await expect(reader.getByText(/American Protestant edition. Public domain/)).not.toBeVisible();
+    await reader.getByText("About this translation", { exact: true }).click();
     await expect(reader.getByText(/American Protestant edition. Public domain/)).toBeVisible();
     await snapshot(page, info, "scripture-reader");
-    await reader.getByRole("button", { name: "Copy Scripture" }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-copied-passage", /^Joshua 10:1 \(WEB\)/);
+    await expect(reader.getByRole("button", { name: "Copy Scripture" })).toHaveCount(0);
     await reader.getByRole("button", { name: "Read full chapter" }).click();
     await expect(sheet(page, "Joshua 10").locator(".scripture-selected").first()).toContainText("Adoni-Zedek");
     await page.getByRole("button", { name: "Next chapter" }).click();
@@ -429,7 +501,7 @@ test("Scripture is loaded on demand, switches editions, copies, and restores loc
     await find(page, "Jerusalem", isMobile);
     if (isMobile) await place.getByRole("button", { name: "Expand place sheet" }).click();
     await place.getByRole("button", { name: "Joshua 10:1", exact: true }).click();
-    await expect(sheet(page, "Joshua 10:1").getByRole("combobox", { name: "Translation" })).toHaveValue("web");
+    await expect(sheet(page, "Joshua 10:1").getByRole("button", { name: "Translation: WEB" })).toBeVisible();
   } finally {
     release();
   }
@@ -452,4 +524,40 @@ test("Scripture chapter errors recover and story references preserve the scene",
   await expect(reader).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "From Ur to Haran" })).toBeVisible();
   await expect(link).toBeFocused();
+});
+
+test("scene navigation scales past four and whole chapters use a compact reader", async ({ page, isMobile }, info) => {
+  test.skip(!["desktop-chromium", "iphone-webkit"].includes(info.project.name));
+  await explore(page);
+  await page.getByRole("button", { name: isMobile ? "Stories" : "Stories & timeline", exact: true }).click();
+  await expect(page.getByRole("button", { name: /The Journey of Abraham.*4 scenes/ })).toBeVisible();
+  await page.getByRole("button", { name: /The Gospels/ }).click();
+  const scenes = page.getByRole("navigation", { name: "The Gospels scenes" });
+  await expect(scenes.getByText("Scene 1 of 5")).toBeVisible();
+  for (let index = 0; index < 4; index++) await scenes.getByRole("button", { name: "Next scene" }).click();
+  const active = scenes.getByRole("button", { name: "The resurrection and Emmaus" });
+  await expect(active).toHaveAttribute("aria-current", "step");
+  await expect(active).toBeInViewport();
+  await expect(scenes.getByRole("button", { name: "Next scene" })).toBeDisabled();
+  await page.getByRole("button", { name: "All stories", exact: true }).click();
+  await page.getByRole("button", { name: /The Journey of Abraham/ }).click();
+  await page.getByRole("button", { name: "The return to Canaan" }).click();
+  await page.getByRole("button", { name: "Genesis 13", exact: true }).click();
+  const reader = sheet(page, "Genesis 13");
+  await expect(reader.getByRole("region", { name: "Chapter 13" })).toBeVisible();
+  await expect(reader.getByRole("button", { name: /Read full chapter|Selected passage/ })).toHaveCount(0);
+  const picker = reader.getByRole("button", { name: "Translation: BSB" });
+  await picker.click();
+  const options = reader.getByRole("group", { name: "Available translations" });
+  const [button, menu] = await Promise.all([picker.boundingBox(), options.boundingBox()]);
+  expect(menu!.y).toBeGreaterThanOrEqual(button!.y + button!.height);
+  expect(menu!.x + menu!.width).toBeCloseTo(button!.x + button!.width, 0);
+  await expect(options.getByRole("button", { name: "WEB — World English Bible" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(options).toHaveCount(0);
+  await expect(picker).toBeFocused();
+  await expect(reader).toBeVisible();
+  await reader.getByRole("button", { name: "Next chapter" }).click();
+  await expect(sheet(page, "Genesis 14").getByRole("region", { name: "Chapter 14" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Read full chapter|Selected passage/ })).toHaveCount(0);
 });

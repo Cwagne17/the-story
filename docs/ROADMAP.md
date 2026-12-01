@@ -8,9 +8,11 @@ The [Scripture, branding, and product foundation milestone](https://github.com/C
 
 ## Future priorities
 
+The [shared map scene plan](MAP_SCENE_PLAN.md) describes the contract and its first integration with the story catalog.
+
 | Priority | Direction |
 | --- | --- |
-| P1 | [Shared map scenes](https://github.com/Cwagne17/the-story/issues/2), [internal Story Studio](https://github.com/Cwagne17/the-story/issues/5), [curated story player](https://github.com/Cwagne17/the-story/issues/7), [historical timeline](https://github.com/Cwagne17/the-story/issues/6), and [Bible-first exploration](https://github.com/Cwagne17/the-story/issues/8) |
+| P1 | [Shared map scenes](https://github.com/Cwagne17/the-story/issues/2), [source-backed story content](https://github.com/Cwagne17/the-story/issues/19), [internal Story Studio](https://github.com/Cwagne17/the-story/issues/5), [curated story player](https://github.com/Cwagne17/the-story/issues/7), [historical timeline](https://github.com/Cwagne17/the-story/issues/6), [Bible-first exploration](https://github.com/Cwagne17/the-story/issues/8), and [Expo migration and frontend standards](https://github.com/Cwagne17/the-story/issues/20) |
 | P2 | Authorized translation research and integrations for [ESV](https://github.com/Cwagne17/the-story/issues/9), [NIV](https://github.com/Cwagne17/the-story/issues/10), and [NASB](https://github.com/Cwagne17/the-story/issues/12), plus [dynamic object storage when needed](https://github.com/Cwagne17/the-story/issues/11) |
 | P3 | [Authentication and persistence](https://github.com/Cwagne17/the-story/issues/13), [user-created stories](https://github.com/Cwagne17/the-story/issues/14), and [connected biblical entities](https://github.com/Cwagne17/the-story/issues/15) |
 

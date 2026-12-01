@@ -1,12 +1,38 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { STORIES } from "../../app/lib/atlas/stories";
 import { bibleBooks, formatReference, parseReference } from "../../app/lib/scripture/references";
 import { createScriptureProvider, sliceChapter, type Chapter, type Translation } from "../../app/lib/scripture/provider";
 
 const metadata = JSON.parse(readFileSync("public/scripture/translations.json", "utf8")) as Translation[];
 const chapter = (edition: string, book: string, number: number) =>
   JSON.parse(readFileSync(`public/scripture/${edition}/${book}/${number}.json`, "utf8")) as Chapter;
+
+test("every scene has map notes, sources, and Scripture available in both editions", () => {
+  for (const story of STORIES) {
+    for (const scene of story.scenes) {
+      const context = `${story.id}/${scene.id}`;
+      assert.ok(scene.mapNote.trim(), context);
+      assert.ok(scene.sources.length, context);
+      for (const source of scene.sources) {
+        assert.ok(source.title.trim(), context);
+        assert.equal(new URL(source.url).protocol, "https:", context);
+      }
+      for (const input of [scene.passage, ...(scene.relatedPassages ?? [])]) {
+        const reference = parseReference(input);
+        assert.ok(reference, input);
+        for (const edition of metadata) {
+          for (let number: number = reference.start.chapter; number <= reference.end.chapter; number++) {
+            const asset = chapter(edition.id, reference.book.id, number);
+            assert.equal(asset.number, number, `${edition.id}: ${input}`);
+            assert.ok(sliceChapter(asset, reference, false).complete, `${edition.id}: ${input}`);
+          }
+        }
+      }
+    }
+  }
+});
 
 test("the parser handles atlas OSIS, numbered books, ranges, chapters, and invalid input", () => {
   for (const [input, display] of [

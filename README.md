@@ -18,16 +18,19 @@ The project’s mission is to make the geography and historical context of Scrip
 
 ## Explore the atlas
 
-- **Find places and regions.** Search by name, adjust map layers, and see how settlements and landscapes relate to one another.
+- **Find places and regions.** Search by name and see how settlements and landscapes relate to one another.
+- **Follow a story.** Open Stories & timeline to explore the four curated stories. Each scene links to Scripture, sources, and notes on how its geography is mapped.
 - **Follow a reference into Scripture.** Read passages in the Berean Standard Bible or World English Bible, open a full chapter, and return to the place you were exploring.
 - **Examine the evidence.** Location details include coordinates, identification qualifications, imagery where available, and source credits.
-- **Use the atlas on desktop or mobile.** The map stays central, with responsive search and scrollable place and Scripture panels.
+- **Use the atlas on desktop or mobile.** The map stays central, with responsive search, a desktop reading drawer, and mobile sheets.
 
 ## Where The Story is headed
 
 The [product roadmap](docs/ROADMAP.md) outlines curated interactive stories, a visual Story Studio, historical timelines and changing boundaries, Scripture-driven exploration, richer context, and additional translations. The [changelog](CHANGELOG.md) records what has been implemented.
 
 ## Sources and acknowledgments
+
+The [story source review](docs/STORY_SOURCES.md) documents how the catalog distinguishes Scripture accounts, historical context, and proposed locations.
 
 Biblical geography comes from [OpenBible.info](https://www.openbible.info/geo/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Map data and terrain are provided by [OpenFreeMap](https://openfreemap.org/), [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), and [Natural Earth](https://www.naturalearthdata.com/). Location photos carry their credits in the atlas. The [Scripture documentation](docs/SCRIPTURE.md) lists translation editions, publisher sources, and redistribution terms.
 

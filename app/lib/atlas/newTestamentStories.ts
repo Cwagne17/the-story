@@ -1,45 +1,51 @@
-import type { AtlasStory, HistoricalRegion } from "./stories";
+import type { AtlasStory } from "./stories";
+import type { AtlasSceneRegion } from "./types";
+import { STORY_HIDDEN_LAYERS } from "./constants";
 
-const galilee: HistoricalRegion = {
+const galilee: AtlasSceneRegion = {
   name: "Galilee",
   anchor: [35.33, 33.10],
   shapePlaceId: "a9cf1e8",
-  description: "The northern region where Jesus grew up and carried out much of his public ministry.",
 };
-const judea: HistoricalRegion = {
+const galileeNote = "The northern region where Jesus grew up and carried out much of his public ministry.";
+const judea: AtlasSceneRegion = {
   name: "Judea",
   anchor: [34.87, 31.43],
-  description: "The southern region around Jerusalem and Bethlehem.",
 };
-const samaria: HistoricalRegion = {
+const judeaNote = "The southern region around Jerusalem and Bethlehem.";
+const samaria: AtlasSceneRegion = {
   name: "Samaria",
   anchor: [34.95, 32.4],
   shapePlaceId: "a282dce",
-  description: "The region between Judea and Galilee. John places Jesus at a well near Sychar.",
 };
-const asia: HistoricalRegion = {
+const samariaNote = "The region between Judea and Galilee. John places Jesus at a well near Sychar.";
+const asia: AtlasSceneRegion = {
   name: "Roman Asia",
   anchor: [29.25, 38.9],
   shapePlaceId: "a197f19",
-  description: "A Roman province in western Asia Minor. Ephesus was a major port and a center of Paul’s ministry.",
 };
-const macedonia: HistoricalRegion = {
+const asiaNote = "A Roman province in western Asia Minor. Ephesus was a major port and a center of Paul’s ministry.";
+const macedonia: AtlasSceneRegion = {
   name: "Macedonia",
   anchor: [22.1, 41.6],
   shapePlaceId: "a69e1b8",
-  description: "Philippi, Thessalonica, and Berea were among the Macedonian cities Paul visited.",
 };
-const achaia: HistoricalRegion = {
+const macedoniaNote = "Philippi, Thessalonica, and Berea were among the Macedonian cities Paul visited.";
+const achaia: AtlasSceneRegion = {
   name: "Achaia",
   anchor: [22.1, 38.53],
   shapePlaceId: "aef4242",
-  description: "The Roman province in southern Greece that included Athens and Corinth.",
+};
+const achaiaNote = "The Roman province in southern Greece that included Athens and Corinth.";
+const derbe = {
+  title: "The Site of Derbe: A New Inscription · Anatolian Studies",
+  url: "https://www.cambridge.org/core/journals/anatolian-studies/article/abs/site-of-derbe-a-new-inscription/7A49A7985926F72E0808D78FFE604188",
 };
 
 export const GOSPELS: AtlasStory = {
   id: "gospels",
   title: "The Gospels",
-  period: "The life of Jesus",
+  period: "The Life of Jesus",
   scenes: [
     {
       id: "birth",
@@ -48,24 +54,39 @@ export const GOSPELS: AtlasStory = {
       summary: "Luke follows Mary and Joseph from Nazareth to Bethlehem, where Jesus is born. Matthew also places the birth in Bethlehem and tells of the visit of the Magi.",
       passage: "Luke 2:1–20",
       relatedPassages: ["Matthew 2:1–12"],
-      placeIds: ["af5884f", "a112427"],
-      routePlaceIds: ["af5884f", "a112427"],
-      regions: [galilee, judea],
-      bounds: [[34.65, 31.15], [36, 33.25]],
-      maxZoom: 8,
+      mapNote: "The markers identify the towns in Luke’s account. The line connects the towns. Luke does not specify the road they took.",
+      sources: [
+        { title: "Introduction to Luke · ESV Global Study Bible", url: "https://www.esv.org/resources/esv-global-study-bible/introduction-to-luke/" },
+        { title: "Bethlehem and the Nativity tradition · UNESCO", url: "https://whc.unesco.org/en/list/1433/" },
+      ],
+      map: {
+        camera: { kind: "bounds", bounds: [[34.65, 31.15], [36, 33.25]], maxZoom: 8 },
+        hiddenLayers: STORY_HIDDEN_LAYERS,
+        placeIds: ["af5884f", "a112427"],
+        routes: [["af5884f", "a112427"]],
+        regions: [galilee, judea],
+      },
+      regionNotes: { [galilee.name]: galileeNote, [judea.name]: judeaNote },
     },
     {
       id: "jordan",
       title: "Baptism at the Jordan",
       label: "Jordan",
-      summary: "Jesus comes to the Jordan to be baptized by John. John’s Gospel places John’s ministry at Bethany across the Jordan, shown here at one proposed location.",
+      summary: "Matthew recounts Jesus’ baptism in the Jordan. John places the Baptist at Bethany across the Jordan. Al-Maghtas is a traditional identification of the site.",
       passage: "Matthew 3:13–17",
       relatedPassages: ["John 1:19–34"],
-      placeIds: ["a6e060d"],
-      placeNames: { a6e060d: "Bethany across the Jordan" },
-      proposedPlaceIds: ["a6e060d"],
-      bounds: [[35.36, 31.65], [35.7, 32.01]],
-      maxZoom: 9,
+      mapNote: "Al-Maghtas is a traditional baptism site on the east bank. The Gospels do not establish the exact spot in the river.",
+      sources: [
+        { title: "Bethany Beyond the Jordan (Al-Maghtas) · UNESCO", url: "https://whc.unesco.org/en/list/1446/" },
+        { title: "Introduction to John · ESV Global Study Bible", url: "https://www.esv.org/resources/esv-global-study-bible/introduction-to-john/" },
+      ],
+      map: {
+        camera: { kind: "bounds", bounds: [[35.36, 31.65], [35.7, 32.01]], maxZoom: 9 },
+        hiddenLayers: STORY_HIDDEN_LAYERS,
+        placeIds: ["a6e060d"],
+        placeNames: { a6e060d: "Bethany across the Jordan" },
+        proposedPlaceIds: ["a6e060d"],
+      },
     },
     {
       id: "ministry",
@@ -74,23 +95,40 @@ export const GOSPELS: AtlasStory = {
       summary: "Mark recounts Jesus teaching in Capernaum and calling disciples by the Sea of Galilee. John tells of the wedding at Cana and of Jesus speaking with a Samaritan woman near Sychar.",
       passage: "Mark 1:14–34",
       relatedPassages: ["John 2:1–11", "John 4:1–42"],
-      placeIds: ["af2161c", "a562fcc", "a031bda", "a27b472"],
-      proposedPlaceIds: ["a031bda", "a27b472"],
-      regions: [galilee, samaria],
-      bounds: [[34.75, 31.95], [36, 33.35]],
-      maxZoom: 8,
+      mapNote: "Capernaum is shown at Tell Hum. The Cana pin uses Khirbet Qana and the Sychar pin uses Askar. Both are proposed locations. John places the encounter at the well near Sychar, so the town marker is not the site of the encounter.",
+      sources: [
+        { title: "Jesus’ Ministry in Galilee · ESV Global Study Bible", url: "https://www.esv.org/resources/esv-global-study-bible/map-40-03/" },
+        { title: "Qana excavation and bibliography · Kinneret College", url: "https://synagogues.kinneret.ac.il/synagogues/qana/" },
+        { title: "Sychar’s proposed locations · OpenBible.info", url: "https://www.openbible.info/geo/ancient/a27b472/sychar" },
+      ],
+      map: {
+        camera: { kind: "bounds", bounds: [[34.75, 31.95], [36, 33.35]], maxZoom: 8 },
+        hiddenLayers: STORY_HIDDEN_LAYERS,
+        placeIds: ["af2161c", "a562fcc", "a031bda", "a27b472"],
+        proposedPlaceIds: ["a031bda", "a27b472"],
+        regions: [galilee, samaria],
+      },
+      regionNotes: { [galilee.name]: galileeNote, [samaria.name]: samariaNote },
     },
     {
       id: "jerusalem",
       title: "Jerusalem and the Passion",
       label: "Passion",
-      summary: "Jesus approaches Jerusalem from the Mount of Olives. The Gospels recount his prayer in Gethsemane, his arrest, and his crucifixion at Golgotha.",
+      summary: "Mark describes Jesus approaching Jerusalem by the Mount of Olives. Matthew recounts his prayer and arrest at Gethsemane, and John places the crucifixion at Golgotha.",
       passage: "Mark 11:1–11",
       relatedPassages: ["Matthew 26:36–56", "John 19:16–30"],
-      placeIds: ["a4f35bc", "ac2c4c5", "a15257a", "a42418f", "a631d35"],
-      proposedPlaceIds: ["a631d35"],
-      bounds: [[35.22, 31.76], [35.27, 31.80]],
-      maxZoom: 12,
+      mapNote: "The Gethsemane marker shows the traditional site. The Golgotha marker uses the Church of the Holy Sepulchre, the traditional location of the crucifixion and burial.",
+      sources: [
+        { title: "Jesus’ Final Journey to Jerusalem · ESV Global Study Bible", url: "https://www.esv.org/resources/esv-global-study-bible/map-40-05/" },
+        { title: "Beneath the Church of the Holy Sepulchre · Palestine Exploration Fund", url: "https://www.pef.org.uk/wp-content/uploads/2021/06/Gibson-Taylor-Beneath-the-Church-of-the-Holy-Sepulchre.pdf#page=12" },
+        { title: "Gethsemane geographic record · OpenBible.info", url: "https://www.openbible.info/geo/ancient/a42418f/gethsemane" },
+      ],
+      map: {
+        camera: { kind: "bounds", bounds: [[35.22, 31.76], [35.27, 31.80]], maxZoom: 12 },
+        hiddenLayers: STORY_HIDDEN_LAYERS,
+        placeIds: ["a4f35bc", "ac2c4c5", "a15257a", "a42418f", "a631d35"],
+        proposedPlaceIds: ["a42418f", "a631d35"],
+      },
     },
     {
       id: "resurrection",
@@ -99,67 +137,104 @@ export const GOSPELS: AtlasStory = {
       summary: "John recounts Mary Magdalene encountering the risen Jesus near the tomb. Luke follows two disciples who meet Jesus on the way to Emmaus and return to Jerusalem.",
       passage: "John 20:1–18",
       relatedPassages: ["Luke 24:13–35"],
-      placeIds: ["a15257a", "ae7274b"],
-      proposedPlaceIds: ["ae7274b"],
-      bounds: [[35.12, 31.75], [35.28, 31.84]],
-      maxZoom: 10,
+      mapNote: "Jerusalem is shown as a city. The Emmaus marker uses Qalunya near Motza, one of several proposals for the Emmaus in Luke.",
+      sources: [
+        { title: "Introduction to Luke · ESV Global Study Bible", url: "https://www.esv.org/resources/esv-global-study-bible/introduction-to-luke/" },
+        { title: "Motza excavation report and the Emmaus identification", url: "https://www.telmoza.org/_files/ugd/9617d2_ca7d12382bac4dfcb38bc6a166d40f5d.pdf#page=11" },
+        { title: "Emmaus’s proposed locations · OpenBible.info", url: "https://www.openbible.info/geo/ancient/ae7274b/emmaus" },
+      ],
+      map: {
+        camera: { kind: "bounds", bounds: [[35.12, 31.75], [35.28, 31.84]], maxZoom: 10 },
+        hiddenLayers: STORY_HIDDEN_LAYERS,
+        placeIds: ["a15257a", "ae7274b"],
+        proposedPlaceIds: ["ae7274b"],
+      },
     },
   ],
 };
 
-const cyprus: HistoricalRegion = {
+const cyprus: AtlasSceneRegion = {
   name: "Cyprus",
   anchor: [33, 35.6],
   shapePlaceId: "a2e7601",
-  description: "Paul and Barnabas crossed the island from Salamis to Paphos.",
 };
-const pamphylia: HistoricalRegion = {
+const cyprusNote = "Paul and Barnabas crossed the island from Salamis to Paphos.";
+const pamphylia: AtlasSceneRegion = {
   name: "Pamphylia",
   anchor: [30.55, 36.65],
   shapePlaceId: "aa95188",
-  description: "The southern coastal region of Asia Minor that included Perga.",
 };
+const pamphyliaNote = "The southern coastal region of Asia Minor that included Perga.";
 
 export const PAUL: AtlasStory = {
   id: "paul",
-  title: "Paul’s missionary journeys",
-  period: "The early church",
+  title: "Paul’s Missionary Journeys",
+  period: "The Early Church",
   scenes: [
     {
       id: "first",
       title: "First journey · Cyprus and southern Asia Minor",
       label: "Journey 1",
-      summary: "Paul and Barnabas leave Syrian Antioch, cross Cyprus, and travel inland from Perga to Pisidian Antioch, Iconium, Lystra, and Derbe. They revisit the new churches before sailing home.",
+      summary: "Acts follows Paul and Barnabas from Syrian Antioch through Cyprus to cities in Asia Minor. After reaching Derbe, they revisit the communities on their way back and sail from Attalia to Syrian Antioch.",
       passage: "Acts 13:1–14:28",
-      placeIds: ["ae41ab4", "a6d306d", "afa863b", "a314765", "aff04b8", "a6c704a", "ae425aa", "af0719d", "aa401a9", "ac744c1"],
-      placeNames: { ae41ab4: "Syrian Antioch", a6c704a: "Pisidian Antioch" },
-      routePlaceIds: ["ae41ab4", "a6d306d", "afa863b", "a314765", "aff04b8", "a6c704a", "ae425aa", "af0719d", "aa401a9", "af0719d", "ae425aa", "a6c704a", "aff04b8", "ac744c1", "ae41ab4"],
-      regions: [cyprus, pamphylia],
-      bounds: [[29.6, 33.7], [37.5, 39.4]],
+      mapNote: "The line connects the stops in Acts, including the return through Lystra, Iconium, and Pisidian Antioch. Derbe is shown at Kerti Hüyük, where an inscription naming Derbe was found.",
+      sources: [
+        { title: "Itinerary of Paul’s First Journey · ESV Global Study Bible", url: "https://www.esv.org/resources/esv-global-study-bible/chart-44-07b/" },
+        derbe,
+      ],
+      map: {
+        camera: { kind: "bounds", bounds: [[29.6, 33.7], [37.5, 39.4]], maxZoom: 6 },
+        hiddenLayers: STORY_HIDDEN_LAYERS,
+        placeIds: ["ae41ab4", "a6d306d", "afa863b", "a314765", "aff04b8", "a6c704a", "ae425aa", "af0719d", "aa401a9", "ac744c1"],
+        placeNames: { ae41ab4: "Syrian Antioch", a6c704a: "Pisidian Antioch" },
+        routes: [["ae41ab4", "a6d306d", "afa863b", "a314765", "aff04b8", "a6c704a", "ae425aa", "af0719d", "aa401a9", "af0719d", "ae425aa", "a6c704a", "aff04b8", "ac744c1", "ae41ab4"]],
+        regions: [cyprus, pamphylia],
+      },
+      regionNotes: { [cyprus.name]: cyprusNote, [pamphylia.name]: pamphyliaNote },
     },
     {
       id: "second",
       title: "Second journey · Macedonia and Greece",
       label: "Journey 2",
-      summary: "Paul travels with Silas, and Timothy joins them at Lystra. From Troas they cross to Macedonia, then go south to Athens and Corinth before returning through Ephesus and Caesarea.",
+      summary: "Acts follows Paul and Silas through Derbe and Lystra, where Paul recruits Timothy. They cross from Troas to Macedonia. Paul goes on to Athens and Corinth, then returns through Ephesus and Caesarea.",
       passage: "Acts 15:36–18:22",
-      placeIds: ["ae41ab4", "aa401a9", "af0719d", "a91c509", "a68750d", "a6a7150", "a49e1d0", "afa9d8e", "a62fe31", "a1fe6e7", "a6f437a", "a5feb15", "a58735e"],
-      placeNames: { ae41ab4: "Syrian Antioch" },
-      routePlaceIds: ["ae41ab4", "aa401a9", "af0719d", "a91c509", "a68750d", "a6a7150", "a49e1d0", "afa9d8e", "a62fe31", "a1fe6e7", "a6f437a", "a5feb15", "a58735e", "ae41ab4"],
-      regions: [macedonia, achaia, asia],
-      bounds: [[20.4, 31.5], [37.2, 43.2]],
+      mapNote: "The line connects selected stops and ends at Caesarea. The BSB names Jerusalem for Paul’s following visit to the church in Acts 18:22. The WEB leaves the city implicit.",
+      sources: [
+        { title: "Itinerary of Paul’s Second Journey · ESV Global Study Bible", url: "https://www.esv.org/resources/esv-global-study-bible/chart-44-08b/" },
+        derbe,
+      ],
+      map: {
+        camera: { kind: "bounds", bounds: [[20.4, 31.5], [37.2, 43.2]], maxZoom: 6 },
+        hiddenLayers: STORY_HIDDEN_LAYERS,
+        placeIds: ["ae41ab4", "aa401a9", "af0719d", "a91c509", "a68750d", "a6a7150", "a49e1d0", "afa9d8e", "a62fe31", "a1fe6e7", "a6f437a", "a5feb15", "a58735e"],
+        placeNames: { ae41ab4: "Syrian Antioch" },
+          routes: [["ae41ab4", "aa401a9", "af0719d", "a91c509", "a68750d", "a6a7150", "a49e1d0", "afa9d8e", "a62fe31", "a1fe6e7", "a6f437a", "a5feb15", "a58735e"]],
+        regions: [macedonia, achaia, asia],
+      },
+      regionNotes: { [macedonia.name]: macedoniaNote, [achaia.name]: achaiaNote, [asia.name]: asiaNote },
     },
     {
       id: "third",
       title: "Third journey · Ephesus to Jerusalem",
       label: "Journey 3",
-      summary: "Paul spends an extended period teaching in Ephesus, then travels through Macedonia and Greece. He meets the Ephesian elders at Miletus on his way to Jerusalem.",
+      summary: "Acts describes Paul teaching in Ephesus, traveling through Macedonia to Greece, and returning through Macedonia. On his way to Jerusalem, he meets the Ephesian elders at Miletus.",
       passage: "Acts 18:23–21:17",
-      placeIds: ["ae41ab4", "a5feb15", "a49e1d0", "a91c509", "a0a2ca7", "a55027d", "a398e5d", "a4218ee", "ade301b", "a160272", "abc2af0", "a58735e", "a15257a"],
-      placeNames: { ae41ab4: "Syrian Antioch" },
-      routePlaceIds: ["ae41ab4", "a5feb15", "a49e1d0", "a91c509", "a0a2ca7", "a55027d", "a398e5d", "a4218ee", "ade301b", "a160272", "abc2af0", "a58735e", "a15257a"],
-      regions: [asia, macedonia, achaia],
-      bounds: [[20.4, 30.9], [37.4, 43.2]],
+      mapNote: "The line breaks between Ephesus and Philippi to leave room for the intervening travel through Macedonia and Greece. Philippi begins the return segment shown here. The sailing legs connect selected stops, and island pins are general reference points.",
+      sources: [
+        { title: "Itinerary of Paul’s Third Journey · ESV Global Study Bible", url: "https://www.esv.org/resources/esv-global-study-bible/chart-44-09b/" },
+      ],
+      map: {
+        camera: { kind: "bounds", bounds: [[20.4, 30.9], [37.4, 43.2]], maxZoom: 6 },
+        hiddenLayers: STORY_HIDDEN_LAYERS,
+        placeIds: ["ae41ab4", "a5feb15", "a49e1d0", "a91c509", "a0a2ca7", "a55027d", "a398e5d", "a4218ee", "ade301b", "a160272", "abc2af0", "a58735e", "a15257a"],
+        placeNames: { ae41ab4: "Syrian Antioch" },
+          routes: [
+            ["ae41ab4", "a5feb15"],
+            ["a49e1d0", "a91c509", "a0a2ca7", "a55027d", "a398e5d", "a4218ee", "ade301b", "a160272", "abc2af0", "a58735e", "a15257a"],
+          ],
+        regions: [asia, macedonia, achaia],
+      },
+      regionNotes: { [asia.name]: asiaNote, [macedonia.name]: macedoniaNote, [achaia.name]: achaiaNote },
     },
   ],
 };

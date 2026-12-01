@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { DEFAULT_LAYER_VISIBILITY } from "../../app/lib/atlas/constants";
+import { resolveSceneRoutes, resolveSceneVisibility, sceneOrientation } from "../../app/lib/atlas/mapScene";
+import { buildSceneFeatures } from "../../app/lib/atlas/sceneLayers";
+import { STORIES } from "../../app/lib/atlas/stories";
+import type { AtlasMapScene } from "../../app/lib/atlas/types";
+
+const timelineScene: AtlasMapScene = {
+  camera: { kind: "bounds", bounds: [[30.5, 24.8], [45, 37.5]] },
+  historicalPeriodId: "late-seventh-century-bc",
+  hiddenLayers: ["minor"],
+  regions: [{ name: "Assyrian heartland", anchor: [43, 35.6], shapePlaceId: "a3d1321" }],
+};
+
+const passageScene: AtlasMapScene = {
+  camera: { kind: "center", center: [35.22, 31.77], zoom: 8, pitch: 20, bearing: 15 },
+  placeIds: ["a15257a"],
+};
+
+test("stories, a historical period, and a passage use the same scene contract", () => {
+  const storyScene = STORIES[1].scenes[0].map;
+  const preferences = { ...DEFAULT_LAYER_VISIBILITY, labels: false };
+  const original = { ...preferences };
+  for (const scene of [storyScene, timelineScene, passageScene]) {
+    const copy = JSON.parse(JSON.stringify(scene)) as AtlasMapScene;
+    assert.deepEqual(copy, scene);
+    assert.equal(resolveSceneVisibility(preferences, copy).labels, false);
+  }
+  assert.deepEqual(resolveSceneVisibility(preferences, storyScene), {
+    ...preferences, minor: false, important: false, major: false,
+  });
+  assert.deepEqual(resolveSceneVisibility(preferences, timelineScene), { ...preferences, minor: false });
+  assert.deepEqual(resolveSceneVisibility(preferences, passageScene), original);
+  assert.deepEqual(resolveSceneVisibility(preferences, null), original);
+  assert.deepEqual(preferences, original);
+  assert.deepEqual(sceneOrientation(passageScene.camera), { bearing: 15, pitch: 20 });
+  assert.deepEqual(sceneOrientation(timelineScene.camera), { bearing: 0, pitch: 0 });
+  assert.deepEqual(sceneOrientation(), { bearing: 0, pitch: 0 });
+  assert.equal(buildSceneFeatures(storyScene, []).features.length, 3);
+  assert.deepEqual(buildSceneFeatures(timelineScene, []).features, [{
+    type: "Feature", geometry: { type: "Point", coordinates: [43, 35.6] },
+    properties: { name: "Assyrian heartland", west: false },
+  }]);
+  assert.deepEqual(buildSceneFeatures(passageScene, []).features, []);
+});
+
+test("resolves complete schematic routes in stop order and skips incomplete segments", () => {
+  const places = [
+    { id: "a", longitude: 35, latitude: 32 },
+    { id: "b", longitude: 36, latitude: 33 },
+    { id: "c", longitude: 34, latitude: 31 },
+  ];
+  assert.deepEqual(resolveSceneRoutes(undefined, places), []);
+  assert.deepEqual(resolveSceneRoutes([["a", "missing", "c"], ["a"], ["b", "a", "b"], ["a", "c"]], places), [
+    [[36, 33], [35, 32], [36, 33]],
+    [[35, 32], [34, 31]],
+  ]);
+});

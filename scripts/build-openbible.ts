@@ -103,7 +103,7 @@ async function main() {
   const highlights: Feature[] = [];
   const scenes = STORIES.flatMap((story) => story.scenes);
   const regionIds = new Set(scenes.flatMap((scene) =>
-    scene.regions?.flatMap((region) => region.shapePlaceId ? [region.shapePlaceId] : []) ?? [],
+    scene.map.regions?.flatMap((region) => region.shapePlaceId ? [region.shapePlaceId] : []) ?? [],
   ));
   let mapped = 0;
 
@@ -130,8 +130,9 @@ async function main() {
   if (regionIds.size) throw new Error(`Story regions missing source geometry: ${[...regionIds].join(", ")}`);
   const mappedIds = new Set(mapFeatures.map(({ properties }) => properties.id));
   for (const scene of scenes) {
-    if (scene.placeIds.some((id) => !mappedIds.has(id))) throw new Error(`Story scene ${scene.id} has unmapped places`);
-    if (scene.routePlaceIds?.some((id) => !scene.placeIds.includes(id))) {
+    const placeIds = new Set(scene.map.placeIds);
+    if ([...placeIds].some((id) => !mappedIds.has(id))) throw new Error(`Story scene ${scene.id} has unmapped places`);
+    if (scene.map.routes?.some((route) => route.some((id) => !placeIds.has(id)))) {
       throw new Error(`Story scene ${scene.id} has route stops outside its featured places`);
     }
   }

@@ -4,9 +4,27 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-01
+
 ### Added
 
-- In-app Scripture reading for place and story references, with chapter navigation, publisher footnotes, passage copying, and a saved BSB or WEB translation preference.
+- A story catalog with four stories and 13 sourced scenes. Scene notes explain proposed locations, traditional sites, regional reference points, and schematic routes.
+
+### Changed
+
+- The desktop catalog, scenes, and Scripture reader share a right-side drawer. Search stays available beside the drawer, and place cards open beside their map pins.
+- The Scripture reader has a compact translation picker and chapter navigation suited to whole-chapter and verse references.
+- The atlas manages map layer visibility automatically.
+
+### Removed
+
+- The map filter menu and the Scripture copy action.
+
+## [0.1.0] - 2026-11-28
+
+### Added
+
+- In-app Scripture reading for place and story references, with chapter navigation, publisher footnotes, and a saved BSB or WEB translation preference.
 - Version-controlled BSB and WEB chapter assets with checksum-verified import and validation.
 - Browser, social preview, and home-screen branding using the supplied icons and a standalone web app manifest.
 - A product roadmap, issue backlog, and documentation on Scripture sources and development.
@@ -23,3 +41,7 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 ### Fixed
 
 - Map resizing and mobile viewport handling accommodate portrait and landscape layouts and keep controls within the safe area.
+
+[Unreleased]: https://github.com/Cwagne17/the-story/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Cwagne17/the-story/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/Cwagne17/the-story/releases/tag/v0.1.0

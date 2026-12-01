@@ -3,10 +3,11 @@
 import { Map, setWorkerUrl, type ExpressionSpecification, type MapMouseEvent } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { INITIAL_CENTER, INITIAL_ZOOM } from "../lib/atlas/constants";
+import { resolveSceneVisibility, sceneOrientation } from "../lib/atlas/mapScene";
 import { PLACE_SELECTED_LAYER_ID, PLACE_SOURCE_ID, PLACE_TIERS, STORY_MAP_STYLE, tierFilter } from "../lib/atlas/mapStyle";
-import { addStoryLayers, setStoryRegionHighlight, updateStoryLayers } from "../lib/atlas/storyLayers";
-import type { StoryScene } from "../lib/atlas/stories";
-import type { AtlasLayerVisibility, BiblicalPlace } from "../lib/atlas/types";
+import { positionPlaceCard } from "../lib/atlas/placeCard";
+import { addSceneLayers, setSceneRegionHighlight, updateSceneLayers } from "../lib/atlas/sceneLayers";
+import type { AtlasLayerVisibility, AtlasMapScene, BiblicalPlace } from "../lib/atlas/types";
 
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
@@ -20,10 +21,14 @@ const noPlace: ExpressionSpecification = ["==", ["get", "id"], ""];
 export type AtlasMapOptions = {
   places: BiblicalPlace[] | null;
   layerVisibility: AtlasLayerVisibility;
-  scene: StoryScene | null;
+  scene: AtlasMapScene | null;
   selectedPlace: BiblicalPlace | null;
   resetVersion: number;
   mobile: boolean;
+  readingDrawerRef: React.RefObject<HTMLDivElement | null>;
+  placeOverlayRef: React.RefObject<HTMLDivElement | null>;
+  anchorPlace: boolean;
+  focusSelectedPlace: boolean;
   zoomCommand: { delta: 1 | -1 } | null;
   onMapReady: () => void;
   onBaseStyleError: () => void;
@@ -32,7 +37,8 @@ export type AtlasMapOptions = {
 };
 
 export function useAtlasMap({
-  containerRef, places, layerVisibility, scene, selectedPlace, resetVersion, mobile, zoomCommand,
+  containerRef, places, layerVisibility, scene, selectedPlace, resetVersion, mobile, readingDrawerRef,
+  placeOverlayRef, anchorPlace, focusSelectedPlace, zoomCommand,
   onMapReady, onBaseStyleError, onExplore, onMapTap,
 }: AtlasMapOptions & { containerRef: React.RefObject<HTMLDivElement | null> }) {
   const mapRef = useRef<Map | null>(null);
@@ -84,7 +90,7 @@ export function useAtlasMap({
     const map = mapRef.current;
     if (!map || !styleReady || !places) return;
     if (!map.getSource(PLACE_SOURCE_ID)) {
-      addStoryLayers(map);
+      addSceneLayers(map);
       addPlaceLayers(map, places);
     }
     const byId = new globalThis.Map(places.map((place) => [place.id, place]));
@@ -159,9 +165,10 @@ export function useAtlasMap({
     const show = (layer: string, visible: boolean) => {
       map.setLayoutProperty(layer, "visibility", visible ? "visible" : "none");
     };
-    for (const { id } of PLACE_TIERS) show(id, !scene && layerVisibility[id]);
-    show(majorLabels, !scene && layerVisibility.labels && layerVisibility.major);
-    show(storyLabels, !!scene && layerVisibility.labels);
+    const visibility = resolveSceneVisibility(layerVisibility, scene);
+    for (const { id } of PLACE_TIERS) show(id, visibility[id]);
+    show(majorLabels, visibility.labels && visibility.major);
+    show(storyLabels, !!scene && visibility.labels);
     const proposed: ExpressionSpecification = ["in", ["get", "id"], ["literal", scene?.proposedPlaceIds ?? []]];
     map.setPaintProperty(storyPoints, "circle-color", ["case", proposed, "#594631", "#f2d69a"]);
     map.setPaintProperty(storyPoints, "circle-stroke-color", ["case", proposed, "#f2d69a", "#17110c"]);
@@ -172,7 +179,7 @@ export function useAtlasMap({
     map.setLayoutProperty(storyLabels, "text-field", firstName
       ? ["match", ["get", "id"], ...firstName, ...otherNames.flat(), ["get", "name"]]
       : ["get", "name"]);
-    setStoryRegionHighlight(map, scene, layerVisibility.regions);
+    setSceneRegionHighlight(map, scene, visibility.regions);
     const id = selectedPlace?.id ?? "";
     map.setFilter(PLACE_SELECTED_LAYER_ID, ["==", ["get", "id"], id]);
     map.setFilter("selected-geography", ["==", ["get", "placeId"], scene ? "" : id]);
@@ -180,40 +187,88 @@ export function useAtlasMap({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (map && styleReady && places) updateStoryLayers(map, scene, places);
+    if (map && styleReady && places) updateSceneLayers(map, scene, places);
   }, [places, scene, styleReady]);
 
-  const lastScene = useRef<StoryScene | null>(null);
-  const lastReset = useRef(0);
+  useEffect(() => {
+    const map = mapRef.current;
+    const overlay = placeOverlayRef.current;
+    const card = overlay?.firstElementChild;
+    const drawer = readingDrawerRef.current;
+    if (!map || !styleReady || !overlay || !(card instanceof HTMLElement) || !selectedPlace || !anchorPlace) return;
+
+    const positionCard = () => {
+      if (!card.offsetWidth || !card.offsetHeight) return;
+      const container = map.getContainer();
+      const pin = map.project([selectedPlace.longitude, selectedPlace.latitude]);
+      const position = positionPlaceCard(pin, {
+        width: container.clientWidth - (drawer?.offsetWidth ?? 0),
+        height: container.clientHeight,
+      }, { width: card.offsetWidth, height: card.offsetHeight });
+      overlay.style.setProperty("--atlas-place-x", `${position.x}px`);
+      overlay.style.setProperty("--atlas-place-y", `${position.y}px`);
+    };
+    positionCard();
+    const observer = new ResizeObserver(positionCard);
+    observer.observe(card);
+    if (drawer) observer.observe(drawer);
+    map.on("move", positionCard);
+    map.on("resize", positionCard);
+    return () => {
+      observer.disconnect();
+      map.off("move", positionCard);
+      map.off("resize", positionCard);
+      overlay.style.removeProperty("--atlas-place-x");
+      overlay.style.removeProperty("--atlas-place-y");
+    };
+  }, [anchorPlace, placeOverlayRef, readingDrawerRef, selectedPlace, styleReady]);
+
+  const lastCamera = useRef({ scene: null as AtlasMapScene | null, resetVersion: 0, mobile, focusedPlace: false });
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleReady) return;
-    const sceneChanged = scene !== lastScene.current;
-    const reset = resetVersion !== lastReset.current;
-    lastScene.current = scene;
-    lastReset.current = resetVersion;
+    const previous = lastCamera.current;
+    const sceneChanged = scene !== previous.scene;
+    const reset = resetVersion !== previous.resetVersion;
+    const shouldFocusPlace = !!selectedPlace && (!anchorPlace || focusSelectedPlace);
+    lastCamera.current = { scene, resetVersion, mobile, focusedPlace: shouldFocusPlace };
     const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 800;
     if (selectedPlace) {
+      if (!shouldFocusPlace) return;
       const width = map.getContainer().clientWidth;
-      const offset: [number, number] = mobile ? [0, -map.getContainer().clientHeight * 0.26] : [-Math.min(200, width / 4), 0];
+      const horizontalOffset = anchorPlace ? (readingDrawerRef.current?.offsetWidth ?? 0) / 2 : Math.min(200, width / 4);
+      const offset: [number, number] = mobile ? [0, -map.getContainer().clientHeight * 0.26] : [-horizontalOffset, 0];
       map.easeTo({
         center: [selectedPlace.longitude, selectedPlace.latitude],
         zoom: Math.max(map.getZoom(), 6.25),
         offset,
         duration,
+        ...sceneOrientation(scene?.camera),
       });
     } else if (scene) {
+      if (!sceneChanged && !reset && previous.mobile === mobile && !previous.focusedPlace) return;
+      const { camera } = scene;
       const { clientHeight } = map.getContainer();
-      const pictureHeight = mobile ? Math.min(clientHeight * 0.48, 396) : 338;
       const inlinePadding = mobile ? 42 : 30;
-      map.fitBounds(scene.bounds, {
-        padding: { top: 80, right: inlinePadding, bottom: pictureHeight, left: inlinePadding },
-        maxZoom: scene.maxZoom ?? 6, duration,
-      });
+      const top = 80;
+      const bottom = mobile ? Math.min(clientHeight * 0.48, 396) : 30;
+      const right = inlinePadding + (mobile ? 0 : readingDrawerRef.current?.offsetWidth ?? 0);
+      const orientation = sceneOrientation(camera);
+      if (camera.kind === "bounds") {
+        map.fitBounds(camera.bounds, {
+          padding: { top, right, bottom, left: inlinePadding },
+          maxZoom: camera.maxZoom ?? map.getMaxZoom(), duration, ...orientation,
+        });
+      } else {
+        map.easeTo({
+          center: camera.center, zoom: camera.zoom, offset: [(inlinePadding - right) / 2, (top - bottom) / 2],
+          duration, ...orientation,
+        });
+      }
     } else if (reset || sceneChanged) {
-      map.easeTo({ center: INITIAL_CENTER, zoom: INITIAL_ZOOM, duration });
+      map.easeTo({ center: INITIAL_CENTER, zoom: INITIAL_ZOOM, duration, ...sceneOrientation() });
     }
-  }, [styleReady, selectedPlace, scene, resetVersion, mobile]);
+  }, [styleReady, selectedPlace, scene, resetVersion, mobile, readingDrawerRef, anchorPlace, focusSelectedPlace]);
 }
 
 function addPlaceLayers(map: Map, places: BiblicalPlace[]) {

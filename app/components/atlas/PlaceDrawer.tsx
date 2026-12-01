@@ -72,13 +72,15 @@ function PlacePhoto({ image }: { image: NonNullable<PlaceDetail["identification"
   );
 }
 
-export function PlaceDrawer({ place, detail, detailStatus, mobile, onRead, onClose }: {
+export function PlaceDrawer({ place, detail, detailStatus, mobile, onRead, onClose, focusOnOpen, proposed }: {
   place: BiblicalPlace | null;
   detail: PlaceDetail | null;
   detailStatus: "idle" | "loading" | "ready" | "missing" | "error";
   mobile: boolean;
   onRead: ReadReference;
   onClose: () => void;
+  focusOnOpen?: boolean;
+  proposed?: boolean;
 }) {
 
   if (!place) return null;
@@ -88,11 +90,13 @@ export function PlaceDrawer({ place, detail, detailStatus, mobile, onRead, onClo
   const qualification = identification?.locationQualification ?? place.identification.coordinateType;
 
   return (
-    <ResponsiveSheet mobile={mobile} className="place-drawer" labelId="place-heading" onClose={onClose} header={<>
+    <ResponsiveSheet mobile={mobile} className="place-drawer" labelId="place-heading" onClose={onClose} focusOnOpen={focusOnOpen} header={<>
       <p className="eyebrow">{place.primaryType ?? "Biblical place"}</p>
       <h2 id="place-heading">{place.name}</h2>
       {modern && <p className="place-drawer__summary">
-        {!identification ? "Mapped location" : identification.hasMultipleIdentifications ? "Proposed location" : "Present-day location"} · {modern}
+        {qualification === "representative point" ? "Map reference point"
+          : proposed || identification?.hasMultipleIdentifications ? "Proposed location"
+          : identification ? "Present-day location" : "Mapped location"} · {modern}
       </p>}
       <p className="place-drawer__coordinates">
         {coordinate(place.latitude, "N", "S")} · {coordinate(place.longitude, "E", "W")}
