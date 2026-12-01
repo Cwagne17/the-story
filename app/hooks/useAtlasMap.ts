@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { INITIAL_CENTER, INITIAL_ZOOM } from "../lib/atlas/constants";
 import { resolveSceneVisibility, sceneOrientation } from "../lib/atlas/mapScene";
 import { PLACE_SELECTED_LAYER_ID, PLACE_SOURCE_ID, PLACE_TIERS, STORY_MAP_STYLE, tierFilter } from "../lib/atlas/mapStyle";
+import { positionPlaceCard } from "../lib/atlas/placeCard";
 import { addSceneLayers, setSceneRegionHighlight, updateSceneLayers } from "../lib/atlas/sceneLayers";
 import type { AtlasLayerVisibility, AtlasMapScene, BiblicalPlace } from "../lib/atlas/types";
 
@@ -26,6 +27,8 @@ export type AtlasMapOptions = {
   mobile: boolean;
   readingDrawerRef: React.RefObject<HTMLDivElement | null>;
   placeOverlayRef: React.RefObject<HTMLDivElement | null>;
+  anchorPlace: boolean;
+  focusSelectedPlace: boolean;
   zoomCommand: { delta: 1 | -1 } | null;
   onMapReady: () => void;
   onBaseStyleError: () => void;
@@ -34,7 +37,8 @@ export type AtlasMapOptions = {
 };
 
 export function useAtlasMap({
-  containerRef, places, layerVisibility, scene, selectedPlace, resetVersion, mobile, readingDrawerRef, placeOverlayRef, zoomCommand,
+  containerRef, places, layerVisibility, scene, selectedPlace, resetVersion, mobile, readingDrawerRef,
+  placeOverlayRef, anchorPlace, focusSelectedPlace, zoomCommand,
   onMapReady, onBaseStyleError, onExplore, onMapTap,
 }: AtlasMapOptions & { containerRef: React.RefObject<HTMLDivElement | null> }) {
   const mapRef = useRef<Map | null>(null);
@@ -186,21 +190,53 @@ export function useAtlasMap({
     if (map && styleReady && places) updateSceneLayers(map, scene, places);
   }, [places, scene, styleReady]);
 
-  const lastScene = useRef<AtlasMapScene | null>(null);
-  const lastReset = useRef(0);
+  useEffect(() => {
+    const map = mapRef.current;
+    const overlay = placeOverlayRef.current;
+    const card = overlay?.firstElementChild;
+    const drawer = readingDrawerRef.current;
+    if (!map || !styleReady || !overlay || !(card instanceof HTMLElement) || !selectedPlace || !anchorPlace) return;
+
+    const positionCard = () => {
+      if (!card.offsetWidth || !card.offsetHeight) return;
+      const container = map.getContainer();
+      const pin = map.project([selectedPlace.longitude, selectedPlace.latitude]);
+      const position = positionPlaceCard(pin, {
+        width: container.clientWidth - (drawer?.offsetWidth ?? 0),
+        height: container.clientHeight,
+      }, { width: card.offsetWidth, height: card.offsetHeight });
+      overlay.style.setProperty("--atlas-place-x", `${position.x}px`);
+      overlay.style.setProperty("--atlas-place-y", `${position.y}px`);
+    };
+    positionCard();
+    const observer = new ResizeObserver(positionCard);
+    observer.observe(card);
+    if (drawer) observer.observe(drawer);
+    map.on("move", positionCard);
+    map.on("resize", positionCard);
+    return () => {
+      observer.disconnect();
+      map.off("move", positionCard);
+      map.off("resize", positionCard);
+      overlay.style.removeProperty("--atlas-place-x");
+      overlay.style.removeProperty("--atlas-place-y");
+    };
+  }, [anchorPlace, placeOverlayRef, readingDrawerRef, selectedPlace, styleReady]);
+
+  const lastCamera = useRef({ scene: null as AtlasMapScene | null, resetVersion: 0, mobile, focusedPlace: false });
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleReady) return;
-    const sceneChanged = scene !== lastScene.current;
-    const reset = resetVersion !== lastReset.current;
-    lastScene.current = scene;
-    lastReset.current = resetVersion;
+    const previous = lastCamera.current;
+    const sceneChanged = scene !== previous.scene;
+    const reset = resetVersion !== previous.resetVersion;
+    const shouldFocusPlace = !!selectedPlace && (!anchorPlace || focusSelectedPlace);
+    lastCamera.current = { scene, resetVersion, mobile, focusedPlace: shouldFocusPlace };
     const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 800;
     if (selectedPlace) {
+      if (!shouldFocusPlace) return;
       const width = map.getContainer().clientWidth;
-      const storyDrawerWidth = mobile ? 0 : readingDrawerRef.current?.offsetWidth ?? 0;
-      const placeWidth = placeOverlayRef.current?.firstElementChild?.getBoundingClientRect().width ?? 0;
-      const horizontalOffset = storyDrawerWidth ? (storyDrawerWidth + placeWidth + 16) / 2 : Math.min(200, width / 4);
+      const horizontalOffset = anchorPlace ? (readingDrawerRef.current?.offsetWidth ?? 0) / 2 : Math.min(200, width / 4);
       const offset: [number, number] = mobile ? [0, -map.getContainer().clientHeight * 0.26] : [-horizontalOffset, 0];
       map.easeTo({
         center: [selectedPlace.longitude, selectedPlace.latitude],
@@ -210,6 +246,7 @@ export function useAtlasMap({
         ...sceneOrientation(scene?.camera),
       });
     } else if (scene) {
+      if (!sceneChanged && !reset && previous.mobile === mobile && !previous.focusedPlace) return;
       const { camera } = scene;
       const { clientHeight } = map.getContainer();
       const inlinePadding = mobile ? 42 : 30;
@@ -231,7 +268,7 @@ export function useAtlasMap({
     } else if (reset || sceneChanged) {
       map.easeTo({ center: INITIAL_CENTER, zoom: INITIAL_ZOOM, duration, ...sceneOrientation() });
     }
-  }, [styleReady, selectedPlace, scene, resetVersion, mobile, readingDrawerRef, placeOverlayRef]);
+  }, [styleReady, selectedPlace, scene, resetVersion, mobile, readingDrawerRef, anchorPlace, focusSelectedPlace]);
 }
 
 function addPlaceLayers(map: Map, places: BiblicalPlace[]) {

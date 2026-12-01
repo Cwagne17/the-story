@@ -18,7 +18,7 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 - The story catalog uses shared map scenes for camera framing, featured places, region shading, and schematic routes.
 - A top-right Stories & timeline button opens a shared desktop drawer for the catalog, story scenes, and Scripture. The atlas centers search and frames scenes in the map area beside the drawer. Stories with more than four scenes get a scrollable tab row and previous and next scene controls.
 - The Scripture title row shows a compact translation picker. Whole-chapter references open with previous and next chapter controls, and translation details are available on demand.
-- Featured places open beside the active desktop story. Keyboard shortcuts provide access to the same places as map markers.
+- Featured places open beside their map pins while the desktop story stays visible. Search works with the drawer open, and keyboard shortcuts provide access to the same places as map markers.
 
 - The README introduces the atlas, its mission, and the live application.
 - Mobile navigation uses an uncluttered header, dedicated search, and a responsive place sheet.

@@ -487,9 +487,13 @@ html, body { overscroll-behavior: none; overflow: hidden; }
 }
 .atlas-shell[data-reading-open] .atlas-topbar__actions { display: none; }
 .atlas-story-place > .place-drawer {
-  right: calc(var(--atlas-reading-width) + 16px);
-  width: min(20rem, 28%);
+  top: var(--atlas-place-y, 76px);
+  right: auto;
+  left: var(--atlas-place-x, -100vw);
+  width: min(20rem, 42vw, calc(100% - var(--atlas-reading-width) - 32px));
+  max-height: calc(100dvh - 92px);
   padding-inline: clamp(14px, 1.5vw, 22px);
+  animation: none;
 }
 .atlas-story-place .place-drawer h2 {
   font-size: clamp(24px, 2.6vw, 34px);

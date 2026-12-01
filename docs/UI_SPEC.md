@@ -455,7 +455,7 @@ The atlas shows place categories by zoom and uses scene rules for featured place
 
 Timeline is a planned major component and should have a reserved component boundary even before its data model is finished.
 
-The desktop top-right Stories & timeline button opens a full-height drawer flush with the right edge. The launcher hides while the drawer is open. The story catalog, active scene, and Scripture reader share this surface. Center search and fit scene geography in the map area beside the drawer. Selecting a featured marker opens place details next to the story. Featured-place shortcuts appear on keyboard focus. Mobile keeps the Stories navigation tab and bottom sheets.
+The desktop top-right hamburger opens a full-height drawer flush with the right edge. The launcher hides while the drawer is open. The story catalog, active scene, and Scripture reader share this surface. Center search and fit scene geography in the map area beside the drawer. Desktop search stays available while the drawer is open. Selecting a featured marker anchors place details beside it, with clearance for the header and drawer. Featured-place shortcuts appear on keyboard focus. Mobile keeps the Stories navigation tab and bottom sheets.
 
 Use one row of scene tabs. Longer stories can scroll the row horizontally and have previous and next controls with the current scene count.
 

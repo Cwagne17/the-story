@@ -174,9 +174,24 @@ test("stories and Scripture share the desktop drawer and keep mobile sheets", as
     await expect(panel.getByRole("heading", { name: "The fall of Nineveh" })).toBeVisible();
     const [card, sidebar] = await Promise.all([place.boundingBox(), drawer.boundingBox()]);
     expect(card!.x + card!.width).toBeLessThan(sidebar!.x);
+    await expect(page.locator(".atlas-story-place")).toHaveAttribute("style", /--atlas-place-x/);
   }
   await page.keyboard.press("Escape");
   await expect(panel.getByRole("heading", { name: "The fall of Nineveh" })).toBeVisible();
+  if (!isMobile) {
+    const input = page.getByRole("combobox", { name: "Search places and stories" });
+    const before = await input.boundingBox();
+    await input.click();
+    await input.fill("Babylon");
+    const result = page.getByRole("option", { name: /^Babylon\b/ }).first();
+    await expect(result).toBeVisible();
+    await expect(panel.getByRole("heading", { name: "The fall of Nineveh" })).toBeVisible();
+    expect(await input.boundingBox()).toEqual(before);
+    await result.click();
+    await expect(sheet(page, "Babylon")).toBeVisible();
+    await expect(panel.getByRole("heading", { name: "The fall of Nineveh" })).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
   await panel.getByRole("button", { name: "All stories" }).click();
   await panel.getByRole("button", { name: "Close story list" }).click();
   await expect(drawer).toHaveCount(0);

@@ -26,10 +26,9 @@ export function AtlasTopBar({ mobile, onReset, search, onZoom, onStories, storie
             data-atlas-overlay aria-label="Stories & timeline" title="Stories & timeline"
             aria-expanded={false}
             onClick={onStories}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <circle cx="5" cy="12" r="1.7" />
-              <circle cx="12" cy="12" r="1.7" />
-              <circle cx="19" cy="12" r="1.7" />
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.65" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
         )}

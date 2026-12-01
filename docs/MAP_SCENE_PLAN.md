@@ -12,7 +12,7 @@ Issue [#2 — Shared Map Scene Architecture](https://github.com/Cwagne17/the-sto
 
 ## Product behavior
 
-The controller owns the active scene and selection. Activating a scene applies its camera and layers. Users can pan and zoom afterward. The desktop catalog, story stage, and Scripture reader share a right-side drawer. Opening or returning from Scripture keeps the map's position. Opening a place temporarily focuses it, and closing it returns to story framing. Leaving a story restores the Explore defaults.
+The controller owns the active scene and selection. Activating a scene applies its camera and layers. Users can pan and zoom afterward. The desktop catalog, story scene, and Scripture reader share a right-side drawer. Opening or returning from Scripture keeps the map's position. Desktop story pins open a card at the marker without moving the camera. Searching for a place keeps the drawer open and focuses the result. Leaving a story restores the Explore defaults.
 
 ## Implementation and verification
 
@@ -26,6 +26,6 @@ The controller owns the active scene and selection. Activating a scene applies i
 1. Enable the catalog with `NEXT_PUBLIC_ATLAS_STORIES=1 npm run dev`. Open **Stories & timeline** from the desktop header or **Stories** from mobile navigation.
 2. Open **The Journey of Abraham** and move from **Haran** to **Canaan**. Check that the camera and dashed route follow the active scene. Routes connect selected stops schematically.
 3. Open a Scripture reference and use **Back to story**. Check that the desktop drawer stays in place and the map retains its position.
-4. Open **Nahum** and select the Elkosh marker on the map. On desktop, check that the place card opens beside the still-visible story. Dismiss the place and check that the scene framing returns. The shading shows approximate geographic areas.
+4. Open **Nahum** and select the Elkosh marker on the map. On desktop, check that the place card opens beside the marker and follows it when you pan. The story stays visible. Search for Babylon with the drawer open and check that selecting the result focuses the map while keeping Nahum open. The shading shows approximate geographic areas.
 
 Story Studio, the redesigned player, timeline UI, Bible-first navigation, and historical boundary datasets have their own scope.
