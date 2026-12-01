@@ -6,7 +6,7 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 ### Added
 
-- In-app Scripture reading for place and story references, with chapter navigation, publisher footnotes, passage copying, and a saved BSB or WEB translation preference.
+- In-app Scripture reading for place and story references, with chapter navigation, publisher footnotes, and a saved BSB or WEB translation preference.
 - Version-controlled BSB and WEB chapter assets with checksum-verified import and validation.
 - Browser, social preview, and home-screen branding using the supplied icons and a standalone web app manifest.
 - A product roadmap, issue backlog, and documentation on Scripture sources and development.
@@ -16,7 +16,8 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 ### Changed
 
 - The story catalog uses shared map scenes for camera framing, featured places, region shading, and schematic routes.
-- A top-right Stories & timeline button opens a shared desktop drawer for the catalog, story stages, and Scripture. The atlas frames scenes beside the drawer and uses automatic layer visibility.
+- A top-right Stories & timeline button opens a shared desktop drawer for the catalog, story scenes, and Scripture. The atlas centers search and frames scenes in the map area beside the drawer. Stories with more than four scenes get a scrollable tab row and previous and next scene controls.
+- The Scripture title row shows a compact translation picker. Whole-chapter references open with previous and next chapter controls, and translation details are available on demand.
 - Featured places open beside the active desktop story. Keyboard shortcuts provide access to the same places as map markers.
 
 - The README introduces the atlas, its mission, and the live application.

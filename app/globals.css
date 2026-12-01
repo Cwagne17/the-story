@@ -157,10 +157,10 @@ kbd { border: 1px solid var(--atlas-border); border-radius: 5px; color: var(--at
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
-  max-width: calc(100% - 40px);
-  color: var(--atlas-bg);
+  max-width: calc(100% - 32px);
+  color: var(--atlas-text-secondary);
   text-align: center;
-  text-shadow: 0 0 3px var(--atlas-text), 0 0 7px var(--atlas-text);
+  text-shadow: 0 1px 8px #120d09, 0 0 14px #120d09;
   font-size: 11px;
   line-height: 1.55;
 }
@@ -207,14 +207,21 @@ kbd { border: 1px solid var(--atlas-border); border-radius: 5px; color: var(--at
   gap: 12px;
   margin-bottom: 12px;
 }
-.timeline-stages {
+.story-scene-nav { margin-bottom: 16px; }
+.story-scene-tabs {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: 5px;
-  margin-bottom: 16px;
 }
-.timeline-stages button {
+.story-scene-tabs[data-scrollable] {
+  grid-auto-columns: minmax(5rem, 1fr);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--atlas-border-strong) transparent;
+}
+.story-scene-tabs button {
   width: 100%;
   min-height: 40px;
   padding: 5px;
@@ -223,13 +230,18 @@ kbd { border: 1px solid var(--atlas-border); border-radius: 5px; color: var(--at
   font-size: 12px;
   cursor: pointer;
 }
-.timeline-stages button:hover { color: var(--atlas-text); }
-.timeline-stages button[aria-current="step"] {
+.story-scene-tabs button:hover { color: var(--atlas-text); }
+.story-scene-tabs[data-scrollable] button:focus-visible { outline-offset: -3px; }
+.story-scene-tabs button[aria-current="step"] {
   border-color: var(--atlas-gold-bright);
   background: rgba(216,172,97,.13);
   color: var(--atlas-gold-bright);
   font-weight: 600;
 }
+.story-scene-pagination { display: flex; justify-content: space-between; align-items: center; color: var(--atlas-text-muted); font-size: 12px; }
+.story-scene-pagination button { min-width: 44px; min-height: 44px; color: var(--atlas-gold-bright); cursor: pointer; }
+.story-scene-pagination button:disabled { opacity: .45; cursor: default; }
+.story-period { margin-block: 0 8px; color: var(--atlas-text-muted); font-size: 12px; }
 .story-list {
   margin-top: 12px;
   border-top: 1px solid var(--atlas-border);
@@ -418,15 +430,33 @@ html, body { overscroll-behavior: none; overflow: hidden; }
 .scripture-reader h2:focus-visible { outline: 2px solid var(--atlas-gold-bright); outline-offset: 3px; }
 .reading-back { min-height: 44px; color: var(--atlas-gold-bright); font-size: 13px; cursor: pointer; }
 .reading-back:hover { text-decoration: underline; text-underline-offset: 3px; }
-.scripture-toolbar { margin: 10px 0 16px; display: grid; gap: 12px; }
-.scripture-toolbar label { display: grid; gap: 5px; font-size: 12px; color: var(--atlas-text-secondary); }
-.scripture-toolbar select { width: 100%; height: 44px; padding: 0 8px; border: 1px solid var(--atlas-border-strong); border-radius: 8px; background: var(--atlas-bg); color: var(--atlas-text); font: inherit; font-size: 16px; }
-.scripture-toolbar nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-.scripture-toolbar button, .scripture-attribution button {
+.scripture-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.scripture-title-row h2 { min-width: 0; overflow-wrap: anywhere; }
+.scripture-translation { position: relative; z-index: 2; flex: none; }
+.scripture-translation > button {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--atlas-border-strong); border-radius: 8px;
+  color: var(--atlas-gold-bright); font-size: 13px; cursor: pointer;
+}
+.scripture-translation__options {
+  position: absolute; inset: calc(100% + 5px) 0 auto auto; width: max-content; max-width: min(245px, 72vw);
+  padding: 4px; border: 1px solid var(--atlas-border-strong); border-radius: 8px;
+  background: var(--atlas-surface); box-shadow: 0 8px 25px var(--atlas-shadow);
+}
+.scripture-translation__options button {
+  display: block; width: 100%; min-height: 44px; padding: 6px 9px; border-radius: 4px;
+  color: var(--atlas-text); font-size: 13px; text-align: start; cursor: pointer;
+}
+.scripture-translation__options button:hover,
+.scripture-translation__options button[aria-pressed="true"] { background: rgba(216,172,97,.14); }
+.scripture-toolbar { margin: 10px 0 16px; }
+.scripture-toolbar nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.scripture-toolbar nav[data-passage-selection] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.scripture-toolbar button {
   min-height: 44px; padding: 4px 6px; border: 1px solid var(--atlas-border); border-radius: 8px;
   color: var(--atlas-gold-bright); font-size: 12px; cursor: pointer;
 }
-.scripture-toolbar button:disabled, .scripture-attribution button:disabled { opacity: .5; cursor: default; }
+.scripture-toolbar button:disabled { opacity: .5; cursor: default; }
 .scripture-text { font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.65; }
 .scripture-text h3 { margin-top: 18px; font-size: 20px; color: var(--atlas-text-secondary); }
 .scripture-text p { margin: 0 0 .7em; }
@@ -447,12 +477,13 @@ html, body { overscroll-behavior: none; overflow: hidden; }
 .scripture-note__text { display: block; margin: .3em 0; padding: 8px; border-left: 2px solid var(--atlas-gold); background: var(--atlas-bg); font: 14px/1.5 system-ui, sans-serif; }
 .scripture-notice, .scripture-attribution { color: var(--atlas-text-secondary); font-size: 13px; line-height: 1.5; }
 .scripture-notice { margin: 0 0 12px; }
-.scripture-attribution { margin-top: 18px; display: grid; justify-items: start; gap: 8px; }
+.scripture-attribution { margin-top: 18px; }
+.scripture-attribution summary { color: var(--atlas-gold-bright); cursor: pointer; }
+.scripture-attribution > div { margin-top: 8px; display: grid; justify-items: start; gap: 8px; }
 
 .atlas-shell[data-reading-open] .atlas-topbar {
   right: calc(var(--atlas-reading-width) + 20px);
-  grid-template-columns: auto minmax(0, 480px);
-  justify-content: space-between;
+  grid-template-columns: minmax(0, 1fr) min(480px, calc(100% - 12rem)) minmax(0, 1fr);
 }
 .atlas-shell[data-reading-open] .atlas-topbar__actions { display: none; }
 .atlas-story-place > .place-drawer {
@@ -484,6 +515,8 @@ html, body { overscroll-behavior: none; overflow: hidden; }
   height: 100%;
   max-height: none;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable both-edges;
   overscroll-behavior: contain;
   padding: 24px clamp(20px, 2.2vw, 34px) 32px;
   border: 0;

@@ -24,7 +24,7 @@ The controller owns the active scene and selection. Activating a scene applies i
 ## QA walkthrough
 
 1. Enable the catalog with `NEXT_PUBLIC_ATLAS_STORIES=1 npm run dev`. Open **Stories & timeline** from the desktop header or **Stories** from mobile navigation.
-2. Open **The journey of Abraham** and move from **Haran** to **Canaan**. Check that the camera and dashed route follow the active stage. Routes connect selected stops schematically.
+2. Open **The Journey of Abraham** and move from **Haran** to **Canaan**. Check that the camera and dashed route follow the active scene. Routes connect selected stops schematically.
 3. Open a Scripture reference and use **Back to story**. Check that the desktop drawer stays in place and the map retains its position.
 4. Open **Nahum** and select the Elkosh marker on the map. On desktop, check that the place card opens beside the still-visible story. Dismiss the place and check that the scene framing returns. The shading shows approximate geographic areas.
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { formatReference, parseReference } from "../../lib/scripture/references";
-import { isTranslationId, plainScriptureText, scriptureProvider, sliceChapter,
+import { isTranslationId, scriptureProvider, sliceChapter,
   type Passage, type ScriptureInline, type TranslationId } from "../../lib/scripture/provider";
 import { ResponsiveSheet } from "./ResponsiveSheet";
 
@@ -17,6 +17,57 @@ function preferredTranslation(): TranslationId {
   } catch {
     return "bsb";
   }
+}
+
+function TranslationPicker({ value, onChange }: { value: TranslationId; onChange: (next: TranslationId) => void }) {
+  const [open, setOpen] = useState(false);
+  const picker = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Node && !picker.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [open]);
+
+  function close() {
+    trigger.current?.focus({ preventScroll: true });
+    setOpen(false);
+  }
+
+  return <div className="scripture-translation" ref={picker}
+    onBlur={(event) => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }}
+    onKeyDown={(event) => {
+      if (open && event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }
+    }}>
+    <button type="button" ref={trigger} aria-label={`Translation: ${value.toUpperCase()}`}
+      aria-expanded={open} aria-controls={open ? "scripture-translations" : undefined}
+      onClick={(event) => {
+        event.currentTarget.focus({ preventScroll: true });
+        setOpen(!open);
+      }}>
+      {value.toUpperCase()}
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+    {open && <div id="scripture-translations" className="scripture-translation__options" role="group" aria-label="Available translations">
+      {(["bsb", "web"] as const).map((edition) => (
+        <button type="button" key={edition} aria-pressed={edition === value} onClick={() => {
+          onChange(edition);
+          close();
+        }}>{names[edition]}</button>
+      ))}
+    </div>}
+  </div>;
 }
 
 function ScriptureNote({ note }: { note: Extract<ScriptureInline, { kind: "note" }> }) {
@@ -46,7 +97,6 @@ export function ScriptureReader({ value, mobile, fromPlace, onClose }: {
   const [chapterNumber, setChapterNumber] = useState<number | null>(null);
   const [retry, setRetry] = useState(0);
   const [result, setResult] = useState<LoadResult | null>(null);
-  const [copyStatus, setCopyStatus] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
   const key = `${translation}/${chapterNumber ?? "selected"}/${retry}`;
 
@@ -68,6 +118,8 @@ export function ScriptureReader({ value, mobile, fromPlace, onClose }: {
   const passage = current && "data" in current ? current.data : null;
   const chapter = chapterNumber ?? original?.start.chapter ?? 0;
   const count = original && result && "data" in result ? result.data.translation.chapters[original.book.id] : 0;
+  const hasPassageSelection = original && (original.start.verse !== undefined || original.end.verse !== undefined
+    || original.start.chapter !== original.end.chapter);
   const label = original
     ? chapterNumber ? `${original.book.name} ${chapterNumber}` : formatReference(original)
     : value;
@@ -77,23 +129,8 @@ export function ScriptureReader({ value, mobile, fromPlace, onClose }: {
 
   function navigate(next: number | null) {
     setChapterNumber(next);
-    setCopyStatus("");
     title.current?.closest(".place-drawer")?.querySelector(".responsive-sheet__body")?.scrollTo({ top: 0 });
     if (!mobile) title.current?.closest(".place-drawer")?.scrollTo({ top: 0 });
-  }
-
-  async function copy() {
-    const blocks = reading.flatMap((item) => item.blocks.map((block) => {
-      if (block.heading) return plainScriptureText(block.heading).trim();
-      return block.segments.map((segment) =>
-        `${segment.start ? `${segment.verse} ` : ""}${plainScriptureText(segment.parts).trim()}`).join(" ").trim();
-    }));
-    try {
-      await navigator.clipboard.writeText(`${label} (${translation.toUpperCase()})\n\n${blocks.join("\n")}`);
-      setCopyStatus("Passage copied.");
-    } catch {
-      setCopyStatus("Could not copy automatically. You can select and copy the passage text.");
-    }
   }
 
   return <ResponsiveSheet className="place-drawer scripture-reader" mobile={mobile} labelId="scripture-heading"
@@ -101,25 +138,19 @@ export function ScriptureReader({ value, mobile, fromPlace, onClose }: {
       <button className="reading-back" onClick={onClose} type="button">
         <span aria-hidden="true">← </span>{fromPlace ? "Back to place details" : "Back to story"}
       </button>
-      <h2 ref={title} tabIndex={-1} id="scripture-heading">{label}</h2>
+      <div className="scripture-title-row">
+        <h2 ref={title} tabIndex={-1} id="scripture-heading">{label}</h2>
+        <TranslationPicker value={translation} onChange={(next) => {
+          setTranslation(next);
+          try { window.localStorage.setItem(preferenceKey, next); } catch { /* Storage can be disabled. */ }
+        }} />
+      </div>
     </>}>
       <div className="scripture-toolbar">
-        <label>Translation
-          <select value={translation} onChange={(event) => {
-            const next = event.target.value;
-            if (!isTranslationId(next)) return;
-            setTranslation(next);
-            setCopyStatus("");
-            try { window.localStorage.setItem(preferenceKey, next); } catch { /* Storage can be disabled. */ }
-          }}>
-            <option value="bsb">{names.bsb}</option>
-            <option value="web">{names.web}</option>
-          </select>
-        </label>
-        {original && <nav aria-label="Scripture chapters">
+        {original && <nav aria-label="Scripture chapters" data-passage-selection={hasPassageSelection || undefined}>
           <button type="button" disabled={chapter <= 1} onClick={() => navigate(chapter - 1)}>Previous chapter</button>
-          {chapterNumber ? <button type="button" onClick={() => navigate(null)}>Selected passage</button> :
-            <button type="button" onClick={() => navigate(chapter)}>Read full chapter</button>}
+          {hasPassageSelection && (chapterNumber ? <button type="button" onClick={() => navigate(null)}>Selected passage</button> :
+            <button type="button" onClick={() => navigate(chapter)}>Read full chapter</button>)}
           <button type="button" disabled={chapter >= count} onClick={() => navigate(chapter + 1)}>Next chapter</button>
         </nav>}
       </div>
@@ -144,14 +175,15 @@ export function ScriptureReader({ value, mobile, fromPlace, onClose }: {
                 </p>)}
             </section>)}
           </div>
-          <div className="scripture-attribution">
-            <button type="button" onClick={() => void copy()} disabled={!reading.some((item) => item.blocks.length)}>Copy Scripture</button>
-            <span role="status">{copyStatus}</span>
-            <p>{current.data.translation.edition}</p>
-            <p>{current.data.translation.attribution}</p>
-            <a href={current.data.translation.license} target="_blank" rel="noreferrer">About this edition</a>
-            <a href={translation === "bsb" ? "https://berean.bible/" : "https://ebible.org/engwebp/"} target="_blank" rel="noreferrer">Read on the publisher’s site</a>
-          </div>
+          <details className="scripture-attribution" key={translation}>
+            <summary>About this translation</summary>
+            <div>
+              <p>{current.data.translation.edition}</p>
+              <p>{current.data.translation.attribution}</p>
+              <a href={current.data.translation.license} target="_blank" rel="noreferrer">About this edition</a>
+              <a href={translation === "bsb" ? "https://berean.bible/" : "https://ebible.org/engwebp/"} target="_blank" rel="noreferrer">Read on the publisher’s site</a>
+            </div>
+          </details>
         </>}
     </ResponsiveSheet>;
 }

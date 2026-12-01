@@ -11,6 +11,8 @@ WEBP uses American spelling and renders the divine name as **LORD**, or as **GOD
 
 The Berean Bible text was dedicated to the public domain under CC0. The publisher appreciates attribution to Bible Hub, Discovery Bible, OpenBible.com, and the Berean Bible Translation Committee. The World English Bible text is public domain. “World English Bible” is a trademark of eBible.org and identifies the unchanged translation.
 
+The reader shows edition and publisher details in a collapsed **About this translation** section. Whole-chapter references open directly in chapter view. Verse references can switch between the selected passage and full chapters.
+
 ## Conversion and verification
 
 ```bash

@@ -24,7 +24,7 @@ export type AtlasStory = {
 export const STORIES: readonly AtlasStory[] = [
   {
     id: "abraham",
-    title: "The journey of Abraham",
+    title: "The Journey of Abraham",
     period: "The patriarchs",
     scenes: [
       {
