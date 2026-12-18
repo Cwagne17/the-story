@@ -73,12 +73,17 @@ test("the birth study keeps nearby landmarks separate from the family’s journe
     "Alexandria", "Beersheba", "Caesarea", "Daphnae", "Gaza",
     "Memphis", "Nabatea", "Nile", "Palestine", "Petra",
   ]);
-  const endpoints = map.routes?.map((route) => "stops" in route ? route.stops : route);
-  assert.deepEqual(endpoints, [
-    ["af5884f", "a112427"], ["a112427", "a15257a"], ["a15257a", "af5884f"],
-    ["a112427", "af301ca"], ["af301ca", "af5884f"],
-  ]);
-  const lines = resolveSceneRoutes(map.routes, places);
-  assert.deepEqual(lines.map((line) => [line[0], line.at(-1)]), resolveSceneRoutes(endpoints, places));
-  assert.ok(lines[4].length > 2);
+  const [birth, temple, passover, flight, returnNorth] = resolveSceneRoutes(map.routes, places);
+  const [nazareth, bethlehem] = birth;
+  assert.equal(birth.length, 2);
+  assert.deepEqual(temple, [bethlehem, passover[0]]);
+  assert.deepEqual(passover.at(-1), nazareth);
+  assert.deepEqual(flight[0], bethlehem);
+  assert.deepEqual(flight.at(-1), [31.3075, 30.129444]);
+  // Both directions share the Sinai line up to the junction near Gaza.
+  assert.deepEqual(flight[1], returnNorth[0]);
+  assert.deepEqual(returnNorth[0], [34.52, 31.47]);
+  assert.ok(returnNorth.some(([lon, lat]) => Math.abs(lon - 34.89) < 0.06 && Math.abs(lat - 32.5) < 0.06));
+  assert.ok(returnNorth.every(([lon, lat]) => lat > 32.5 || lon < 35));
+  assert.deepEqual(returnNorth.at(-1), nazareth);
 });

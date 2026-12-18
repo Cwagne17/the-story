@@ -34,7 +34,7 @@ export function addSceneLayers(map: Map) {
     id: "story-context-labels", type: "symbol", source: sourceId, filter: ["has", "context"],
     layout: {
       "text-field": ["get", "name"], "text-size": 11, "text-font": ["Noto Sans Regular"],
-      "text-variable-anchor": ["left", "right", "bottom", "top"], "text-radial-offset": 0.55,
+      "text-variable-anchor": ["right", "left", "bottom", "top"], "text-radial-offset": 0.55,
     },
     paint: { "text-color": "#d2c1a3", "text-halo-color": "#17110c", "text-halo-width": 1.5 },
   });

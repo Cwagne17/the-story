@@ -1,5 +1,5 @@
 import type { AtlasStory } from "./stories";
-import type { AtlasMapScene, AtlasSceneRegion } from "./types";
+import type { AtlasCoordinate, AtlasMapScene, AtlasSceneRegion } from "./types";
 import { STORY_HIDDEN_LAYERS } from "./constants";
 
 const galilee: AtlasSceneRegion = {
@@ -46,6 +46,9 @@ const nazareth = "af5884f";
 const bethlehem = "a112427";
 const jerusalem = "a15257a";
 const egypt = "af301ca";
+// Draw the shared stretch across northern Sinai once so the dashes stay distinct.
+const nearGaza: AtlasCoordinate = [34.52, 31.47];
+const nearCaesarea: AtlasCoordinate = [34.93, 32.49];
 const luke = { title: "Luke 2 and study notes · USCCB", url: "https://bible.usccb.org/bible/luke/2" };
 const matthew = { title: "Matthew 2 and study notes · USCCB", url: "https://bible.usccb.org/bible/matthew/2" };
 const petra = { title: "Petra, Nabataean capital · UNESCO", url: "https://whc.unesco.org/en/list/326/" };
@@ -80,17 +83,20 @@ export const BIRTH: AtlasStory = {
       summary: "A Roman census brings Joseph and Mary from Nazareth in Galilee to Bethlehem in Judea, the town of Joseph’s ancestor David. There Mary gives birth and lays her son in a manger. In the fields nearby, shepherds watching their flocks see the glory of the Lord shine around them. An angel announces the birth, and the shepherds hurry to Bethlehem to see the child. On the eighth day he is circumcised and named Jesus. Luke follows the family to the temple in Jerusalem, where Simeon and Anna meet Jesus at his presentation, then home to Nazareth. Matthew tells another part of the story. Magi from the east arrive in Jerusalem looking for a newborn king. Their question troubles Herod, who sends them to Bethlehem. After they worship Jesus and leave, an angel warns Joseph in a dream that Herod intends to kill the child. That night Joseph takes Mary and Jesus to Egypt. When Herod dies, Joseph learns that Herod’s son Archelaus rules Judea. Afraid to settle there and warned again in a dream, he takes the family to Nazareth in Galilee. Years later, at Passover, twelve-year-old Jesus stays behind in Jerusalem. His parents search for him for three days before finding him among the teachers in the temple. He returns with them to Nazareth.",
       passage: "Luke 2:1–21",
       relatedPassages: ["Luke 2", "Matthew 2:1–12", "Matthew 2:13–23", "Luke 2:41–52"],
-      mapNote: "The Gospels leave the timing of the Magi’s visit relative to the temple presentation open. The lines show both accounts together. Travel between Nazareth and Jerusalem shares one line in both directions. Egypt’s pin represents the region. Matthew names no town of refuge. Small dots mark nearby cities, including Daphnae (Tahpanhes) and coastal Caesarea. The blue line marks the Nile. Palestine is a geographic label. Petra was the capital of neighboring Nabatea.",
-      sources: [luke, matthew, { title: "Bethlehem · UNESCO", url: "https://whc.unesco.org/en/list/1433/" }, petra, daphnae],
+      mapNote: "The map illustrates one possible route west from Bethlehem toward Gaza and along the coast into Egypt. On the return, follow the same line back toward Gaza, then north past Caesarea and inland to Nazareth. Matthew names neither city on this journey and gives no Egyptian destination. Egypt’s pin represents the region. The Gospels leave the timing of the Magi’s visit relative to the temple presentation open. Small dots mark nearby cities, including Daphnae (Tahpanhes) and coastal Caesarea. The blue line marks the Nile. Palestine is a geographic label. Petra was the capital of neighboring Nabatea.",
+      sources: [
+        luke, matthew, { title: "Bethlehem · UNESCO", url: "https://whc.unesco.org/en/list/1433/" }, petra, daphnae,
+        { title: "Gaza and the ancient coastal road · UNESCO tentative list", url: "https://whc.unesco.org/en/tentativelists/6955/" },
+      ],
       map: {
         ...egyptAndNeighbors,
         placeIds: [nazareth, bethlehem, jerusalem, egypt],
         routes: [
-          { stops: [nazareth, bethlehem], control: [34.94, 32.2] },
+          [nazareth, bethlehem],
           [bethlehem, jerusalem],
           [jerusalem, nazareth],
-          { stops: [bethlehem, egypt], control: [33.55, 30.4] },
-          { stops: [egypt, nazareth], control: [34.96, 29.43] },
+          [bethlehem, nearGaza, [34.19, 31.2], [33.83, 31.06], [33.38, 30.98], [32.58, 30.95], [31.98, 30.49], egypt],
+          [nearGaza, [34.69, 31.8], [34.83, 32.09], nearCaesarea, [35.06, 32.56], nazareth],
         ],
       },
     },

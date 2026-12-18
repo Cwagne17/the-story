@@ -132,7 +132,7 @@ async function main() {
   for (const scene of scenes) {
     const placeIds = new Set(scene.map.placeIds);
     if ([...placeIds].some((id) => !mappedIds.has(id))) throw new Error(`Story scene ${scene.id} has unmapped places`);
-    if (scene.map.routes?.some((route) => ("stops" in route ? route.stops : route).some((id) => !placeIds.has(id)))) {
+    if (scene.map.routes?.some((route) => route.some((point) => typeof point === "string" && !placeIds.has(point)))) {
       throw new Error(`Story scene ${scene.id} has route stops outside its featured places`);
     }
   }
