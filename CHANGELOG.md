@@ -4,6 +4,16 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added
+
+- **Jesus’s Birth** opens at Luke 2:1–21. One scene brings together the journeys in Luke 2 and Matthew 2, with a possible coastal route near Gaza and Caesarea. Nearby cities and the Nile provide orientation.
+- Transparent map scales in miles and kilometers update as you zoom.
+
+### Fixed
+
+- Story text and navigation fit within the desktop reading drawer.
+- Mobile story maps now fit the journey above the story sheet.
+
 ## [0.2.0] - 2026-12-01
 
 ### Added

@@ -19,10 +19,12 @@ The project’s mission is to make the geography and historical context of Scrip
 ## Explore the atlas
 
 - **Find places and regions.** Search by name and see how settlements and landscapes relate to one another.
-- **Follow a story.** Open Stories & timeline to explore the four curated stories. Each scene links to Scripture, sources, and notes on how its geography is mapped.
+- **Follow a story.** Open Stories & timeline to explore five curated stories. Start **Jesus’s Birth** at Luke 2:1–21, then compare Luke’s account with Matthew 2. Each scene links to Scripture, sources, and notes on how its geography is mapped.
 - **Follow a reference into Scripture.** Read passages in the Berean Standard Bible or World English Bible, open a full chapter, and return to the place you were exploring.
 - **Examine the evidence.** Location details include coordinates, identification qualifications, imagery where available, and source credits.
 - **Use the atlas on desktop or mobile.** The map stays central, with responsive search, a desktop reading drawer, and mobile sheets.
+
+Use the map scale to compare distances in miles and kilometers as you zoom. Dashed routes connect places schematically.
 
 ## Where The Story is headed
 

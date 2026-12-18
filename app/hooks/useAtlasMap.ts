@@ -1,6 +1,6 @@
 "use client";
 
-import { Map, setWorkerUrl, type ExpressionSpecification, type MapMouseEvent } from "maplibre-gl";
+import { Map, ScaleControl, setWorkerUrl, type ExpressionSpecification, type MapMouseEvent } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { INITIAL_CENTER, INITIAL_ZOOM } from "../lib/atlas/constants";
 import { resolveSceneVisibility, sceneOrientation } from "../lib/atlas/mapScene";
@@ -63,6 +63,9 @@ export function useAtlasMap({
     } catch {
       onBaseStyleError();
       return;
+    }
+    for (const unit of ["imperial", "metric"] as const) {
+      map.addControl(new ScaleControl({ unit, maxWidth: 112 }), "bottom-left");
     }
     mapRef.current = map;
     const resizeObserver = new ResizeObserver(() => map.resize());
@@ -168,6 +171,8 @@ export function useAtlasMap({
     const visibility = resolveSceneVisibility(layerVisibility, scene);
     for (const { id } of PLACE_TIERS) show(id, visibility[id]);
     show(majorLabels, visibility.labels && visibility.major);
+    show("story-context-labels", visibility.labels);
+    show("story-river-labels", visibility.labels);
     show(storyLabels, !!scene && visibility.labels);
     const proposed: ExpressionSpecification = ["in", ["get", "id"], ["literal", scene?.proposedPlaceIds ?? []]];
     map.setPaintProperty(storyPoints, "circle-color", ["case", proposed, "#594631", "#f2d69a"]);
@@ -251,7 +256,11 @@ export function useAtlasMap({
       const { clientHeight } = map.getContainer();
       const inlinePadding = mobile ? 42 : 30;
       const top = 80;
-      const bottom = mobile ? Math.min(clientHeight * 0.48, 396) : 30;
+      const sheet = mobile ? readingDrawerRef.current?.querySelector(".timeline-dock") : null;
+      const sheetTop = sheet?.getBoundingClientRect().top;
+      const bottom = mobile
+        ? Math.min(clientHeight - top - 50, clientHeight - (sheetTop || clientHeight * 0.52) + 18)
+        : 30;
       const right = inlinePadding + (mobile ? 0 : readingDrawerRef.current?.offsetWidth ?? 0);
       const orientation = sceneOrientation(camera);
       if (camera.kind === "bounds") {

@@ -532,6 +532,11 @@ test("scene navigation scales past four and whole chapters use a compact reader"
   await page.getByRole("button", { name: isMobile ? "Stories" : "Stories & timeline", exact: true }).click();
   await expect(page.getByRole("button", { name: /The Journey of Abraham.*4 scenes/ })).toBeVisible();
   await page.getByRole("button", { name: /The Gospels/ }).click();
+  if (!isMobile) {
+    await page.setViewportSize({ width: 900, height: 900 });
+    const dock = page.locator(".timeline-dock");
+    expect(await dock.evaluate((el) => el.getBoundingClientRect().right)).toBeLessThanOrEqual(900);
+  }
   const scenes = page.getByRole("navigation", { name: "The Gospels scenes" });
   await expect(scenes.getByText("Scene 1 of 5")).toBeVisible();
   for (let index = 0; index < 4; index++) await scenes.getByRole("button", { name: "Next scene" }).click();
@@ -560,4 +565,30 @@ test("scene navigation scales past four and whole chapters use a compact reader"
   await reader.getByRole("button", { name: "Next chapter" }).click();
   await expect(sheet(page, "Genesis 14").getByRole("region", { name: "Chapter 14" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Read full chapter|Selected passage/ })).toHaveCount(0);
+});
+
+test("birth study presents both accounts in one scene with transparent scales", async ({ page, isMobile }, info) => {
+  test.skip(!["desktop-chromium", "iphone-webkit"].includes(info.project.name));
+  await explore(page);
+  await page.getByRole("button", { name: isMobile ? "Stories" : "Stories & timeline", exact: true }).click();
+  await page.getByRole("button", { name: /Jesus’s Birth/ }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Jesus’s Birth" })).toBeVisible();
+  await expect(page.locator(".story-scene-nav")).toHaveCount(0);
+  const scales = page.locator(".maplibregl-ctrl-scale");
+  await expect(scales.first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(scales).toHaveText([/km/, /mi/]);
+  if (isMobile) {
+    const initialScale = await scales.first().innerText();
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect(scales.first()).not.toHaveText(initialScale);
+  }
+  const passage = page.getByRole("button", { name: "Luke 2:1–21", exact: true });
+  await passage.press("Enter");
+  await expect(sheet(page, "Luke 2:1–21").getByRole("region", { name: "Chapter 2" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(passage).toBeFocused();
+  await expect(page.getByRole("button", { name: "Matthew 2:13–23" })).toBeVisible();
+  const dock = page.locator(".timeline-dock");
+  expect(await dock.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth)).toBe(true);
+  await assertViewport(page);
 });

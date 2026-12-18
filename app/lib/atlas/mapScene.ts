@@ -18,7 +18,7 @@ export function resolveSceneRoutes(
   if (!routes?.length) return [];
   const coordinates = new Map<string, AtlasCoordinate>(places.map(({ id, longitude, latitude }) => [id, [longitude, latitude]]));
   return routes.flatMap((route) => {
-    const stops = route.map((id) => coordinates.get(id));
+    const stops = route.map((point) => typeof point === "string" ? coordinates.get(point) : point);
     return stops.length > 1 && stops.every((stop) => stop !== undefined) ? [stops] : [];
   });
 }
