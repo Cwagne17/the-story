@@ -6,11 +6,12 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 ### Added
 
-- **Jesus’ Birth and Flight to Egypt** opens at Luke 2:1–21. Seven scenes cover Luke 2 and Matthew 2, with nearby cities and the Nile shown for orientation.
-- Map scales in miles and kilometers update as you zoom.
+- **Jesus’s Birth** opens at Luke 2:1–21. One scene brings together the journeys in Luke 2 and Matthew 2, with nearby cities and the Nile shown for orientation.
+- Transparent map scales in miles and kilometers update as you zoom.
 
 ### Fixed
 
+- Story text and navigation fit within the desktop reading drawer.
 - Mobile story maps now fit the journey above the story sheet.
 
 ## [0.2.0] - 2026-12-01

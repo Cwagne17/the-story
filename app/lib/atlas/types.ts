@@ -64,6 +64,7 @@ export type AtlasMapScene = {
   regions?: readonly AtlasSceneRegion[];
   contextPlaces?: readonly ({ placeId: string; name?: string } | { anchor: AtlasCoordinate; name: string })[];
   rivers?: readonly { placeId: string; name: string; anchor: AtlasCoordinate }[];
-  routes?: readonly (readonly string[])[];
+  // A quadratic control point bends a schematic line without adding a geographic stop.
+  routes?: readonly (readonly string[] | { stops: readonly [string, string]; control: AtlasCoordinate })[];
   historicalPeriodId?: string;
 };

@@ -85,7 +85,7 @@ export function TimelineDock({ catalogOpen, view, places, onToggleCatalog, onClo
         </nav>
       )}
       <div aria-live="polite" aria-atomic="true">
-        <p className="eyebrow">{currentStory.title}</p>
+        <p className="eyebrow">{currentStory.title === scene.title ? currentStory.period : currentStory.title}</p>
         <h2 ref={heading} tabIndex={-1}>{scene.title}</h2>
         <p>{scene.summary}</p>
       </div>

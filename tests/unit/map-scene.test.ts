@@ -63,17 +63,22 @@ test("the birth study keeps nearby landmarks separate from the family’s journe
   const study = STORIES.find(({ id }) => id === "jesus-birth");
   assert.ok(study);
   assert.equal(study.scenes[0].passage, "Luke 2:1–21");
-  assert.deepEqual(study.scenes[0].map.routes, [["af5884f", "a112427"]]);
-  const flight = study.scenes.find(({ id }) => id === "flight");
-  assert.ok(flight);
+  assert.equal(study.scenes.length, 1);
+  const { map } = study.scenes[0];
   const data = JSON.parse(readFileSync("public/data/biblical-places.geojson", "utf8"));
   const places = data.features.map(({ properties }: { properties: { id: string; name: string; longitude: number; latitude: number } }) => properties);
-  const { features } = buildSceneFeatures(flight.map, places);
+  const { features } = buildSceneFeatures(map, places);
   const labels = features.flatMap(({ properties }) => "name" in properties ? [properties.name] : []);
   assert.deepEqual(labels.sort(), [
-    "Alexandria", "Beersheba", "Caesarea", "Daphnae", "Gaza", "Jerusalem",
+    "Alexandria", "Beersheba", "Caesarea", "Daphnae", "Gaza",
     "Memphis", "Nabatea", "Nile", "Palestine", "Petra",
   ]);
-  assert.deepEqual(flight.map.routes, [["a112427", "af301ca"]]);
-  assert.equal(study.scenes.at(-1)?.passage, "Luke 2:41–52");
+  const endpoints = map.routes?.map((route) => "stops" in route ? route.stops : route);
+  assert.deepEqual(endpoints, [
+    ["af5884f", "a112427"], ["a112427", "a15257a"], ["a15257a", "af5884f"],
+    ["a112427", "af301ca"], ["af301ca", "af5884f"],
+  ]);
+  const lines = resolveSceneRoutes(map.routes, places);
+  assert.deepEqual(lines.map((line) => [line[0], line.at(-1)]), resolveSceneRoutes(endpoints, places));
+  assert.ok(lines[4].length > 2);
 });
