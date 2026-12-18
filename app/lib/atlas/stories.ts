@@ -1,4 +1,4 @@
-import { GOSPELS, PAUL } from "./newTestamentStories";
+import { BIRTH, GOSPELS, PAUL } from "./newTestamentStories";
 import { STORY_HIDDEN_LAYERS } from "./constants";
 import type { AtlasMapScene } from "./types";
 
@@ -157,6 +157,7 @@ export const STORIES: readonly AtlasStory[] = [
       },
     ],
   },
+  BIRTH,
   GOSPELS,
   PAUL,
 ];

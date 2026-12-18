@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DEFAULT_LAYER_VISIBILITY } from "../../app/lib/atlas/constants";
@@ -56,4 +57,23 @@ test("resolves complete schematic routes in stop order and skips incomplete segm
     [[36, 33], [35, 32], [36, 33]],
     [[35, 32], [34, 31]],
   ]);
+});
+
+test("the birth study keeps nearby landmarks separate from the family’s journeys", () => {
+  const study = STORIES.find(({ id }) => id === "jesus-birth");
+  assert.ok(study);
+  assert.equal(study.scenes[0].passage, "Luke 2:1–21");
+  assert.deepEqual(study.scenes[0].map.routes, [["af5884f", "a112427"]]);
+  const flight = study.scenes.find(({ id }) => id === "flight");
+  assert.ok(flight);
+  const data = JSON.parse(readFileSync("public/data/biblical-places.geojson", "utf8"));
+  const places = data.features.map(({ properties }: { properties: { id: string; name: string; longitude: number; latitude: number } }) => properties);
+  const { features } = buildSceneFeatures(flight.map, places);
+  const labels = features.flatMap(({ properties }) => "name" in properties ? [properties.name] : []);
+  assert.deepEqual(labels.sort(), [
+    "Alexandria", "Beersheba", "Caesarea", "Daphnae", "Gaza", "Jerusalem",
+    "Memphis", "Nabatea", "Nile", "Palestine", "Petra",
+  ]);
+  assert.deepEqual(flight.map.routes, [["a112427", "af301ca"]]);
+  assert.equal(study.scenes.at(-1)?.passage, "Luke 2:41–52");
 });

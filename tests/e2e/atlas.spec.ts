@@ -561,3 +561,23 @@ test("scene navigation scales past four and whole chapters use a compact reader"
   await expect(sheet(page, "Genesis 14").getByRole("region", { name: "Chapter 14" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Read full chapter|Selected passage/ })).toHaveCount(0);
 });
+
+test("birth study opens Luke and rescales the map for Egypt", async ({ page, isMobile }, info) => {
+  test.skip(!["desktop-chromium", "iphone-webkit"].includes(info.project.name));
+  await explore(page);
+  await page.getByRole("button", { name: isMobile ? "Stories" : "Stories & timeline", exact: true }).click();
+  await page.getByRole("button", { name: /Jesus’ Birth and Flight to Egypt/ }).press("Enter");
+  const scales = page.locator(".maplibregl-ctrl-scale");
+  await expect(scales).toHaveText([/km/, /mi/]);
+  const passage = page.getByRole("button", { name: "Luke 2:1–21", exact: true });
+  await passage.press("Enter");
+  await expect(sheet(page, "Luke 2:1–21").getByRole("region", { name: "Chapter 2" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(passage).toBeFocused();
+  await page.getByRole("button", { name: "Simeon and Anna at the temple" }).click();
+  const localScale = await scales.first().innerText();
+  await page.getByRole("button", { name: "A night flight to Egypt" }).click();
+  await expect(scales.first()).not.toHaveText(localScale);
+  await expect(page.getByRole("button", { name: "Matthew 2:13–18" })).toBeVisible();
+  await assertViewport(page);
+});

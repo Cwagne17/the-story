@@ -8,6 +8,7 @@ Issue [#2 — Shared Map Scene Architecture](https://github.com/Cwagne17/the-sto
 - The camera accepts bounds with an optional zoom cap or an explicit center and zoom. Both accept bearing and pitch. Omitted orientation uses north-up and flat. The MapLibre adapter owns responsive framing and reduced-motion timing.
 - Effective visibility combines atlas defaults with the scene's hidden layers. Closing a scene restores the default atlas layers.
 - Reference places and region shapes by existing dataset IDs. Keep alternate names, proposed identifications, region label anchors, and display metadata available where used. Represent each schematic route as an ordered sequence of place IDs. Support separate route segments without drawing a line across missing stops. Keep descriptions, citations, and the route explanation in the calling experience.
+- Use `contextPlaces` for smaller reference dots outside the selectable itinerary. Prefer existing place IDs. Supply a sourced label and coordinate when the dataset has no matching site. Use `rivers` to pair existing line geometry IDs with label anchors. Neither overlay adds route stops.
 - Allow an optional opaque historical period ID. Leave the choice of period taxonomy and historical boundary data to the timeline work. An omitted or unresolved period keeps the existing basemap.
 
 ## Product behavior

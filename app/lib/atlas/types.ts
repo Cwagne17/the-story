@@ -62,6 +62,8 @@ export type AtlasMapScene = {
   placeNames?: Readonly<Record<string, string>>;
   proposedPlaceIds?: readonly string[];
   regions?: readonly AtlasSceneRegion[];
+  contextPlaces?: readonly ({ placeId: string; name?: string } | { anchor: AtlasCoordinate; name: string })[];
+  rivers?: readonly { placeId: string; name: string; anchor: AtlasCoordinate }[];
   routes?: readonly (readonly string[])[];
   historicalPeriodId?: string;
 };

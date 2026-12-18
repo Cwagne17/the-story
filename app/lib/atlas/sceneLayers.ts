@@ -15,13 +15,37 @@ export function addSceneLayers(map: Map) {
   });
   map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   map.addLayer({
+    id: "story-rivers", type: "line", source: "biblicalGeography", filter: regionFilter([]),
+    paint: { "line-color": "#86b4bf", "line-width": 2 },
+  });
+  map.addLayer({
+    id: "story-river-labels", type: "symbol", source: sourceId, filter: ["has", "river"],
+    layout: {
+      "text-anchor": "right", "text-field": ["get", "name"], "text-size": 12,
+      "text-font": ["Noto Sans Regular"], "text-offset": [-0.5, 0],
+    },
+    paint: { "text-color": "#b8e1eb", "text-halo-color": "#17110c", "text-halo-width": 1.5 },
+  });
+  map.addLayer({
+    id: "story-context-points", type: "circle", source: sourceId, filter: ["has", "context"],
+    paint: { "circle-radius": 2.5, "circle-color": "#d2c1a3", "circle-stroke-color": "#17110c", "circle-stroke-width": 1 },
+  });
+  map.addLayer({
+    id: "story-context-labels", type: "symbol", source: sourceId, filter: ["has", "context"],
+    layout: {
+      "text-field": ["get", "name"], "text-size": 11, "text-font": ["Noto Sans Regular"],
+      "text-variable-anchor": ["left", "right", "bottom", "top"], "text-radial-offset": 0.55,
+    },
+    paint: { "text-color": "#d2c1a3", "text-halo-color": "#17110c", "text-halo-width": 1.5 },
+  });
+  map.addLayer({
     id: "story-journey", type: "line", source: sourceId,
     filter: ["==", ["geometry-type"], "LineString"],
     paint: { "line-color": "#f2d69a", "line-opacity": 0.85, "line-width": 2, "line-dasharray": [2, 2] },
   });
   map.addLayer({
     id: "story-regions", type: "symbol", source: sourceId,
-    filter: ["==", ["geometry-type"], "Point"],
+    filter: ["has", "west"],
     layout: {
       "text-field": ["get", "name"],
       "text-font": ["Noto Sans Bold"],
@@ -31,7 +55,7 @@ export function addSceneLayers(map: Map) {
       "text-anchor": ["case", ["get", "west"], "right", "center"],
       "text-offset": ["case", ["get", "west"], ["literal", [-3.4, 0]], ["literal", [0, 0]]],
       "text-allow-overlap": true,
-      "text-ignore-placement": true,
+      "text-ignore-placement": false,
     },
     paint: { "text-color": "#f2d69a", "text-halo-color": "#17110c", "text-halo-width": 1.5 },
   });
@@ -42,13 +66,24 @@ export function setSceneRegionHighlight(map: Map, scene: AtlasMapScene | null, v
   map.setFilter(highlightId, regionFilter(ids));
 }
 
-export function buildSceneFeatures(scene: AtlasMapScene | null, places: readonly Pick<BiblicalPlace, "id" | "longitude" | "latitude">[]) {
+export function buildSceneFeatures(scene: AtlasMapScene | null, places: readonly (Pick<BiblicalPlace, "id" | "longitude" | "latitude"> & { name?: string })[]) {
   return {
     type: "FeatureCollection" as const,
     features: [
       ...resolveSceneRoutes(scene?.routes, places).map((coordinates) => ({
         type: "Feature" as const, geometry: { type: "LineString" as const, coordinates }, properties: {},
       })),
+      ...(scene?.rivers ?? []).map(({ name, anchor }) => ({
+        type: "Feature" as const, geometry: { type: "Point" as const, coordinates: anchor }, properties: { name, river: true },
+      })),
+      ...(scene?.contextPlaces ?? []).flatMap((item) => {
+        const place = "placeId" in item ? places.find(({ id }) => id === item.placeId) : undefined;
+        const coordinates = "anchor" in item ? item.anchor : place && [place.longitude, place.latitude];
+        const name = item.name ?? place?.name;
+        return coordinates && name ? [{
+          type: "Feature" as const, geometry: { type: "Point" as const, coordinates }, properties: { name, context: true },
+        }] : [];
+      }),
       ...(scene?.regions ?? []).map(({ name, anchor, labelSide }) => ({
         type: "Feature" as const, geometry: { type: "Point" as const, coordinates: anchor }, properties: { name, west: labelSide === "west" },
       })),
@@ -57,5 +92,6 @@ export function buildSceneFeatures(scene: AtlasMapScene | null, places: readonly
 }
 
 export function updateSceneLayers(map: Map, scene: AtlasMapScene | null, places: BiblicalPlace[]) {
+  map.setFilter("story-rivers", regionFilter(scene?.rivers?.map(({ placeId }) => placeId) ?? []));
   map.getSource<GeoJSONSource>(sourceId)?.setData(buildSceneFeatures(scene, places));
 }

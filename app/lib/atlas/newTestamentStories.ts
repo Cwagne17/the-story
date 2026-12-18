@@ -1,5 +1,5 @@
 import type { AtlasStory } from "./stories";
-import type { AtlasSceneRegion } from "./types";
+import type { AtlasMapScene, AtlasSceneRegion } from "./types";
 import { STORY_HIDDEN_LAYERS } from "./constants";
 
 const galilee: AtlasSceneRegion = {
@@ -40,6 +40,135 @@ const achaiaNote = "The Roman province in southern Greece that included Athens a
 const derbe = {
   title: "The Site of Derbe: A New Inscription · Anatolian Studies",
   url: "https://www.cambridge.org/core/journals/anatolian-studies/article/abs/site-of-derbe-a-new-inscription/7A49A7985926F72E0808D78FFE604188",
+};
+
+const nazareth = "af5884f";
+const bethlehem = "a112427";
+const jerusalem = "a15257a";
+const egypt = "af301ca";
+const luke = { title: "Luke 2 and study notes · USCCB", url: "https://bible.usccb.org/bible/luke/2" };
+const matthew = { title: "Matthew 2 and study notes · USCCB", url: "https://bible.usccb.org/bible/matthew/2" };
+const petra = { title: "Petra, Nabataean capital · UNESCO", url: "https://whc.unesco.org/en/list/326/" };
+const galileeAndJudea = {
+  camera: { kind: "bounds", bounds: [[34.65, 31.15], [36, 33.25]], maxZoom: 8 },
+  hiddenLayers: STORY_HIDDEN_LAYERS,
+  regions: [galilee, judea],
+} satisfies AtlasMapScene;
+const localJudea = {
+  camera: { kind: "bounds", bounds: [[35.13, 31.66], [35.31, 31.82]], maxZoom: 11 },
+  hiddenLayers: STORY_HIDDEN_LAYERS,
+} satisfies AtlasMapScene;
+const egyptAndNeighbors = {
+  camera: { kind: "bounds", bounds: [[29.3, 29.05], [36.65, 33.5]], maxZoom: 7 },
+  hiddenLayers: STORY_HIDDEN_LAYERS,
+  contextPlaces: [
+    { placeId: "aee7248" }, // Alexandria
+    { placeId: "adb008c", name: "Daphnae" },
+    { placeId: "a8ec269" }, // Memphis
+    { placeId: "aa8edd2" }, // Gaza
+    { placeId: "ad2f6c2" }, // Beersheba
+    { placeId: jerusalem },
+    { placeId: "a58735e" }, // Caesarea Maritima
+    { name: "Petra", anchor: [35.443, 30.331] }, // UNESCO World Heritage property 326
+  ],
+  rivers: [{ placeId: "a012705", name: "Nile", anchor: [31.24, 29.32] }],
+  regions: [
+    { name: "Palestine", anchor: [35.38, 33.12] },
+    { name: "Nabatea", anchor: [35.65, 29.55] },
+  ],
+} satisfies AtlasMapScene;
+const daphnae = { title: "Daphnae and Tahpanhes · University of Oxford", url: "https://egyptartefacts.griffith.ox.ac.uk/node/1171/" };
+const contextNote = "Small dots mark Alexandria, Daphnae, Memphis, Gaza, Beersheba, Jerusalem, Caesarea and Petra for orientation. The blue line marks the Nile. Matthew gives no route through Daphnae (Tahpanhes) or any other Egyptian town. Caesarea is the coastal city. Palestine is a geographic label and Nabatea is the neighboring kingdom centered on Petra.";
+const neighboringRegions = {
+  Palestine: "A geographic name for the wider area that includes Judea and Galilee. No political borders are drawn.",
+  Nabatea: "The kingdom centered on Petra, southeast of Judea. Matthew gives no indication that the family traveled there.",
+};
+
+export const BIRTH: AtlasStory = {
+  id: "jesus-birth",
+  title: "Jesus’ Birth and Flight to Egypt",
+  period: "Luke 2 and Matthew 2",
+  scenes: [
+    {
+      id: "bethlehem",
+      title: "A child is born in Bethlehem",
+      label: "Birth",
+      summary: "A Roman registration takes Joseph and Mary from Nazareth in Galilee to Bethlehem in Judea, the ancestral town of David. Mary gives birth there. In nearby fields, an angel announces the birth to shepherds who go to see the child. On the eighth day he is circumcised and named Jesus.",
+      passage: "Luke 2:1–21",
+      relatedPassages: ["Luke 2"],
+      mapNote: "Follow Joseph’s journey in verse 4. Luke places the shepherds in the same region but leaves their fields and the family’s road unnamed.",
+      sources: [luke, { title: "Bethlehem · UNESCO", url: "https://whc.unesco.org/en/list/1433/" }],
+      map: { ...galileeAndJudea, placeIds: [nazareth, bethlehem], routes: [[nazareth, bethlehem]] },
+      regionNotes: { Galilee: galileeNote, Judea: judeaNote },
+    },
+    {
+      id: "presentation",
+      title: "Simeon and Anna at the temple",
+      label: "Temple",
+      summary: "Mary and Joseph bring Jesus to the temple in Jerusalem to present him to the Lord. Simeon takes the child in his arms and blesses God. Anna gives thanks and speaks about Jesus to those awaiting Jerusalem’s redemption.",
+      passage: "Luke 2:22–38",
+      mapNote: "The short line connects Bethlehem with Jerusalem. The pin marks the city, leaving the meeting place within the temple unspecified.",
+      sources: [luke],
+      map: { ...localJudea, placeIds: [bethlehem, jerusalem], routes: [[bethlehem, jerusalem]] },
+    },
+    {
+      id: "home",
+      title: "Luke’s account of the return home",
+      label: "Nazareth",
+      summary: "Luke moves from the temple to the family’s home in Nazareth, where Jesus grows up. The next scene goes back to Bethlehem with Matthew. Neither Gospel tells us how the visit of the Magi fits around the temple presentation.",
+      passage: "Luke 2:39–40",
+      relatedPassages: ["Matthew 2:19–23"],
+      mapNote: "The line joins the places Luke names. Luke does not mention Egypt or say how long the return took.",
+      sources: [luke, matthew],
+      map: { ...galileeAndJudea, placeIds: [jerusalem, nazareth], routes: [[jerusalem, nazareth]] },
+      regionNotes: { Galilee: galileeNote, Judea: judeaNote },
+    },
+    {
+      id: "magi",
+      title: "The Magi seek a king",
+      label: "Magi",
+      summary: "In Matthew’s account, Magi from the east arrive in Jerusalem asking about a newborn king. Herod is troubled and sends them to Bethlehem. There they worship Jesus and give him gifts. A dream warns them to avoid Herod on the way home.",
+      passage: "Matthew 2:1–12",
+      mapNote: "Only the journey from Jerusalem to Bethlehem is shown. Matthew leaves the Magi’s homeland and their route home unnamed.",
+      sources: [matthew],
+      map: { ...localJudea, placeIds: [jerusalem, bethlehem], routes: [[jerusalem, bethlehem]] },
+    },
+    {
+      id: "flight",
+      title: "A night flight to Egypt",
+      label: "Egypt",
+      summary: "After the Magi leave, an angel warns Joseph in a dream that Herod intends to kill Jesus. Joseph takes Mary and Jesus to Egypt that night. Herod orders the killing of young boys in and around Bethlehem. The family stays in Egypt until Herod dies.",
+      passage: "Matthew 2:13–18",
+      mapNote: "Egypt’s pin represents the region. " + contextNote,
+      sources: [matthew, petra, daphnae],
+      map: { ...egyptAndNeighbors, placeIds: [bethlehem, egypt], routes: [[bethlehem, egypt]] },
+      regionNotes: neighboringRegions,
+    },
+    {
+      id: "return",
+      title: "From Egypt to Galilee",
+      label: "Return",
+      summary: "After Herod’s death, Joseph receives word in a dream that it is safe to return to the land of Israel. He fears Herod’s son Archelaus, who rules Judea. Following another warning, Joseph takes the family to Galilee and settles in Nazareth.",
+      passage: "Matthew 2:19–23",
+      relatedPassages: ["Luke 2:39–40"],
+      mapNote: "Compare the two accounts of Nazareth. The pins mark Egypt and Nazareth. Matthew gives no itinerary for the return. " + contextNote,
+      sources: [matthew, luke, petra, daphnae],
+      map: { ...egyptAndNeighbors, placeIds: [egypt, nazareth] },
+      regionNotes: neighboringRegions,
+    },
+    {
+      id: "passover",
+      title: "At Passover, twelve years old",
+      label: "Passover",
+      summary: "Luke picks up the story at the family’s annual Passover visit to Jerusalem. Jesus is twelve. When his parents discover he is missing on the way home, they return to Jerusalem. After three days they find him among the teachers in the temple. Together they go home to Nazareth.",
+      passage: "Luke 2:41–52",
+      relatedPassages: ["Luke 2"],
+      mapNote: "The same line represents travel in both directions. Luke gives no location for the moment Mary and Joseph realized Jesus was missing.",
+      sources: [luke],
+      map: { ...galileeAndJudea, placeIds: [nazareth, jerusalem], routes: [[nazareth, jerusalem, nazareth]] },
+      regionNotes: { Galilee: galileeNote, Judea: judeaNote },
+    },
+  ],
 };
 
 export const GOSPELS: AtlasStory = {
