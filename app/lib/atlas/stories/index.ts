@@ -1,6 +1,6 @@
 import { BIRTH, GOSPELS, PAUL } from "./newTestamentStories";
-import { STORY_HIDDEN_LAYERS } from "./constants";
-import type { AtlasMapScene } from "./types";
+import { STORY_HIDDEN_LAYERS } from "../constants";
+import type { AtlasMapScene } from "../types";
 
 type SceneSource = { title: string; url: string };
 

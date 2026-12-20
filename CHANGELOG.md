@@ -6,6 +6,11 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 ### Added
 
+- [Story Studio](docs/STORY_STUDIO.md) in development builds. Author local stories with Markdown, Scripture references, map cameras, places, routes and custom regions. Open a JSON draft, edit story and scene titles in the top bar, select map objects to remove them and use sliding drawers to read Scripture alongside scene notes. Save updates a linked file where supported or downloads JSON.
+- Story citations and geographic caveats now appear inline.
+- A bolder atlas title, close-up Landsat vegetation texture and [three contrast levels](docs/TERRAIN.md#water-and-the-nile-delta) for ocean depth shading. Soft (32%) is the default.
+- Hand-colored terrain brings out river valleys and mountain ridges. [Compare three palettes](docs/TERRAIN.md) at the same map position.
+
 - **Jesus’s Birth** opens at Luke 2:1–21. One scene brings together the journeys in Luke 2 and Matthew 2, with a possible coastal route near Gaza and Caesarea. Nearby cities and the Nile provide orientation.
 - Transparent map scales in miles and kilometers update as you zoom.
 

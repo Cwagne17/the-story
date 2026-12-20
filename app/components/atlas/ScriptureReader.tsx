@@ -86,12 +86,16 @@ function InlineText({ parts }: { parts: ScriptureInline[] }) {
     <span key={index} className={`scripture-inline-${part.style}`}><InlineText parts={part.parts} /></span>);
 }
 
-export function ScriptureReader({ value, mobile, fromPlace, onClose }: {
+export function ScriptureReader({ value, mobile, fromPlace, onClose, onAttach, onFind }: {
+  onFind?: (text:string)=>void;
+  onAttach?: (reference:string)=>void;
   value: string;
   mobile: boolean;
   fromPlace: boolean;
   onClose: () => void;
 }) {
+  const [phrase,setPhrase] = useState("");
+  const [selection,setSelection] = useState("");
   const [original] = useState(() => parseReference(value));
   const [translation, setTranslation] = useState(preferredTranslation);
   const [chapterNumber, setChapterNumber] = useState<number | null>(null);
@@ -128,6 +132,8 @@ export function ScriptureReader({ value, mobile, fromPlace, onClose }: {
   })) : [];
 
   function navigate(next: number | null) {
+    setPhrase("");
+    setSelection("");
     setChapterNumber(next);
     title.current?.closest(".place-drawer")?.querySelector(".responsive-sheet__body")?.scrollTo({ top: 0 });
     if (!mobile) title.current?.closest(".place-drawer")?.scrollTo({ top: 0 });
@@ -135,9 +141,9 @@ export function ScriptureReader({ value, mobile, fromPlace, onClose }: {
 
   return <ResponsiveSheet className="place-drawer scripture-reader" mobile={mobile} labelId="scripture-heading"
     subject="Scripture" initialStop="full" closeLabel="Close Scripture reader" onClose={onClose} header={<>
-      <button className="reading-back" onClick={onClose} type="button">
+      {!onAttach && <button className="reading-back" onClick={onClose} type="button">
         <span aria-hidden="true">← </span>{fromPlace ? "Back to place details" : "Back to story"}
-      </button>
+      </button>}
       <div className="scripture-title-row">
         <h2 ref={title} tabIndex={-1} id="scripture-heading">{label}</h2>
         <TranslationPicker value={translation} onChange={(next) => {
@@ -162,13 +168,24 @@ export function ScriptureReader({ value, mobile, fromPlace, onClose }: {
             Some requested verse numbers are unavailable in {translation.toUpperCase()}. The text uses this edition’s numbering.
           </p>}
           {original.book.id === "psa" && <p className="scripture-notice">Psalm headings can affect verse numbering across editions.</p>}
-          <div className="scripture-text" key={key}>
+          {onAttach && <button className="studio-attach" onClick={()=>onAttach(selection || label)}>+ Attach {selection || label}</button>}
+          {onFind && phrase && <button onClick={()=>onFind(phrase)}>Find “{phrase}” on map</button>}
+          <div className="scripture-text" key={key} onPointerUp={onAttach ? event=>{
+            const selected=window.getSelection();
+            const words=selected?.toString().trim().replace(/^[0-9]+|[.,;:!?]+$/g,"") ?? "";
+            setPhrase(words.length<45 ? words : "");
+            if(!selected?.rangeCount || selected.isCollapsed) return setSelection("");
+            const range=selected.getRangeAt(0);
+            const verses=Array.from(event.currentTarget.querySelectorAll<HTMLElement>("[data-address]"))
+              .filter(el=>range.intersectsNode(el)).map(el=>el.dataset.address!);
+            if(verses.length) setSelection(original.book.name+" "+verses[0]+(verses.at(-1)===verses[0]?"":"–"+verses.at(-1)));
+          }:undefined}>
             {reading.map((item) => <section key={item.number} aria-label={`Chapter ${item.number}`}>
               {reading.length > 1 && <h3>{original.book.name} {item.number}</h3>}
               {item.blocks.map((block, index) => block.style === "b" ? <div key={index} className="scripture-space" aria-hidden="true" /> :
                 block.heading ? <p key={index} className="scripture-heading"><InlineText parts={block.heading} /></p> :
                 <p key={index} data-scripture-style={block.style}>
-                  {block.segments.map((segment, position) => <span key={position} className={segment.highlighted ? "scripture-selected" : undefined}>
+                  {block.segments.map((segment, position) => <span key={position} data-address={onAttach && segment.verse ? item.number+":"+segment.verse : undefined} className={segment.highlighted ? "scripture-selected" : undefined}>
                     {segment.start && <sup className="scripture-verse">{segment.verse}</sup>}
                     <InlineText parts={segment.parts} />
                   </span>)}

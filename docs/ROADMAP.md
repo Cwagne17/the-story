@@ -26,3 +26,7 @@ Use [The Story project](https://github.com/users/Cwagne17/projects/2) to see pri
 2. Before editing, move it to **In progress** and set **Work branch** to the branch you will use. Work in a separate checkout or Git worktree so simultaneous sessions can keep their changes isolated. If another session already claimed the issue, choose a different one.
 3. Open a PR that references the issue, move the item to **In review**, and leave any handoff notes on the issue or PR. Move it to **Done** after the PR is merged and validated.
 4. If work pauses and another session can take over, record the branch, remaining work, and any blockers on the issue. Clear **Work branch** and return the item to **Ready** only when it is available to claim again.
+
+## Studio and terrain
+
+[Story Studio brief](STORY_STUDIO.md) tracks #5 alongside [atlas colors and elevation detail](https://github.com/Cwagne17/the-story/issues/23) on one branch. The internal Studio preview uses the shared atlas renderer. Local draft editing and JSON import precede any account or publishing work.

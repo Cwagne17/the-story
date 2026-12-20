@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useAtlasMobile } from "../../hooks/useAtlasMobile";
 import { useAtlasController } from "../../hooks/useAtlasController";
 import { usePlaceDetails } from "../../hooks/usePlaceDetails";
+import { terrainNames, type Terrain } from "../../lib/atlas/mapStyle";
+import { waterNames } from "../../lib/atlas/water";
 import { loadPlaces } from "../../lib/atlas/data";
 import type { BiblicalPlace } from "../../lib/atlas/types";
 import { AtlasIntro } from "./AtlasIntro";
@@ -17,16 +19,31 @@ import { PlaceDrawer } from "./PlaceDrawer";
 import { ScriptureReader } from "./ScriptureReader";
 import { TimelineDock } from "./TimelineDock";
 
-const storiesEnabled = process.env.NEXT_PUBLIC_ATLAS_STORIES === "1";
+
+
+const Studio = lazy(() => import("../studio/Studio"));
+const studioEnabled = process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_STORY_STUDIO === "1";
+
+const storiesEnabled = studioEnabled || process.env.NEXT_PUBLIC_ATLAS_STORIES === "1";
 
 export default function StoryAtlas() {
+  const [menu, setMenu] = useState(false);
+  const [studio, setStudio] = useState(false);
   const controller = useAtlasController();
   const mobile = useAtlasMobile();
   const placeDetails = usePlaceDetails(controller.selectedPlace);
   const [places, setPlaces] = useState<BiblicalPlace[] | null>(null);
   const [dataFailed, setDataFailed] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "style-error">("loading");
-  const onMapReady = useCallback(() => setStatus("ready"), []);
+  const [preview, setPreview] = useState<{ mode: "terrain" | "water"; id: Terrain } | null>(null);
+  const names = preview?.mode === "water" ? waterNames : terrainNames;
+  const onMapReady = useCallback(() => {
+    setStatus("ready");
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.has("water") ? "water" : "terrain";
+    const option = params.get(mode)?.toUpperCase();
+    if (option === "A" || option === "B" || option === "C") setPreview({ mode, id: option });
+  }, []);
   const onBaseStyleError = useCallback(() => setStatus("style-error"), []);
 
   useEffect(() => {
@@ -83,7 +100,8 @@ export default function StoryAtlas() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (studio || event.key !== "Escape" || event.defaultPrevented) return;
+      if (menu) { setMenu(false); storiesButton.current?.focus(); return; }
       if (searchOpen) closeSearch();
       else if (scripture) closeScripture();
       else if (catalogOpen) closeStory();
@@ -92,27 +110,52 @@ export default function StoryAtlas() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [searchOpen, closeSearch, scripture, closeScripture, catalogOpen, closePlace, closeStory, scene, selectedPlace]);
+  }, [studio, menu, searchOpen, closeSearch, scripture, closeScripture, catalogOpen, closePlace, closeStory, scene, selectedPlace]);
+
+  const openMenu = studioEnabled ? () => {
+    if (searchOpen) closeSearch();
+    setMenu(!menu);
+  } : toggleStories;
+  if (studio && places) return <Suspense fallback={<main className="atlas-shell">Opening Studio…</main>}>
+    <Studio places={places} mobile={mobile} exit={() => setStudio(false)} />
+  </Suspense>;
 
   return (
     <main className="atlas-shell" data-reading-open={!mobile && showReading ? "" : undefined}
       data-map-status={dataFailed ? "data-error" : status} onPointerDown={(event) => {
+      if (!(event.target as Element).closest(".studio-menu,.atlas-stories-trigger,.atlas-mobile-nav")) setMenu(false);
       if ((event.target as Element).closest("[data-atlas-overlay]")) return;
       if (searchOpen) closeSearch();
       else if (catalogOpen) closeCatalog();
     }}>
-      <AtlasMap places={places} layerVisibility={controller.layerVisibility} selectedPlace={selectedPlace}
+      <AtlasMap terrain={preview?.mode === "terrain" ? preview.id : "B"} water={preview?.mode === "water" ? preview.id : "A"} places={places} layerVisibility={controller.layerVisibility} selectedPlace={selectedPlace}
         mobile={mobile} zoomCommand={controller.zoomCommand} readingDrawerRef={readingDrawer}
         placeOverlayRef={placeOverlay} anchorPlace={anchorPlace} focusSelectedPlace={controller.focusSelectedPlace}
         scene={mapScene} resetVersion={controller.resetVersion} onMapReady={onMapReady}
         onBaseStyleError={onBaseStyleError} onExplore={dismissIntro} onMapTap={controller.onMapTap} />
       <div className={`atlas-wash ${controller.introVisible ? "is-visible" : ""}`} aria-hidden="true" />
+      {preview && !controller.introVisible && !searchOpen && !selectedPlace && !(mobile && showReading) &&
+        <div className="terrain-preview" role="group" aria-label={"Compare " + preview.mode} data-atlas-overlay>
+          {(["A", "B", "C"] as const).map((id) => (
+            <button key={id} aria-pressed={preview.id === id} aria-label={id + " · " + names[id]}
+              title={names[id]} onClick={() => {
+                setPreview({ ...preview, id });
+                const url = new URL(window.location.href);
+                url.searchParams.set(preview.mode, id);
+                window.history.replaceState(window.history.state, "", url);
+              }}>{id}{preview.id === id && " · " + names[id]}</button>
+          ))}
+        </div>}
       <AtlasIntro visible={controller.introVisible} onExplore={dismissIntro} />
       <AtlasTopBar mobile={mobile} onReset={controller.reset} onZoom={controller.zoom} search={search}
-        onStories={storiesEnabled && !showReading ? toggleStories : undefined} storiesButtonRef={storiesButton} />
+        menuOpen={menu} onStories={storiesEnabled && !showReading ? openMenu : undefined} storiesButtonRef={storiesButton} />
       {mobile && !controller.introVisible && <AtlasMobileNav storiesEnabled={storiesEnabled}
         destination={searchOpen ? "search" : catalogOpen || scene ? "stories" : "explore"}
-        explore={controller.explore} search={openMobileSearch} stories={toggleStories} />}
+        explore={controller.explore} search={openMobileSearch} stories={showReading ? toggleStories : openMenu} />}
+      {menu && <div className="studio-menu" data-atlas-overlay role="group" aria-label="Story options">
+        <button onClick={() => { setMenu(false); toggleStories(); }}>Stories</button>
+        <button disabled={!places} onClick={() => { setMenu(false); controller.explore(); setStudio(true); }}>Studio</button>
+      </div>}
       {mobile && search.open && <MobileSearchSheet {...search} />}
       {(dataFailed || status !== "ready") && (
         <div className={`atlas-status ${dataFailed || status === "style-error" ? "is-error" : ""}`}

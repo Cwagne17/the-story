@@ -6,11 +6,12 @@ type AtlasTopBarProps = {
   onReset: () => void;
   search: ComponentProps<typeof AtlasSearch>;
   onZoom: (delta: 1 | -1) => void;
+  menuOpen: boolean;
   onStories?: () => void;
   storiesButtonRef: RefObject<HTMLButtonElement | null>;
 };
 
-export function AtlasTopBar({ mobile, onReset, search, onZoom, onStories, storiesButtonRef }: AtlasTopBarProps) {
+export function AtlasTopBar({ menuOpen, mobile, onReset, search, onZoom, onStories, storiesButtonRef }: AtlasTopBarProps) {
   return (
     <header className="atlas-topbar">
       <button type="button" className="atlas-wordmark" onClick={onReset} aria-label="The Story, reset atlas">
@@ -24,7 +25,7 @@ export function AtlasTopBar({ mobile, onReset, search, onZoom, onStories, storie
         </div> : onStories && (
           <button ref={storiesButtonRef} type="button" className="atlas-topbar__button atlas-stories-trigger"
             data-atlas-overlay aria-label="Stories & timeline" title="Stories & timeline"
-            aria-expanded={false}
+            aria-expanded={menuOpen}
             onClick={onStories}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               strokeWidth="1.65" strokeLinecap="round" aria-hidden="true">

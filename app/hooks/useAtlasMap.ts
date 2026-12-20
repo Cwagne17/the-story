@@ -1,13 +1,14 @@
 "use client";
 
 import { Map, ScaleControl, setWorkerUrl, type ExpressionSpecification, type MapMouseEvent } from "maplibre-gl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { INITIAL_CENTER, INITIAL_ZOOM } from "../lib/atlas/constants";
 import { resolveSceneVisibility, sceneOrientation } from "../lib/atlas/mapScene";
-import { PLACE_SELECTED_LAYER_ID, PLACE_SOURCE_ID, PLACE_TIERS, STORY_MAP_STYLE, tierFilter } from "../lib/atlas/mapStyle";
+import { applyTerrain, type Terrain, PLACE_SELECTED_LAYER_ID, PLACE_SOURCE_ID, PLACE_TIERS, STORY_MAP_STYLE, tierFilter } from "../lib/atlas/mapStyle";
+import { applyWater, type Water } from "../lib/atlas/water";
 import { positionPlaceCard } from "../lib/atlas/placeCard";
 import { addSceneLayers, setSceneRegionHighlight, updateSceneLayers } from "../lib/atlas/sceneLayers";
-import type { AtlasLayerVisibility, AtlasMapScene, BiblicalPlace } from "../lib/atlas/types";
+import type { AtlasLayerVisibility, AtlasMapScene, AtlasSceneCamera, StudioHit, BiblicalPlace } from "../lib/atlas/types";
 
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
@@ -20,6 +21,8 @@ const noPlace: ExpressionSpecification = ["==", ["get", "id"], ""];
 
 export type AtlasMapOptions = {
   places: BiblicalPlace[] | null;
+  terrain: Terrain;
+  water: Water;
   layerVisibility: AtlasLayerVisibility;
   scene: AtlasMapScene | null;
   selectedPlace: BiblicalPlace | null;
@@ -33,11 +36,13 @@ export type AtlasMapOptions = {
   onMapReady: () => void;
   onBaseStyleError: () => void;
   onExplore: () => void;
-  onMapTap: (place: BiblicalPlace | null) => void;
+  onMapTap: (place: BiblicalPlace | null, hit: StudioHit) => void;
+  captureRef?: React.RefObject<(() => AtlasSceneCamera) | null>;
+  editing?: boolean;
 };
 
 export function useAtlasMap({
-  containerRef, places, layerVisibility, scene, selectedPlace, resetVersion, mobile, readingDrawerRef,
+  captureRef, editing, containerRef, places, terrain, water, layerVisibility, scene, selectedPlace, resetVersion, mobile, readingDrawerRef,
   placeOverlayRef, anchorPlace, focusSelectedPlace, zoomCommand,
   onMapReady, onBaseStyleError, onExplore, onMapTap,
 }: AtlasMapOptions & { containerRef: React.RefObject<HTMLDivElement | null> }) {
@@ -70,8 +75,15 @@ export function useAtlasMap({
     mapRef.current = map;
     const resizeObserver = new ResizeObserver(() => map.resize());
     resizeObserver.observe(container);
-    map.dragRotate.disable();
-    map.touchZoomRotate.disableRotation();
+    if (captureRef) {
+      captureRef.current = () => ({
+        kind: "center", center: map.getCenter().wrap().toArray(),
+        zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(),
+      });
+    } else {
+      map.dragRotate.disable();
+      map.touchZoomRotate.disableRotation();
+    }
     const explore = (event: { originalEvent?: unknown }) => {
       if (event.originalEvent) onExplore();
     };
@@ -84,10 +96,37 @@ export function useAtlasMap({
     });
     return () => {
       resizeObserver.disconnect();
+      if (captureRef) captureRef.current = null;
       map.remove();
       mapRef.current = null;
     };
-  }, [containerRef, onBaseStyleError, onExplore]);
+  }, [captureRef, containerRef, onBaseStyleError, onExplore]);
+
+  useEffect(() => {
+    if (styleReady && mapRef.current) applyTerrain(mapRef.current, terrain);
+  }, [styleReady, terrain]);
+
+  useEffect(() => {
+    if (styleReady && mapRef.current) applyWater(mapRef.current, water);
+  }, [styleReady, water]);
+
+  // Keep a single listener while the draft, scene and active editing tool change.
+  const dispatchTap = useEffectEvent((map: Map, event: MapMouseEvent, place: BiblicalPlace | null) => {
+    const hit: StudioHit = { coordinate: event.lngLat.wrap().toArray() };
+    if (editing) {
+      const { x, y } = event.point;
+      const features = map.queryRenderedFeatures([[x - 5, y - 5], [x + 5, y + 5]], {
+        layers: ["story-journey", "story-region-highlights", "studio-areas", "story-regions"],
+      });
+      for (const { layer, properties } of features) {
+        if (layer.id === "story-journey") hit.route ??= properties.routeIndex;
+        else if (layer.id === "studio-areas") hit.region ??= properties.areaIndex;
+        else hit.region ??= scene?.regions?.findIndex((region) => layer.id === "story-regions"
+          ? region.name === properties.name : region.shapePlaceId === properties.placeId);
+      }
+    }
+    onMapTap(place, hit);
+  });
 
   useEffect(() => {
     const map = mapRef.current;
@@ -126,7 +165,7 @@ export function useAtlasMap({
       onExplore();
       const place = findPlace(event);
       // Double-click/tap zoom can begin after MapLibre emits its first click.
-      activation = setTimeout(() => onMapTap(place ?? null), 300);
+      activation = setTimeout(() => dispatchTap(map, event, place ?? null), 300);
     };
     const hover = (event: MapMouseEvent) => {
       map.getCanvas().style.cursor = findPlace(event) ? "pointer" : "";
@@ -145,7 +184,7 @@ export function useAtlasMap({
       map.off("mousemove", hover);
       cancelActivation();
     };
-  }, [places, styleReady, onMapReady, onMapTap, onExplore, mobile]);
+  }, [places, styleReady, onMapReady, onExplore, mobile]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -233,7 +272,7 @@ export function useAtlasMap({
     const map = mapRef.current;
     if (!map || !styleReady) return;
     const previous = lastCamera.current;
-    const sceneChanged = scene !== previous.scene;
+    const sceneChanged = captureRef ? scene?.camera !== previous.scene?.camera : scene !== previous.scene;
     const reset = resetVersion !== previous.resetVersion;
     const shouldFocusPlace = !!selectedPlace && (!anchorPlace || focusSelectedPlace);
     lastCamera.current = { scene, resetVersion, mobile, focusedPlace: shouldFocusPlace };
@@ -253,31 +292,41 @@ export function useAtlasMap({
     } else if (scene) {
       if (!sceneChanged && !reset && previous.mobile === mobile && !previous.focusedPlace) return;
       const { camera } = scene;
-      const { clientHeight } = map.getContainer();
+      const { clientHeight, clientWidth } = map.getContainer();
       const inlinePadding = mobile ? 42 : 30;
-      const top = 80;
-      const sheet = mobile ? readingDrawerRef.current?.querySelector(".timeline-dock") : null;
-      const sheetTop = sheet?.getBoundingClientRect().top;
-      const bottom = mobile
-        ? Math.min(clientHeight - top - 50, clientHeight - (sheetTop || clientHeight * 0.52) + 18)
+      const root = readingDrawerRef.current;
+      // A captured editor camera must be stable while writing. Fit bounds and previews
+      // to the unobscured viewport once, without following drawer resizes during a pan.
+      const exact = captureRef && editing && camera.kind === "center";
+      const top = exact ? 0 : captureRef && mobile ? 114 : 80;
+      const sheet = mobile ? root?.querySelector(captureRef ? ".studio-drawer:not([data-closed])" : ".timeline-dock") : null;
+      const sheetTop = captureRef && sheet instanceof HTMLElement ? sheet.offsetTop : sheet?.getBoundingClientRect().top;
+      const bottom = exact ? 0 : mobile
+        ? Math.max(0, Math.min(clientHeight - top - 50, clientHeight - (sheetTop || clientHeight * 0.52) + 18))
         : 30;
-      const right = inlinePadding + (mobile ? 0 : readingDrawerRef.current?.offsetWidth ?? 0);
+      const drawerWidth = (side: string) => {
+        if (mobile || exact) return 0;
+        const width = root?.querySelector<HTMLElement>(".studio-drawer." + side + ":not([data-closed])")?.offsetWidth ?? 0;
+        return width ? Math.min(width + 12, clientWidth / 2 - 65) : 0;
+      };
+      const left = inlinePadding + (captureRef ? drawerWidth("left") : 0);
+      const right = inlinePadding + (captureRef ? drawerWidth("right") : mobile ? 0 : root?.offsetWidth ?? 0);
       const orientation = sceneOrientation(camera);
       if (camera.kind === "bounds") {
         map.fitBounds(camera.bounds, {
-          padding: { top, right, bottom, left: inlinePadding },
+          padding: { top, right, bottom, left },
           maxZoom: camera.maxZoom ?? map.getMaxZoom(), duration, ...orientation,
         });
       } else {
         map.easeTo({
-          center: camera.center, zoom: camera.zoom, offset: [(inlinePadding - right) / 2, (top - bottom) / 2],
+          center: camera.center, zoom: camera.zoom, offset: [(left - right) / 2, (top - bottom) / 2],
           duration, ...orientation,
         });
       }
     } else if (reset || sceneChanged) {
       map.easeTo({ center: INITIAL_CENTER, zoom: INITIAL_ZOOM, duration, ...sceneOrientation() });
     }
-  }, [styleReady, selectedPlace, scene, resetVersion, mobile, readingDrawerRef, anchorPlace, focusSelectedPlace]);
+  }, [captureRef, editing, styleReady, selectedPlace, scene, resetVersion, mobile, readingDrawerRef, anchorPlace, focusSelectedPlace]);
 }
 
 function addPlaceLayers(map: Map, places: BiblicalPlace[]) {
