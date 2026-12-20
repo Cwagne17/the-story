@@ -6,6 +6,8 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 ### Added
 
+- Hand-colored terrain brings out river valleys and mountain ridges. [Compare three palettes](docs/TERRAIN.md) at the same map position.
+
 - **Jesus’s Birth** opens at Luke 2:1–21. One scene brings together the journeys in Luke 2 and Matthew 2, with a possible coastal route near Gaza and Caesarea. Nearby cities and the Nile provide orientation.
 - Transparent map scales in miles and kilometers update as you zoom.
 

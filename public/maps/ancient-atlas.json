@@ -19,6 +19,16 @@
     "biblicalGeography": {
       "type": "geojson",
       "data": "/data/biblical-geography.geojson"
+    },
+    "elevation": {
+      "type": "raster-dem",
+      "tiles": [
+        "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
+      ],
+      "encoding": "terrarium",
+      "tileSize": 256,
+      "maxzoom": 11,
+      "attribution": "<a href=\"https://github.com/tilezen/joerd/blob/master/docs/attribution.md\">Terrain Tiles</a>"
     }
   },
   "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
@@ -35,7 +45,7 @@
       "type": "raster",
       "source": "relief",
       "paint": {
-        "raster-saturation": -0.85,
+        "raster-saturation": 0.54,
         "raster-opacity": [
           "interpolate",
           [
@@ -45,12 +55,13 @@
             "zoom"
           ],
           3,
-          0.34,
+          0.6,
           8,
-          0.23,
+          0.51,
           12,
-          0.13
-        ]
+          0.31
+        ],
+        "raster-brightness-max": 0.79
       }
     },
     {
@@ -59,8 +70,116 @@
       "source": "openmaptiles",
       "source-layer": "landcover",
       "paint": {
-        "fill-color": "#594631",
-        "fill-opacity": 0.22
+        "fill-color": [
+          "match",
+          [
+            "get",
+            "class"
+          ],
+          "wood",
+          "#465538",
+          [
+            "grass",
+            "wetland"
+          ],
+          "#778251",
+          "farmland",
+          "#88804e",
+          "sand",
+          "#bc905c",
+          "#856d4b"
+        ],
+        "fill-opacity": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          0.18,
+          9,
+          0.38,
+          12,
+          0.29
+        ]
+      }
+    },
+    {
+      "id": "ridges",
+      "type": "hillshade",
+      "source": "elevation",
+      "minzoom": 4,
+      "paint": {
+        "hillshade-shadow-color": "#301d13",
+        "hillshade-highlight-color": "#ffe2a0",
+        "hillshade-accent-color": "#70502d",
+        "hillshade-exaggeration": 0.45,
+        "hillshade-illumination-anchor": "map"
+      }
+    },
+    {
+      "id": "river-wash",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "waterway",
+      "filter": [
+        "all",
+        [
+          "==",
+          [
+            "get",
+            "class"
+          ],
+          "river"
+        ],
+        [
+          "!=",
+          [
+            "get",
+            "intermittent"
+          ],
+          1
+        ]
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#536633",
+        "line-opacity": 0.32,
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          4,
+          8,
+          17,
+          12,
+          28
+        ],
+        "line-blur": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          4,
+          5,
+          8,
+          19,
+          12,
+          32
+        ]
       }
     },
     {

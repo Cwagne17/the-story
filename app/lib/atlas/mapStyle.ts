@@ -17,3 +17,23 @@ export function tierFilter(tier: (typeof PLACE_TIERS)[number]): ExpressionSpecif
     ? [">=", ["get", "verseCount"], tier.minimum]
     : ["all", [">=", ["get", "verseCount"], tier.minimum], ["<", ["get", "verseCount"], tier.maximum]];
 }
+
+export const terrainNames = { A: "Subtle parchment", B: "Hand-colored atlas", C: "Rich relief" };
+export type Terrain = keyof typeof terrainNames;
+
+// B lives in the canonical style. Adjust only paint so switching keeps the camera and overlays.
+export function applyTerrain(map: import("maplibre-gl").Map, terrain: Terrain) {
+  function paint(id: string, key: "raster-saturation" | "raster-opacity" | "fill-opacity" | "line-opacity" | "hillshade-exaggeration", subtle: number | ExpressionSpecification, rich: number | ExpressionSpecification) {
+    const layer = style.layers.find((layer) => layer.id === id)!;
+    const original = layer.paint[key] as number | ExpressionSpecification;
+    map.setPaintProperty(id, key, terrain === "B" ? original : terrain === "A" ? subtle : rich);
+  }
+  function fade(mid: number, low: number, medium: number, high: number): ExpressionSpecification {
+    return ["interpolate", ["linear"], ["zoom"], mid - 5, low, mid, medium, 12, high];
+  }
+  paint("relief", "raster-saturation", -0.64, 0.65);
+  paint("relief", "raster-opacity", fade(8, 0.4, 0.31, 0.18), fade(8, 0.76, 0.66, 0.4));
+  paint("land", "fill-opacity", fade(9, 0.1, 0.2, 0.15), fade(9, 0.28, 0.54, 0.42));
+  paint("river-wash", "line-opacity", 0.12, 0.46);
+  paint("ridges", "hillshade-exaggeration", 0.27, 0.65);
+}

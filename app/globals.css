@@ -571,3 +571,35 @@ html, body { overscroll-behavior: none; overflow: hidden; }
   .scripture-reader .scripture-toolbar { margin-top: 4px; }
   .reference-list button { min-height: 36px; }
 }
+
+.terrain-preview {
+  position: absolute;
+  z-index: 12;
+  bottom: calc(var(--atlas-nav-clearance, 8px) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  padding: 4px;
+  background: var(--atlas-surface-translucent);
+  border: 1px solid var(--atlas-border);
+  border-radius: 14px;
+  box-shadow: 0 8px 28px var(--atlas-shadow);
+}
+.terrain-preview button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  cursor: pointer;
+  font-size: 13px;
+  white-space: nowrap;
+  border-radius: 10px;
+}
+.terrain-preview button[aria-pressed=true] {
+  background: rgba(216,172,97,.14);
+  color: var(--atlas-gold-bright);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.atlas-shell[data-reading-open] .terrain-preview {
+  left: calc((100% - var(--atlas-reading-width)) / 2);
+}

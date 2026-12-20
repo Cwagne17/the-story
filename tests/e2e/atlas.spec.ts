@@ -4,6 +4,7 @@ import type { FeatureCollection, Point } from "geojson";
 import { INITIAL_CENTER } from "../../app/lib/atlas/constants";
 
 async function mockExternalAssets(page: Page) {
+  await page.route("https://s3.amazonaws.com/elevation-tiles-prod/**", (route) => route.abort());
   await page.route("https://tiles.openfreemap.org/**", async (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname === "/planet") {
@@ -591,4 +592,23 @@ test("birth study presents both accounts in one scene with transparent scales", 
   const dock = page.locator(".timeline-dock");
   expect(await dock.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth)).toBe(true);
   await assertViewport(page);
+});
+
+test("terrain preview switches with the keyboard and survives missing elevation tiles", async ({ page }, info) => {
+  test.skip(!["desktop-chromium", "iphone-webkit"].includes(info.project.name));
+  await mockExternalAssets(page);
+  await page.goto("/?terrain=B");
+  await ready(page);
+  await page.getByRole("button", { name: "Explore the map" }).click();
+  const preview = page.getByRole("group", { name: "Compare terrain" });
+  await expect(preview.getByRole("button", { name: /Hand-colored/ })).toHaveAttribute("aria-pressed", "true");
+  const scale = await page.locator(".maplibregl-ctrl-scale").allTextContents();
+  for (const id of ["A", "C", "B"]) {
+    const button = preview.getByRole("button", { name: new RegExp("^" + id + " ·") });
+    await button.press("Enter");
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(page).toHaveURL(new RegExp("terrain=" + id));
+    await expect(page.locator(".maplibregl-ctrl-scale")).toHaveText(scale);
+    await assertViewport(page);
+  }
 });
