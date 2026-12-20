@@ -15,6 +15,10 @@ Open `http://localhost:3000`. Next.js copies the MapLibre worker assets before s
 - `NEXT_PUBLIC_SCRIPTURE_ASSET_BASE` overrides the default `/scripture` asset root at build time. A separate origin needs CORS for the application origin. See the [Scripture data contract](SCRIPTURE.md).
 - The [deployment guide](DEPLOYMENT.md) covers AWS, Cloudflare, and GitHub Actions.
 
+## Story Studio
+
+Development includes [Studio](STORY_STUDIO.md). The menu is gated in optimized builds by `NEXT_PUBLIC_STORY_STUDIO=1`. Run `NEXT_PUBLIC_STORY_STUDIO=1 npm run test:e2e -- --project=desktop-chromium --project=iphone-webkit` for the authoring and reader checks. The browser tests exercise JSON round trips, map selection, recovery and explicit repeat saves. Chromium uses a real origin-private file handle in place of the native operating system picker.
+
 ## Map scenes
 
 The story catalog uses the shared `AtlasMapScene` contract. See the [map scene plan](MAP_SCENE_PLAN.md) for camera framing, layer precedence, and a QA walkthrough for the existing stories.

@@ -36,6 +36,10 @@ The [story source review](docs/STORY_SOURCES.md) documents how the catalog disti
 
 Biblical geography comes from [OpenBible.info](https://www.openbible.info/geo/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Map data and terrain are provided by [OpenFreeMap](https://openfreemap.org/), [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Natural Earth](https://www.naturalearthdata.com/), [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), and [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/) (Landsat WELD). Location photos carry their credits in the atlas. The [Scripture documentation](docs/SCRIPTURE.md) lists translation editions, publisher sources, and redistribution terms.
 
+## Story Studio
+
+The [local Studio editor](docs/STORY_STUDIO.md) is available in development. Choose Studio from the atlas menu to write scenes alongside Scripture, capture the map, preview a journey and save a local JSON file. Built-in stories open as editable copies. The public deployment keeps the editor disabled.
+
 ## Support the project
 
 The Story is independently developed to make biblical study more accessible. If you find it useful, you can share it or support the developer.

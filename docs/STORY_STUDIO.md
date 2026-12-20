@@ -1,6 +1,30 @@
-# The Story Studio · authoring brief
+# The Story Studio
 
-Proposed behavior for [#5](https://github.com/Cwagne17/the-story/issues/5). The first shared PR with [#23](https://github.com/Cwagne17/the-story/issues/23) explores terrain and records this design. The editor remains future work.
+Studio is an internal local authoring tool for [#5](https://github.com/Cwagne17/the-story/issues/5). Run `npm run dev` and choose **Studio** from the hamburger menu or the mobile **Stories** menu. Production builds exclude the entry point unless explicitly built with `NEXT_PUBLIC_STORY_STUDIO=1`. The build switch does not authenticate users. Keep enabled builds internal.
+
+![Studio with Luke 2 and the birth study in separate drawers](images/studio.jpg)
+
+[View the mobile scene preview](images/studio-mobile.jpg). The desktop capture shows the Berean Standard Bible. See the [Scripture editions](SCRIPTURE.md), [map credits](TERRAIN.md) and [scene sources](STORY_SOURCES.md).
+
+## Using the editor
+
+1. Enter a title, optional short tab name and comma-separated tags. The story title menu also opens local JSON, creates a fresh story, exports a copy or starts from a built-in story.
+2. Choose **Edit scene**. Give it a full title, short tab name and optional chapter heading. Write Markdown in Notes. Add links as `[source](https://example.org)` and credit a linked image with `![credit](https://example.org/image.jpg)`. Preview asks before loading external images. Raw HTML is disabled.
+3. Open **Bible**, enter a passage and choose **Read**. Attach a passage, or drag across verses and attach the selection. A short selection can start a place search. Confirm which location you mean before adding it. Attaching stores the reference, never a copy of the translation.
+4. Use **+ Add** to select a place, build a route or label a region. The route editor accepts place searches, pins, empty-map waypoints and typed longitude, latitude pairs. Commit each segment with **Add route** or **Update route**. Use separate segments for branches or gaps. For regions choose a catalog area or paste/upload a Polygon or MultiPolygon, optionally wrapped in a Feature. Pick a named overlay color and apply it. Structural validation checks coordinate ranges, closure and nonzero area. It cannot verify historical accuracy, infer swapped axes in range or guarantee valid topology.
+5. Use **Objects** or select an authored object on the map to edit or remove it. Removing a place referenced by routes prompts before removing those routes. Undo keeps the last 40 draft changes in memory. Pan, zoom or rotate and choose **Capture camera** to replace scene framing. The scene picker manages order, duplication and deletion. Chapter headings group scenes by name in the picker. Preview uses the same map layers as the reader.
+6. Collapse a drawer with its close button. On desktop, drag the inside edge or focus the separator and use the arrow keys. On phones, Bible and the active editing sheet share space. The title returns to the atlas.
+
+## Local files and limits
+
+- The browser keeps one recovery draft in local storage, subject to browser permissions and quota. Saving or exporting includes committed scene content. Apply pending route and region edits before switching tools. A new draft replaces the recovery slot. Keep files for other stories.
+- **Save** uses a browser file handle and reuses it within the editor session. The modification time is checked before a repeat write. Reopen the file after a reload to reconnect it. **Export JSON** downloads a separate copy. It does not link a file. Browsers without a save picker show **Export** instead.
+- Version 1 JSON has an 8 MB limit. The Zod schema in `app/lib/studio/story.ts` covers the story and shared map contract. `app/lib/atlas/stories/` holds the curated catalog. Templates keep existing nearby landmarks, river overlays, geographic caveats and source URLs. The editor currently creates places, routes and regions. Additional contextual markers and named river overlays remain catalog-authored.
+- No account, publishing endpoint or database is involved. Editing an already loaded draft works locally. Starting the app, fetching uncached passages, opening external images and loading basemap tiles can need connectivity. No service worker or offline map package is included.
+
+## Original design and future acceptance targets
+
+The following brief retains the full intended workflow, including longer-term work.
 
 ## Start a story
 

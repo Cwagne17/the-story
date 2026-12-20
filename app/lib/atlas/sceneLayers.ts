@@ -15,6 +15,10 @@ export function addSceneLayers(map: Map) {
   });
   map.addSource(sourceId, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   map.addLayer({
+    id: "studio-areas", type: "fill", source: sourceId, filter: ["has", "areaIndex"],
+    paint: { "fill-color": ["get","color"], "fill-opacity": 0.32 },
+  });
+  map.addLayer({
     id: "story-rivers", type: "line", source: "biblicalGeography", filter: regionFilter([]),
     paint: { "line-color": "#86b4bf", "line-width": 2 },
   });
@@ -64,14 +68,22 @@ export function addSceneLayers(map: Map) {
 export function setSceneRegionHighlight(map: Map, scene: AtlasMapScene | null, visible: boolean) {
   const ids = visible ? scene?.regions?.flatMap((region) => region.shapePlaceId ? [region.shapePlaceId] : []) ?? [] : [];
   map.setFilter(highlightId, regionFilter(ids));
+  const custom = scene?.regions?.filter(r => r.shapePlaceId && r.color) ?? [];
+  const tint: ExpressionSpecification = ["case", ...custom.flatMap(r => [
+    ["==", ["get","placeId"], r.shapePlaceId!] as ExpressionSpecification, r.color!,
+  ]), "#d8ac61"] as ExpressionSpecification;
+  map.setPaintProperty(highlightId, "fill-color", custom.length ? tint : "#d8ac61");
 }
 
 export function buildSceneFeatures(scene: AtlasMapScene | null, places: readonly (Pick<BiblicalPlace, "id" | "longitude" | "latitude"> & { name?: string })[]) {
   return {
     type: "FeatureCollection" as const,
     features: [
-      ...resolveSceneRoutes(scene?.routes, places).map((coordinates) => ({
-        type: "Feature" as const, geometry: { type: "LineString" as const, coordinates }, properties: {},
+      ...(scene?.regions ?? []).flatMap(({area,color},areaIndex) => area ? [{
+        type:"Feature" as const, geometry:area, properties:{areaIndex,color:color ?? "#d8ac61"},
+      }] : []),
+      ...resolveSceneRoutes(scene?.routes, places).map((coordinates,routeIndex) => ({
+        type: "Feature" as const, geometry: { type: "LineString" as const, coordinates }, properties: {routeIndex},
       })),
       ...(scene?.rivers ?? []).map(({ name, anchor }) => ({
         type: "Feature" as const, geometry: { type: "Point" as const, coordinates: anchor }, properties: { name, river: true },

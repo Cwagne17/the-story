@@ -53,6 +53,8 @@ export type AtlasSceneRegion = {
   anchor: AtlasCoordinate;
   labelSide?: "west";
   shapePlaceId?: string;
+  color?: string;
+  area?: { type: "Polygon"; coordinates: AtlasCoordinate[][] } | { type: "MultiPolygon"; coordinates: AtlasCoordinate[][][] };
 };
 
 export type AtlasMapScene = {
@@ -67,4 +69,11 @@ export type AtlasMapScene = {
   // Place IDs mark stops. Coordinates only shape the line between or beside them.
   routes?: readonly (readonly (string | AtlasCoordinate)[])[];
   historicalPeriodId?: string;
+};
+
+
+export type StudioHit = {
+  coordinate: AtlasCoordinate;
+  route?: number;
+  region?: number;
 };

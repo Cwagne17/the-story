@@ -6,6 +6,8 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 ### Added
 
+- [Story Studio](docs/STORY_STUDIO.md) in development builds. Author local stories with Markdown, Scripture references, map cameras, places, routes and custom regions. Open a curated template or a JSON draft and preview it in the atlas.
+- Story citations and geographic caveats now appear inline.
 - A bolder atlas title, close-up Landsat vegetation texture and [three contrast levels](docs/TERRAIN.md#water-and-the-nile-delta) for ocean depth shading. Soft (32%) is the default.
 - Hand-colored terrain brings out river valleys and mountain ridges. [Compare three palettes](docs/TERRAIN.md) at the same map position.
 

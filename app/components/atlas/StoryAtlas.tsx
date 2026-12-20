@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useAtlasMobile } from "../../hooks/useAtlasMobile";
 import { useAtlasController } from "../../hooks/useAtlasController";
@@ -19,9 +19,16 @@ import { PlaceDrawer } from "./PlaceDrawer";
 import { ScriptureReader } from "./ScriptureReader";
 import { TimelineDock } from "./TimelineDock";
 
-const storiesEnabled = process.env.NEXT_PUBLIC_ATLAS_STORIES === "1";
+
+
+const Studio = lazy(() => import("../studio/Studio"));
+const studioEnabled = process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_STORY_STUDIO === "1";
+
+const storiesEnabled = studioEnabled || process.env.NEXT_PUBLIC_ATLAS_STORIES === "1";
 
 export default function StoryAtlas() {
+  const [menu, setMenu] = useState(false);
+  const [studio, setStudio] = useState(false);
   const controller = useAtlasController();
   const mobile = useAtlasMobile();
   const placeDetails = usePlaceDetails(controller.selectedPlace);
@@ -93,7 +100,8 @@ export default function StoryAtlas() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (studio || event.key !== "Escape" || event.defaultPrevented) return;
+      if (menu) { setMenu(false); storiesButton.current?.focus(); return; }
       if (searchOpen) closeSearch();
       else if (scripture) closeScripture();
       else if (catalogOpen) closeStory();
@@ -102,11 +110,20 @@ export default function StoryAtlas() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [searchOpen, closeSearch, scripture, closeScripture, catalogOpen, closePlace, closeStory, scene, selectedPlace]);
+  }, [studio, menu, searchOpen, closeSearch, scripture, closeScripture, catalogOpen, closePlace, closeStory, scene, selectedPlace]);
+
+  const openMenu = studioEnabled ? () => {
+    if (searchOpen) closeSearch();
+    setMenu(!menu);
+  } : toggleStories;
+  if (studio && places) return <Suspense fallback={<main className="atlas-shell">Opening Studio…</main>}>
+    <Studio places={places} mobile={mobile} exit={() => setStudio(false)} />
+  </Suspense>;
 
   return (
     <main className="atlas-shell" data-reading-open={!mobile && showReading ? "" : undefined}
       data-map-status={dataFailed ? "data-error" : status} onPointerDown={(event) => {
+      if (!(event.target as Element).closest(".studio-menu,.atlas-stories-trigger,.atlas-mobile-nav")) setMenu(false);
       if ((event.target as Element).closest("[data-atlas-overlay]")) return;
       if (searchOpen) closeSearch();
       else if (catalogOpen) closeCatalog();
@@ -131,10 +148,14 @@ export default function StoryAtlas() {
         </div>}
       <AtlasIntro visible={controller.introVisible} onExplore={dismissIntro} />
       <AtlasTopBar mobile={mobile} onReset={controller.reset} onZoom={controller.zoom} search={search}
-        onStories={storiesEnabled && !showReading ? toggleStories : undefined} storiesButtonRef={storiesButton} />
+        menuOpen={menu} onStories={storiesEnabled && !showReading ? openMenu : undefined} storiesButtonRef={storiesButton} />
       {mobile && !controller.introVisible && <AtlasMobileNav storiesEnabled={storiesEnabled}
         destination={searchOpen ? "search" : catalogOpen || scene ? "stories" : "explore"}
-        explore={controller.explore} search={openMobileSearch} stories={toggleStories} />}
+        explore={controller.explore} search={openMobileSearch} stories={showReading ? toggleStories : openMenu} />}
+      {menu && <div className="studio-menu" data-atlas-overlay role="group" aria-label="Story options">
+        <button onClick={() => { setMenu(false); toggleStories(); }}>Stories</button>
+        <button disabled={!places} onClick={() => { setMenu(false); controller.explore(); setStudio(true); }}>Studio</button>
+      </div>}
       {mobile && search.open && <MobileSearchSheet {...search} />}
       {(dataFailed || status !== "ready") && (
         <div className={`atlas-status ${dataFailed || status === "style-error" ? "is-error" : ""}`}

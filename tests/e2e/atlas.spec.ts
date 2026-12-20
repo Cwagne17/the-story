@@ -60,6 +60,10 @@ const map = (page: Page) => page.locator(".maplibregl-canvas");
 const sheet = (page: Page, place: string) => page.getByRole("complementary", { name: place, exact: true });
 const atlasNav = (page: Page) => page.getByRole("navigation", { name: "Atlas navigation" });
 
+async function chooseStories(page: Page) {
+  if (process.env.NEXT_PUBLIC_STORY_STUDIO === "1") await page.locator(".studio-menu").getByText("Stories", {exact:true}).click();
+}
+
 async function explore(page: Page) {
   await mockExternalAssets(page);
   await page.goto("/");
@@ -121,6 +125,7 @@ test("desktop overlays, marker selection and pan", async ({ page, isMobile }) =>
   await expect(sheet(page, "Babylon")).toHaveCount(0);
   const stories = page.locator("header").getByRole("button", { name: "Stories & timeline" });
   await stories.click();
+  await chooseStories(page);
   await page.getByRole("button", { name: /journey of Abraham/i }).click();
   await expect(page.getByRole("heading", { name: "From Ur to Haran" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -141,6 +146,7 @@ test("stories and Scripture share the desktop drawer and keep mobile sheets", as
     : page.locator("header").getByRole("button", { name: "Stories & timeline" });
   await expect(page.getByRole("button", { name: /Map layers|Map options|More options/ })).toHaveCount(0);
   await stories.click();
+  await chooseStories(page);
   await expect(credits).toHaveCount(0);
   const drawer = page.locator("#atlas-reading-drawer");
   const panel = drawer.getByRole("complementary");
@@ -158,11 +164,9 @@ test("stories and Scripture share the desktop drawer and keep mobile sheets", as
   await panel.getByRole("button", { name: /journey of Abraham/i }).click();
   await expect(panel.getByRole("heading", { name: "From Ur to Haran" })).toBeVisible();
   await expect(panel.getByText("The Patriarchs", { exact: true })).toHaveCount(0);
-  const sources = panel.getByText("Sources & map notes", { exact: true });
-  await sources.click();
+  await expect(panel.getByText("Sources & map notes", { exact: true })).toHaveCount(0);
   await expect(panel.getByText(/Ur marker uses the commonly proposed site/)).toBeVisible();
   await expect(panel.getByRole("link", { name: /Abram Travels to Canaan/ })).toHaveAttribute("href", /esv-global-study-bible/);
-  await sources.click();
   await expect(panel.getByText(/paths are schematic/i)).toHaveCount(0);
   const link = panel.getByRole("button", { name: "Genesis 11:31–12:5" });
   await link.click();
@@ -240,6 +244,7 @@ test("mobile navigation, focus, zoom controls, and Stories", async ({ page, isMo
   await expect(dialog).toHaveCount(0);
   await expect(search).toBeFocused();
   await nav.getByRole("button", { name: "Stories", exact: true }).click();
+  await chooseStories(page);
   await page.getByRole("button", { name: /journey of Abraham/i }).click();
   await expect(page.getByRole("heading", { name: "From Ur to Haran" })).toBeVisible();
   await nav.getByRole("button", { name: "Explore", exact: true }).click();
@@ -376,6 +381,7 @@ test("visual states @visual", async ({ page, isMobile }, info) => {
   }
   await page.getByRole("button", { name: "Close place details" }).click();
   await page.getByRole("button", { name: isMobile ? "Stories" : "Stories & timeline", exact: true }).click();
+  await chooseStories(page);
   await snapshot(page, info, "stories");
   await page.getByRole("button", { name: /journey of Abraham/i }).click();
   await snapshot(page, info, "story-scene");
@@ -514,6 +520,7 @@ test("Scripture chapter errors recover and story references preserve the scene",
   await page.route("**/scripture/bsb/gen/11.json", (route) => route.fulfill({ status: 503 }), { times: 1 });
   await explore(page);
   await page.getByRole("button", { name: "Stories & timeline" }).click();
+  await chooseStories(page);
   await page.getByRole("button", { name: /journey of Abraham/i }).click();
   const link = page.getByRole("button", { name: "Genesis 11:31–12:5" });
   await link.click();
@@ -532,6 +539,7 @@ test("scene navigation scales past four and whole chapters use a compact reader"
   test.skip(!["desktop-chromium", "iphone-webkit"].includes(info.project.name));
   await explore(page);
   await page.getByRole("button", { name: isMobile ? "Stories" : "Stories & timeline", exact: true }).click();
+  await chooseStories(page);
   await expect(page.getByRole("button", { name: /The Journey of Abraham.*4 scenes/ })).toBeVisible();
   await page.getByRole("button", { name: /The Gospels/ }).click();
   if (!isMobile) {
@@ -573,6 +581,7 @@ test("birth study presents both accounts in one scene with transparent scales", 
   test.skip(!["desktop-chromium", "iphone-webkit"].includes(info.project.name));
   await explore(page);
   await page.getByRole("button", { name: isMobile ? "Stories" : "Stories & timeline", exact: true }).click();
+  await chooseStories(page);
   await page.getByRole("button", { name: /Jesus’s Birth/ }).press("Enter");
   await expect(page.getByRole("heading", { name: "Jesus’s Birth" })).toBeVisible();
   await expect(page.locator(".story-scene-nav")).toHaveCount(0);
@@ -612,4 +621,144 @@ for (const mode of ["terrain", "water"]) test(`${mode} preview switches with the
     await expect(page.locator(".maplibregl-ctrl-scale")).toHaveText(scale);
     await assertViewport(page);
   }
+});
+
+test("Studio edits, previews and reopens local stories", async ({page,isMobile},info)=>{
+  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO!=="1" || !["desktop-chromium","iphone-webkit"].includes(info.project.name));
+  const errors:string[]=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("dialog",dialog=>dialog.accept());
+  await page.addInitScript(()=>{
+    Object.defineProperty(window,"showOpenFilePicker",{value:undefined});
+  });
+  await explore(page);
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  const click=(name:string)=>button(name).click();
+  await click(isMobile?"Stories":"Stories & timeline");
+  await button("Studio").press("Enter");
+  await expect(page).toHaveTitle("THE STORY Studio");
+  await page.getByLabel("Story title").fill("A local story");
+  await page.getByLabel("Tags").fill("travel,history");
+  await click("Edit scene →");
+  await page.getByLabel("Scene name").fill("The first scene");
+  await page.getByLabel("Tab name").fill("First");
+  await page.getByLabel("Scene text").fill("**Notes** [Source](https://example.org)");
+  await click("Bible");
+  await click("+ Attach Luke 2");
+  await click("Collapse Bible");
+  await click("Capture camera");
+  await click("＋ Add");
+  await click("Route");
+  for(const name of ["Nazareth","Bethlehem"]){
+    await page.getByLabel("Find a place").fill(name);
+    await page.locator(".result").first().click();
+  }
+  await click("Add route");
+  await click("＋ Add");
+  await click("Region");
+  await page.getByLabel("Label",{exact:true}).fill("Example region");
+  await page.getByLabel("GeoJSON area").fill('{"type":"Polygon","coordinates":[[[34,31],[36,31],[35,32],[34,31]]]}');
+  await click("Sage");
+  await click("Add region");
+  await expect(button("Region · Example region")).toBeVisible();
+  await click("Add scene");
+  await click("Previous scene");
+  await click("Preview");
+  await expect(page.getByRole("link",{name:"Source"})).toHaveAttribute("href","https://example.org");
+  await expect(button("Luke 2")).toBeVisible();
+  await click("Story file");
+  const download=page.waitForEvent("download");
+  await click("Export JSON");
+  const path=await (await download).path();
+  const data=JSON.parse(await readFile(path,"utf8"));
+  expect(data.scenes).toHaveLength(2);
+  expect(data.scenes[0].map.routes[0]).toHaveLength(2);
+  expect(data.scenes[0].map.regions[0].color).toBe("#9ec895");
+  await click("Story file");
+  await click("Jesus’s Birth");
+  await expect(page.getByLabel("Scene name")).toHaveValue("Jesus’s Birth");
+  await click("Story file");
+  await click("Open JSON…");
+  await page.locator('input[type=file]').first().setInputFiles({name:"story.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(data))});
+  await expect(page.getByLabel("Scene name")).toHaveValue("The first scene");
+  await assertViewport(page);
+  expect(errors).toEqual([]);
+});
+
+test("Studio reuses the saved file and refuses to overwrite external edits", async ({page},info)=>{
+  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO!=="1" || info.project.name!=="desktop-chromium");
+  await page.addInitScript(()=>{
+    Object.defineProperty(window,"showSaveFilePicker",{value:async()=>{
+      const directory=await navigator.storage.getDirectory();
+      const count=Number(sessionStorage.getItem("picks"))+1;
+      sessionStorage.setItem("picks",String(count));
+      return directory.getFileHandle("draft.json",{create:true});
+    }});
+  });
+  await explore(page);
+  const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
+  await click("Stories & timeline");
+  await click("Studio");
+  const title=page.getByLabel("Story title");
+  for(const name of ["First","Second"]){
+    await title.fill(name);
+    await click("Save");
+    await expect(page.getByText("File saved",{exact:true})).toBeVisible();
+  }
+  expect(await page.evaluate(async()=>{
+    const dir=await navigator.storage.getDirectory();
+    const handle=await dir.getFileHandle("draft.json");
+    const content=JSON.parse(await (await handle.getFile()).text());
+    const writer=await handle.createWritable();
+    await writer.write("external edit");
+    await writer.close();
+    return [sessionStorage.getItem("picks"),content.title];
+  })).toEqual(["1","Second"]);
+  await title.fill("Third");
+  await click("Save");
+  await expect(page.getByText(/File changed elsewhere/)).toBeVisible();
+  await page.reload();
+  await click("Stories & timeline");
+  await click("Studio");
+  await expect(page.getByText("Draft restored")).toBeVisible();
+  await click("Story file");
+  await click("Story details");
+  await expect(title).toHaveValue("Third");
+});
+
+test("Studio selects authored objects directly on the map",async ({page},info)=>{
+  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO!=="1" || info.project.name!=="desktop-chromium");
+  await isolateMarkers(page);
+  await explore(page);
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  const click=(name:string)=>button(name).click();
+  await click("Stories & timeline");
+  await click("Studio");
+  const selectCenter=async (action:string)=>{
+    await expect(async()=>{
+      await map(page).click({position:{x:720,y:450}});
+      await expect(button(action)).toBeVisible({timeout:900});
+    }).toPass({timeout:7000});
+    await click(action);
+  };
+  await click("＋ Add");
+  await click("Place");
+  await selectCenter("Add place");
+  await click("Objects");
+  await selectCenter("Remove place");
+  await click("＋ Add");
+  await click("Route");
+  for(const coord of ["33,32.5","39,32.5"]){
+    await page.getByLabel("Waypoint coordinates").fill(coord);
+    await click("Waypoint");
+  }
+  await click("Add route");
+  await selectCenter("Remove route");
+  await click("＋ Add");
+  await click("Region");
+  await page.getByLabel("Label",{exact:true}).fill("Test");
+  await page.getByLabel("GeoJSON area").fill('{"type":"Polygon","coordinates":[[[33,30],[39,30],[39,35],[33,35],[33,30]]]}');
+  await click("Add region");
+  await selectCenter("Remove region");
+  await expect(page.getByText(/Use .* Add to place/)).toBeVisible();
 });

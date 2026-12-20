@@ -1,6 +1,6 @@
-import type { AtlasStory } from "./stories";
-import type { AtlasCoordinate, AtlasMapScene, AtlasSceneRegion } from "./types";
-import { STORY_HIDDEN_LAYERS } from "./constants";
+import type { AtlasStory } from "./index";
+import type { AtlasCoordinate, AtlasMapScene, AtlasSceneRegion } from "../types";
+import { STORY_HIDDEN_LAYERS } from "../constants";
 
 const galilee: AtlasSceneRegion = {
   name: "Galilee",
