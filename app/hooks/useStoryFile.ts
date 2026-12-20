@@ -44,6 +44,12 @@ export function useStoryFile(placeIds: ReadonlySet<string>) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [draft, saved, local]);
 
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 4500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   function change(next: Draft) {
     setUndoStack([...undoStack.slice(-39), draft]);
     setDraft(next);
@@ -58,7 +64,7 @@ export function useStoryFile(placeIds: ReadonlySet<string>) {
     }
   }
   function replace(next: Draft, linked?: typeof file.current, opened = false) {
-    if (draft !== saved && !confirm("Replace your current draft? Export first to keep a file copy.")) return false;
+    if (draft !== saved && !confirm("Replace your current draft? Save first to keep a file copy.")) return false;
     file.current = linked ?? null;
     setUndoStack([]);
     setSaved(opened ? next : null);
@@ -94,7 +100,7 @@ export function useStoryFile(placeIds: ReadonlySet<string>) {
     }
   }
   const name = (draft.title.trim() || "story").replace(/[^\p{L}\p{N} _-]/gu, "-") + ".json";
-  async function save(download = false) {
+  async function save() {
     if (busy) return;
     setBusy(true);
     try {
@@ -105,19 +111,21 @@ export function useStoryFile(placeIds: ReadonlySet<string>) {
       );
       const blob = new Blob([data], { type: "application/json" });
       if (blob.size > 8_000_000) return setNotice("Story exceeds 8 MB. Simplify custom areas.");
-      if (download || !browser.showSaveFilePicker) {
+      if (!browser.showSaveFilePicker) {
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
         link.download = name;
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-        setNotice("Export requested");
+        setSaved(draft);
+        setNotice("JSON download requested");
         return;
       }
       const target = file.current;
       const handle = target?.handle ?? (await browser.showSaveFilePicker({ suggestedName: name }));
       if (target && (await handle.getFile()).lastModified !== target.modified) {
-        setNotice("File changed elsewhere. Export a copy or reopen.");
+        file.current = null;
+        setNotice("File changed elsewhere. Save again to choose a new file or reopen.");
         return;
       }
       const stream = await handle.createWritable();
@@ -125,9 +133,12 @@ export function useStoryFile(placeIds: ReadonlySet<string>) {
       await stream.close();
       file.current = { handle, modified: (await handle.getFile()).lastModified };
       setSaved(draft);
-      setNotice("File saved");
+      setNotice("");
     } catch (error) {
-      if (!cancelled(error)) setNotice("Save failed. Check your file or export a copy.");
+      if (!cancelled(error)) {
+        file.current = null;
+        setNotice("Save failed. Save again to choose another file.");
+      }
     } finally {
       setBusy(false);
     }

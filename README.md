@@ -38,7 +38,7 @@ Biblical geography comes from [OpenBible.info](https://www.openbible.info/geo/) 
 
 ## Story Studio
 
-The [local Studio editor](docs/STORY_STUDIO.md) is available in development. Choose Studio from the atlas menu to write scenes alongside Scripture, capture the map, preview a journey and save a local JSON file. Built-in stories open as editable copies. The public deployment keeps the editor disabled.
+The [local Studio editor](docs/STORY_STUDIO.md) is available in development. Choose Studio from the atlas menu to write scenes alongside Scripture, capture the map, preview a journey and save a local JSON file. Use the edge tabs to open Scripture and scene notes. Rename the current scene in the top bar. The public deployment keeps the editor disabled.
 
 ## Support the project
 

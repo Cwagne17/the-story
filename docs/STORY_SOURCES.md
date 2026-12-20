@@ -1,6 +1,6 @@
 # Story sources and map review
 
-The catalog covers 14 scenes in five stories. Scene summaries describe the linked Scripture. Map qualifications and geographic and historical references appear inline below the scene. Studio copies retain the notes and citations in the editable Markdown. Identifying an ancient town does not establish the precise location of an event described in Scripture.
+The catalog covers 14 scenes in five stories. Scene summaries describe the linked Scripture. Map qualifications and geographic and historical references appear inline below the scene. Identifying an ancient town does not establish the precise location of an event described in Scripture.
 
 | Scenes | Evidence and limits |
 | --- | --- |

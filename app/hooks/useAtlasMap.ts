@@ -298,16 +298,16 @@ export function useAtlasMap({
       // A captured editor camera must be stable while writing. Fit bounds and previews
       // to the unobscured viewport once, without following drawer resizes during a pan.
       const exact = captureRef && editing && camera.kind === "center";
-      const top = exact ? 0 : captureRef ? (editing ? 154 : 118) : 80;
-      const sheet = mobile ? root?.querySelector(captureRef ? ".studio-drawer:not([hidden])" : ".timeline-dock") : null;
-      const sheetTop = sheet?.getBoundingClientRect().top;
+      const top = exact ? 0 : captureRef && mobile ? 114 : 80;
+      const sheet = mobile ? root?.querySelector(captureRef ? ".studio-drawer:not([data-closed])" : ".timeline-dock") : null;
+      const sheetTop = captureRef && sheet instanceof HTMLElement ? sheet.offsetTop : sheet?.getBoundingClientRect().top;
       const bottom = exact ? 0 : mobile
         ? Math.max(0, Math.min(clientHeight - top - 50, clientHeight - (sheetTop || clientHeight * 0.52) + 18))
         : 30;
       const drawerWidth = (side: string) => {
         if (mobile || exact) return 0;
-        const width = root?.querySelector<HTMLElement>(".studio-drawer." + side)?.offsetWidth ?? 0;
-        return width ? Math.min(width + 20, clientWidth / 2 - 65) : 0;
+        const width = root?.querySelector<HTMLElement>(".studio-drawer." + side + ":not([data-closed])")?.offsetWidth ?? 0;
+        return width ? Math.min(width + 12, clientWidth / 2 - 65) : 0;
       };
       const left = inlinePadding + (captureRef ? drawerWidth("left") : 0);
       const right = inlinePadding + (captureRef ? drawerWidth("right") : mobile ? 0 : root?.offsetWidth ?? 0);

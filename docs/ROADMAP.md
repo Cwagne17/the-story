@@ -29,4 +29,4 @@ Use [The Story project](https://github.com/users/Cwagne17/projects/2) to see pri
 
 ## Studio and terrain
 
-[Story Studio brief](STORY_STUDIO.md) tracks #5 alongside [atlas colors and elevation detail](https://github.com/Cwagne17/the-story/issues/23) on one branch. The internal Studio preview uses the shared atlas renderer. Local draft editing and curated catalog copies precede any account or publishing work.
+[Story Studio brief](STORY_STUDIO.md) tracks #5 alongside [atlas colors and elevation detail](https://github.com/Cwagne17/the-story/issues/23) on one branch. The internal Studio preview uses the shared atlas renderer. Local draft editing and JSON import precede any account or publishing work.
