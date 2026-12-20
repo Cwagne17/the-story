@@ -18,14 +18,14 @@ From zoom 4, MapLibre adds hillshading from [Terrain Tiles on AWS](https://regis
 
 ## Water and the Nile Delta
 
-Open [water comparison](http://localhost:3000/?water=B) and choose Explore the map. The water selector keeps terrain B and preserves the camera. If both parameters are present, water takes precedence. B is the working water default.
+Open [water comparison](http://localhost:3000/?water=B) and choose Explore the map. The water selector keeps terrain B and preserves the camera. If both parameters are present, water takes precedence. All three options use Ocean depths. Only the deep-water shading opacity changes, down from 94%. B is the default.
 
 | Treatment | Nile Delta · desktop | WebKit · iPhone 13 emulation |
 | --- | --- | --- |
-| A · Sea wash | ![Blue wash](images/terrain/water-desktopA.jpg) | ![Sea wash on mobile](images/terrain/water-mobileA.jpg) |
-| B · Ocean depths | ![Depth shading off Egypt](images/terrain/water-desktopB.jpg) | ![Ocean depths on mobile](images/terrain/water-mobileB.jpg) |
-| C · Engraved waves | ![Fine wave lines](images/terrain/water-desktopC.jpg) | ![Engraved waves on mobile](images/terrain/water-mobileC.jpg) |
+| A · Soft (32%) | ![Soft offshore shading](images/terrain/water-desktopA.jpg) | ![Soft shading on mobile](images/terrain/water-mobileA.jpg) |
+| B · Balanced (56%) | ![Depth shading off Egypt](images/terrain/water-desktopB.jpg) | ![Ocean depths on mobile](images/terrain/water-mobileB.jpg) |
+| C · Defined (78%) | ![Defined offshore shading](images/terrain/water-desktopC.jpg) | ![Defined shading on mobile](images/terrain/water-mobileC.jpg) |
 
-The ink patterns in app/lib/atlas/water.ts repeat seamlessly inside mapped water polygons. A and C are illustrative. B uses the existing elevation tiles to darken deep offshore water from zoom 4. The ramp fades out above −500 m to avoid coloring low-lying inland areas. It does not measure shallow water or lake depth. Without elevation data the ink and base water fill remain.
+The ink patterns in app/lib/atlas/water.ts repeat seamlessly inside mapped water polygons. Each option uses the existing elevation tiles to darken deep offshore water from zoom 4. The ramp fades out above −500 m to avoid coloring low-lying inland areas. It does not measure shallow water or lake depth. Without elevation data the ink and base water fill remain.
 
 Compare [the previous delta](images/terrain/water-desktopbefore.jpg) with [the updated close view](images/terrain/delta.jpg). From zoom 7 the atlas blends a muted vegetation index from [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/), Landsat WELD Global Annual NDVI, tile date 2000-12-01. These additional remote tiles provide modern texture, including traces of agriculture and settlements. They do not show historical field boundaries. The base map remains available if the imagery fails. Map and place credits above apply to these captures.

@@ -602,7 +602,7 @@ for (const mode of ["terrain", "water"]) test(`${mode} preview switches with the
   await ready(page);
   await page.getByRole("button", { name: "Explore the map" }).click();
   const preview = page.getByRole("group", { name: "Compare " + mode });
-  await expect(preview.getByRole("button", { name: mode === "terrain" ? /Hand-colored/ : /Ocean depths/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(preview.getByRole("button", { name: mode === "terrain" ? /Hand-colored/ : /Balanced/ })).toHaveAttribute("aria-pressed", "true");
   const scale = await page.locator(".maplibregl-ctrl-scale").allTextContents();
   for (const id of ["A", "C", "B"]) {
     const button = preview.getByRole("button", { name: new RegExp("^" + id + " ·") });

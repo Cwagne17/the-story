@@ -226,7 +226,7 @@
       "source": "openmaptiles",
       "source-layer": "water",
       "paint": {
-        "fill-color": "#294954",
+        "fill-color": "#416b70",
         "fill-opacity": 0.94
       }
     },
@@ -255,7 +255,7 @@
           -500,
           "rgba(50,89,96,0)"
         ],
-        "color-relief-opacity": 0.94
+        "color-relief-opacity": 0.56
       }
     },
     {

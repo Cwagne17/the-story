@@ -12,7 +12,7 @@
 
 ## Read with a sense of place
 
-The Story is an interactive biblical geography and study platform. Find a place on the map, see how it relates to neighboring places, and read the passages that mention it. [Compare three terrain treatments](docs/TERRAIN.md), including the default hand-colored atlas with elevation shading. [Compare water styles and vegetation detail](docs/TERRAIN.md#water-and-the-nile-delta) at the Nile Delta. The terrain can help you picture the distances people traveled and the regions that shaped their lives.
+The Story is an interactive biblical geography and study platform. Find a place on the map, see how it relates to neighboring places, and read the passages that mention it. [Compare three terrain treatments](docs/TERRAIN.md), including the default hand-colored atlas with elevation shading. [Compare ocean depth contrast and vegetation detail](docs/TERRAIN.md#water-and-the-nile-delta) at the Nile Delta. The terrain can help you picture the distances people traveled and the regions that shaped their lives.
 
 The project’s mission is to make the geography and historical context of Scripture accessible to anyone studying the Bible.
 
