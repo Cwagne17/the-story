@@ -6,6 +6,7 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 ### Added
 
+- A bolder atlas title, close-up Landsat vegetation texture and [three water treatments](docs/TERRAIN.md#water-and-the-nile-delta) with an ocean depth preview.
 - Hand-colored terrain brings out river valleys and mountain ridges. [Compare three palettes](docs/TERRAIN.md) at the same map position.
 
 - **Jesus’s Birth** opens at Luke 2:1–21. One scene brings together the journeys in Luke 2 and Matthew 2, with a possible coastal route near Gaza and Caesarea. Nearby cities and the Nile provide orientation.

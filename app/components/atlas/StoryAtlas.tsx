@@ -6,6 +6,7 @@ import { useAtlasMobile } from "../../hooks/useAtlasMobile";
 import { useAtlasController } from "../../hooks/useAtlasController";
 import { usePlaceDetails } from "../../hooks/usePlaceDetails";
 import { terrainNames, type Terrain } from "../../lib/atlas/mapStyle";
+import { waterNames } from "../../lib/atlas/water";
 import { loadPlaces } from "../../lib/atlas/data";
 import type { BiblicalPlace } from "../../lib/atlas/types";
 import { AtlasIntro } from "./AtlasIntro";
@@ -27,11 +28,14 @@ export default function StoryAtlas() {
   const [places, setPlaces] = useState<BiblicalPlace[] | null>(null);
   const [dataFailed, setDataFailed] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "style-error">("loading");
-  const [preview, setPreview] = useState<Terrain | null>(null);
+  const [preview, setPreview] = useState<{ mode: "terrain" | "water"; id: Terrain } | null>(null);
+  const names = preview?.mode === "water" ? waterNames : terrainNames;
   const onMapReady = useCallback(() => {
     setStatus("ready");
-    const option = new URLSearchParams(window.location.search).get("terrain")?.toUpperCase();
-    if (option === "A" || option === "B" || option === "C") setPreview(option);
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.has("water") ? "water" : "terrain";
+    const option = params.get(mode)?.toUpperCase();
+    if (option === "A" || option === "B" || option === "C") setPreview({ mode, id: option });
   }, []);
   const onBaseStyleError = useCallback(() => setStatus("style-error"), []);
 
@@ -107,22 +111,22 @@ export default function StoryAtlas() {
       if (searchOpen) closeSearch();
       else if (catalogOpen) closeCatalog();
     }}>
-      <AtlasMap terrain={preview ?? "B"} places={places} layerVisibility={controller.layerVisibility} selectedPlace={selectedPlace}
+      <AtlasMap terrain={preview?.mode === "terrain" ? preview.id : "B"} water={preview?.mode === "water" ? preview.id : "B"} places={places} layerVisibility={controller.layerVisibility} selectedPlace={selectedPlace}
         mobile={mobile} zoomCommand={controller.zoomCommand} readingDrawerRef={readingDrawer}
         placeOverlayRef={placeOverlay} anchorPlace={anchorPlace} focusSelectedPlace={controller.focusSelectedPlace}
         scene={mapScene} resetVersion={controller.resetVersion} onMapReady={onMapReady}
         onBaseStyleError={onBaseStyleError} onExplore={dismissIntro} onMapTap={controller.onMapTap} />
       <div className={`atlas-wash ${controller.introVisible ? "is-visible" : ""}`} aria-hidden="true" />
       {preview && !controller.introVisible && !searchOpen && !selectedPlace && !(mobile && showReading) &&
-        <div className="terrain-preview" role="group" aria-label="Compare terrain" data-atlas-overlay>
+        <div className="terrain-preview" role="group" aria-label={"Compare " + preview.mode} data-atlas-overlay>
           {(["A", "B", "C"] as const).map((id) => (
-            <button key={id} aria-pressed={preview === id} aria-label={id + " · " + terrainNames[id]}
-              title={terrainNames[id]} onClick={() => {
-                setPreview(id);
+            <button key={id} aria-pressed={preview.id === id} aria-label={id + " · " + names[id]}
+              title={names[id]} onClick={() => {
+                setPreview({ ...preview, id });
                 const url = new URL(window.location.href);
-                url.searchParams.set("terrain", id);
+                url.searchParams.set(preview.mode, id);
                 window.history.replaceState(window.history.state, "", url);
-              }}>{id}{preview === id && " · " + terrainNames[id]}</button>
+              }}>{id}{preview.id === id && " · " + names[id]}</button>
           ))}
         </div>}
       <AtlasIntro visible={controller.introVisible} onExplore={dismissIntro} />

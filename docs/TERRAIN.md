@@ -15,3 +15,17 @@ The canonical B style lives in public/maps/ancient-atlas.json. The atlas map hoo
 [Natural Earth](https://www.naturalearthdata.com/) provides the base relief through [OpenFreeMap](https://openfreemap.org/). Land cover and waterways come from [OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Biblical places come from [OpenBible.info](https://www.openbible.info/geo/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 From zoom 4, MapLibre adds hillshading from [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) using Terrarium elevation PNGs through source zoom 11. See the [elevation source credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The shading is drawn below water and story layers. This adds external requests for visible elevation tiles. If unavailable, the base map still renders. No offline tile cache is included.
+
+## Water and the Nile Delta
+
+Open [water comparison](http://localhost:3000/?water=B) and choose Explore the map. The water selector keeps terrain B and preserves the camera. If both parameters are present, water takes precedence. B is the working water default.
+
+| Treatment | Nile Delta · desktop | WebKit · iPhone 13 emulation |
+| --- | --- | --- |
+| A · Sea wash | ![Blue wash](images/terrain/water-desktopA.jpg) | ![Sea wash on mobile](images/terrain/water-mobileA.jpg) |
+| B · Ocean depths | ![Depth shading off Egypt](images/terrain/water-desktopB.jpg) | ![Ocean depths on mobile](images/terrain/water-mobileB.jpg) |
+| C · Engraved waves | ![Fine wave lines](images/terrain/water-desktopC.jpg) | ![Engraved waves on mobile](images/terrain/water-mobileC.jpg) |
+
+The ink patterns in app/lib/atlas/water.ts repeat seamlessly inside mapped water polygons. A and C are illustrative. B uses the existing elevation tiles to darken deep offshore water from zoom 4. The ramp fades out above −500 m to avoid coloring low-lying inland areas. It does not measure shallow water or lake depth. Without elevation data the ink and base water fill remain.
+
+Compare [the previous delta](images/terrain/water-desktopbefore.jpg) with [the updated close view](images/terrain/delta.jpg). From zoom 7 the atlas blends a muted vegetation index from [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/), Landsat WELD Global Annual NDVI, tile date 2000-12-01. These additional remote tiles provide modern texture, including traces of agriculture and settlements. They do not show historical field boundaries. The base map remains available if the imagery fails. Map and place credits above apply to these captures.

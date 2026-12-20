@@ -12,7 +12,7 @@
 
 ## Read with a sense of place
 
-The Story is an interactive biblical geography and study platform. Find a place on the map, see how it relates to neighboring places, and read the passages that mention it. [Compare three terrain treatments](docs/TERRAIN.md), including the default hand-colored atlas with elevation shading. The terrain can help you picture the distances people traveled and the regions that shaped their lives.
+The Story is an interactive biblical geography and study platform. Find a place on the map, see how it relates to neighboring places, and read the passages that mention it. [Compare three terrain treatments](docs/TERRAIN.md), including the default hand-colored atlas with elevation shading. [Compare water styles and vegetation detail](docs/TERRAIN.md#water-and-the-nile-delta) at the Nile Delta. The terrain can help you picture the distances people traveled and the regions that shaped their lives.
 
 The project’s mission is to make the geography and historical context of Scripture accessible to anyone studying the Bible.
 
@@ -34,7 +34,7 @@ The [product roadmap](docs/ROADMAP.md) outlines curated interactive stories, a v
 
 The [story source review](docs/STORY_SOURCES.md) documents how the catalog distinguishes Scripture accounts, historical context, and proposed locations.
 
-Biblical geography comes from [OpenBible.info](https://www.openbible.info/geo/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Map data and terrain are provided by [OpenFreeMap](https://openfreemap.org/), [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Natural Earth](https://www.naturalearthdata.com/), and [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). Location photos carry their credits in the atlas. The [Scripture documentation](docs/SCRIPTURE.md) lists translation editions, publisher sources, and redistribution terms.
+Biblical geography comes from [OpenBible.info](https://www.openbible.info/geo/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Map data and terrain are provided by [OpenFreeMap](https://openfreemap.org/), [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Natural Earth](https://www.naturalearthdata.com/), [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), and [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/) (Landsat WELD). Location photos carry their credits in the atlas. The [Scripture documentation](docs/SCRIPTURE.md) lists translation editions, publisher sources, and redistribution terms.
 
 ## Support the project
 

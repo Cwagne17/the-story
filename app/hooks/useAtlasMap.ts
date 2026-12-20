@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { INITIAL_CENTER, INITIAL_ZOOM } from "../lib/atlas/constants";
 import { resolveSceneVisibility, sceneOrientation } from "../lib/atlas/mapScene";
 import { applyTerrain, type Terrain, PLACE_SELECTED_LAYER_ID, PLACE_SOURCE_ID, PLACE_TIERS, STORY_MAP_STYLE, tierFilter } from "../lib/atlas/mapStyle";
+import { applyWater, type Water } from "../lib/atlas/water";
 import { positionPlaceCard } from "../lib/atlas/placeCard";
 import { addSceneLayers, setSceneRegionHighlight, updateSceneLayers } from "../lib/atlas/sceneLayers";
 import type { AtlasLayerVisibility, AtlasMapScene, BiblicalPlace } from "../lib/atlas/types";
@@ -21,6 +22,7 @@ const noPlace: ExpressionSpecification = ["==", ["get", "id"], ""];
 export type AtlasMapOptions = {
   places: BiblicalPlace[] | null;
   terrain: Terrain;
+  water: Water;
   layerVisibility: AtlasLayerVisibility;
   scene: AtlasMapScene | null;
   selectedPlace: BiblicalPlace | null;
@@ -38,7 +40,7 @@ export type AtlasMapOptions = {
 };
 
 export function useAtlasMap({
-  containerRef, places, terrain, layerVisibility, scene, selectedPlace, resetVersion, mobile, readingDrawerRef,
+  containerRef, places, terrain, water, layerVisibility, scene, selectedPlace, resetVersion, mobile, readingDrawerRef,
   placeOverlayRef, anchorPlace, focusSelectedPlace, zoomCommand,
   onMapReady, onBaseStyleError, onExplore, onMapTap,
 }: AtlasMapOptions & { containerRef: React.RefObject<HTMLDivElement | null> }) {
@@ -93,6 +95,10 @@ export function useAtlasMap({
   useEffect(() => {
     if (styleReady && mapRef.current) applyTerrain(mapRef.current, terrain);
   }, [styleReady, terrain]);
+
+  useEffect(() => {
+    if (styleReady && mapRef.current) applyWater(mapRef.current, water);
+  }, [styleReady, water]);
 
   useEffect(() => {
     const map = mapRef.current;
