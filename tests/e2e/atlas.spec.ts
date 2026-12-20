@@ -639,8 +639,13 @@ test("Studio edits, previews and reopens local stories", async ({page,isMobile},
   await button("Studio").press("Enter");
   await expect(page).toHaveTitle("THE STORY Studio");
   await page.getByLabel("Story title").fill("A local story");
-  await page.getByLabel("Tags").fill("travel,history");
-  await click("Edit scene →");
+  await expect(page.getByLabel("Story title")).toHaveValue("A local story");
+  await expect(button("Objects")).toHaveCount(0);
+  if(!isMobile) await expect(page.locator(".studio-drawer.right")).toHaveCSS("width","460px");
+  const camera=await button("Capture camera").boundingBox();
+  const add=await button("Add to map").boundingBox();
+  expect(camera!.x).toBeLessThan(add!.x);
+  expect(add!.y).toBeGreaterThan((await page.locator(".studio-header").boundingBox())!.height);
   await page.getByLabel("Scene title").fill("The first scene");
   await expect(page.getByLabel("Scene name")).toHaveValue("The first scene");
   await expect(page.getByText("Unsaved",{exact:true})).toBeVisible();
@@ -667,6 +672,7 @@ test("Studio edits, previews and reopens local stories", async ({page,isMobile},
   await page.getByLabel("GeoJSON area").fill('{"type":"Polygon","coordinates":[[[34,31],[36,31],[35,32],[34,31]]]}');
   await click("Sage");
   await click("Add region");
+  await click("Regions");
   await expect(button("Region · Example region")).toBeVisible();
   await click("Scene picker");
   await click("New scene");
@@ -730,8 +736,7 @@ test("Studio reuses the saved file and refuses to overwrite external edits", asy
   await click("Stories & timeline");
   await click("Studio");
   await expect(page.getByText("Draft restored")).toBeVisible();
-  await click("Story file");
-  await click("Story details");
+
   await expect(title).toHaveValue("Third");
 });
 
@@ -753,7 +758,7 @@ test("Studio selects authored objects directly on the map",async ({page},info)=>
   await click("Add to map");
   await click("Place");
   await selectCenter("Add place");
-  await click("Objects");
+  await click("Back to notes");
   await selectCenter("Remove place");
   await click("Add to map");
   await click("Route");
@@ -769,5 +774,6 @@ test("Studio selects authored objects directly on the map",async ({page},info)=>
   await page.getByLabel("GeoJSON area").fill('{"type":"Polygon","coordinates":[[[33,30],[39,30],[39,35],[33,35],[33,30]]]}');
   await click("Add region");
   await selectCenter("Remove region");
-  await expect(page.getByText(/Use .* to add a place/)).toBeVisible();
+  await click("Regions");
+  await expect(page.getByText("Use + to add a region.")).toBeVisible();
 });

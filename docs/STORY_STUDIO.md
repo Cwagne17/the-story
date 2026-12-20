@@ -6,13 +6,25 @@ Studio is an internal local authoring tool for [#5](https://github.com/Cwagne17/
 
 [View the mobile scene preview](images/studio-mobile.jpg). The desktop capture shows the Berean Standard Bible. See the [Scripture editions](SCRIPTURE.md), [map credits](TERRAIN.md) and [scene sources](STORY_SOURCES.md).
 
+## Studio feedback and pickup notes
+
+Continue on `studio-atlas-terrain` in [PR #24](https://github.com/Cwagne17/the-story/pull/24), linked to #5 and #23. Keep terrain B and water contrast A. The compact toolbar and sliding drawers from commit `0d78fa8d` were well received.
+
+- Open directly into a wider right drawer. Keep both drawers resizable, with only a book or panel icon on each edge tab. Remove the arrows.
+- Separate the wordmark from the actions with a vertical rule. Use icons without captions, keeping accessible names, tooltips and the Unsaved indicator.
+- Make the story title editable directly in the toolbar like the centered scene title. Remove Story details, tags and the story short-name form. Preserve imported metadata on save. Keep New story and Open JSON accessible.
+- Float two small circular controls on the map, camera on the left and plus on the right. Keep them reachable when the drawer closes.
+- Remove the Objects tab. Selecting a place, route or region on the map should reveal a trash icon. Provide compact category icons for keyboard access and overlapping objects.
+
+To resume, run `npm run dev` and choose Studio. Check the default drawer width with Scripture open, the order and position of the map controls, direct renaming and JSON round trips, then select and remove each object type. Check Chromium at 1440×900 and mobile WebKit at 390×844. Keep the editor internal.
+
 ## Using the editor
 
-1. Enter a title, optional short tab name and comma-separated tags. The story title menu on the right offers **Story details**, **New story** and **Open JSON**. Built-in stories stay in the atlas.
-2. Choose **Edit scene**. Give it a full title, short tab name and optional chapter heading. Write Markdown in Notes. Add links as `[source](https://example.org)` and credit a linked image with `![credit](https://example.org/image.jpg)`. Preview asks before loading external images. Raw HTML is disabled.
+1. Edit the story title directly on the right of the top bar. Its chevron offers **New story** and **Open JSON**. Built-in stories stay in the atlas.
+2. The Notes drawer opens at 460 pixels where space permits. Give the scene a full title, short tab name and optional chapter heading. Write Markdown in Notes. Add links as `[source](https://example.org)` and credit a linked image with `![credit](https://example.org/image.jpg)`. Preview asks before loading external images. Raw HTML is disabled.
 3. Open the left **Bible** tab, enter a passage and choose **Read**. Attach a passage, or drag across verses and attach the selection. A short selection can start a place search. Confirm which location you mean before adding it. Attaching stores the reference, never a copy of the translation.
 4. Use **+** beside the camera to select a place, build a route or label a region. The route editor accepts place searches, pins, empty-map waypoints and typed longitude, latitude pairs. Commit each segment with **Add route** or **Update route**. Use separate segments for branches or gaps. For regions choose a catalog area or paste/upload a Polygon or MultiPolygon, optionally wrapped in a Feature. Pick a named overlay color and apply it. Structural validation checks coordinate ranges, closure and nonzero area. It cannot verify historical accuracy, infer swapped axes in range or guarantee valid topology.
-5. Use **Objects** in the right drawer or select an authored object on the map to edit or remove it. Removing a place referenced by routes prompts before removing those routes. Undo keeps the last 40 draft changes in memory. Pan, zoom or rotate and click the camera icon to replace scene framing. Rename the scene directly between the arrows at the top. Open the scene count for **New scene**, ordering, duplication and deletion. Chapter headings group scenes by name in the picker. Preview uses the same map layers as the reader.
+5. Select an authored object on the map or use the Places, Routes or Regions icon in the drawer. Use the trash icon in the heading to remove the selection. Removing a place referenced by routes prompts before removing those routes. Undo keeps the last 40 draft changes in memory. Pan, zoom or rotate and click the camera icon to replace scene framing. Rename the scene directly between the arrows at the top. Open the scene count for **New scene**, ordering, duplication and deletion. Chapter headings group scenes by name in the picker. Preview uses the same map layers as the reader.
 6. Use either edge tab to collapse or reopen that drawer. On desktop, drag the inside edge or focus the separator and use the arrow keys. On phones, Bible and the active editing sheet share space. The top-left arrow returns to the atlas.
 
 ## Local files and limits

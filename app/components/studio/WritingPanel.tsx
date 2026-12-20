@@ -5,20 +5,16 @@ export function WritingPanel({
   panel,
   draft,
   index,
-  change,
   edit,
-  goToNotes,
   attach,
   read,
   address,
   setAddress,
 }: {
-  panel: "Scene" | "Story" | "Preview";
+  panel: "Scene" | "Preview";
   draft: Draft;
   index: number;
-  change: (next: Draft) => void;
   edit: (patch: Partial<Scene>) => void;
-  goToNotes: () => void;
   attach: (value: string) => void;
   read: (value: string) => void;
   address: string;
@@ -28,37 +24,6 @@ export function WritingPanel({
   const preview = panel === "Preview";
   return (
     <>
-      {panel === "Story" && (
-        <>
-          <label>
-            Story title
-            <input
-              placeholder="Untitled story"
-              value={draft.title}
-              onChange={(e) => change({ ...draft, title: e.target.value })}
-            />
-          </label>
-          <label>
-            Short tab name
-            <input
-              placeholder={draft.title || "Optional"}
-              value={draft.tab}
-              onChange={(e) => change({ ...draft, tab: e.target.value })}
-            />
-          </label>
-          <label>
-            Tags
-            <input
-              placeholder="Journey, Egypt, Exodus"
-              value={draft.tags.join(",")}
-              onChange={(e) => change({ ...draft, tags: e.target.value ? e.target.value.split(",") : [] })}
-            />
-          </label>
-          <button className="primary" onClick={() => goToNotes()}>
-            Edit scene →
-          </button>
-        </>
-      )}
       {panel === "Scene" && (
         <>
           <label>
@@ -101,33 +66,32 @@ export function WritingPanel({
         </>
       )}
       {preview && <ScenePreview scene={scene} tags={draft.tags} index={index} />}
-      {(preview || panel === "Scene") &&
-        scene.references.map((ref, i) => (
-          <div className="object-row" key={ref}>
-            <button onClick={() => read(ref)}>{ref}</button>
-            {!preview && i > 0 && (
-              <button
-                aria-label={"Move earlier " + ref}
-                onClick={() => {
-                  const references = [...scene.references];
-                  references.splice(i, 1);
-                  references.splice(i - 1, 0, ref);
-                  edit({ references });
-                }}
-              >
-                ↑
-              </button>
-            )}
-            {!preview && (
-              <button
-                aria-label={"Remove " + ref}
-                onClick={() => edit({ references: scene.references.filter((_, j) => i !== j) })}
-              >
-                ×
-              </button>
-            )}
-          </div>
-        ))}
+      {scene.references.map((ref, i) => (
+        <div className="object-row" key={ref}>
+          <button onClick={() => read(ref)}>{ref}</button>
+          {!preview && i > 0 && (
+            <button
+              aria-label={"Move earlier " + ref}
+              onClick={() => {
+                const references = [...scene.references];
+                references.splice(i, 1);
+                references.splice(i - 1, 0, ref);
+                edit({ references });
+              }}
+            >
+              ↑
+            </button>
+          )}
+          {!preview && (
+            <button
+              aria-label={"Remove " + ref}
+              onClick={() => edit({ references: scene.references.filter((_, j) => i !== j) })}
+            >
+              ×
+            </button>
+          )}
+        </div>
+      ))}
     </>
   );
 }

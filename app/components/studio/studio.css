@@ -238,13 +238,11 @@
 .studio-header button {
   color: var(--atlas-text-secondary);
 }
-.studio-actions,
-.map-tools {
+.studio-actions {
   position: relative;
   padding-left: 16px;
 }
-.studio-actions::before,
-.map-tools::before {
+.studio-actions::before {
   content: "";
   position: absolute;
   left: 0;
@@ -274,12 +272,13 @@
   margin-left: auto;
   min-width: 0;
 }
-.file > button {
-  max-width: 20vw;
+.file {
+  display: flex;
+  align-items: center;
 }
-.file > button span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.file input {
+  width: clamp(160px, 22vw, 360px);
+  text-align: right;
 }
 .file svg,
 .scene-switch .studio-pop svg {
@@ -296,20 +295,22 @@
 }
 .scene-switch input {
   width: clamp(130px, 14vw, 240px);
+  text-align: center;
+}
+.studio-header input:not([hidden]) {
   border-bottom: 1px solid transparent;
   font:
     18px/1.6 Georgia,
     serif;
   color: var(--atlas-text);
   padding: 2px 6px;
-  text-align: center;
   text-overflow: ellipsis;
 }
-.scene-switch input::placeholder {
+.studio-header input::placeholder {
   color: var(--atlas-text);
 }
-.scene-switch input:hover,
-.scene-switch input:focus {
+.studio-header input:hover,
+.studio-header input:focus {
   border-color: var(--atlas-gold-soft);
 }
 .studio .scene-switch .studio-pop > button {
@@ -356,7 +357,7 @@
     transform: translateY(-4px) scaleY(0.94);
   }
 }
-.studio .studio-header .studio-list button:not(.atlas-wordmark, .place-drawer__close),
+.studio .studio-list button:not(.atlas-wordmark, .place-drawer__close),
 .studio .result {
   width: 100%;
   text-align: left;
@@ -426,7 +427,7 @@
   position: absolute;
   top: calc(var(--bar) + 24px);
   width: 38px;
-  min-height: 60px;
+  min-height: 44px;
   padding: 6px 0;
   display: grid;
   justify-items: center;
@@ -454,9 +455,37 @@
   border-radius: 9px 0 0 9px;
   border-right: 0;
 }
-.drawer-tab svg + svg {
-  width: 14px;
-  height: 14px;
+.map-tools {
+  position: absolute;
+  top: calc(var(--bar) + 24px);
+  right: calc(100% + 52px);
+  gap: 8px;
+  pointer-events: auto;
+}
+.studio .map-tools :is(.capture, button[aria-expanded]):not(:disabled, .studio-list button),
+.studio .map-tools button.capture:disabled {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--atlas-gold-bright);
+  background: #201810;
+  border: 1px solid var(--atlas-border-strong);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+}
+.studio .map-tools button:is(.capture, [aria-expanded]):is(:hover, [aria-expanded="true"]):not(:disabled) {
+  background: #473622;
+}
+.map-tools .studio-list {
+  top: calc(100% + 10px);
+}
+.studio .drawer-heading button[aria-label] {
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  min-width: 34px;
 }
 .drawer-heading {
   padding: 14px 20px;
@@ -495,15 +524,11 @@
   visibility: hidden;
 }
 @media (max-width: 1500px) {
-  .studio-actions button span {
-    display: none;
-  }
   .studio-header {
     gap: 8px;
     padding-inline: 10px;
   }
-  .studio-actions,
-  .map-tools {
+  .studio-actions {
     padding-left: 8px;
     gap: 0;
   }
@@ -520,9 +545,7 @@
     font-size: 15px;
     display: block;
   }
-  .file > button {
-    max-width: 16vw;
-  }
+
   .studio-start {
     gap: 0;
   }
@@ -534,9 +557,7 @@
   .scene-switch input {
     width: 110px;
   }
-  .file > button {
-    max-width: 14vw;
-  }
+
   .studio-start {
     gap: 0;
   }
@@ -571,19 +592,19 @@
     top: 3px;
     left: 5px;
   }
-  .studio-start button:last-child {
+  .studio-actions button:first-child {
     position: absolute;
     top: 3px;
     right: 5px;
   }
   .studio-actions {
+    position: static;
     grid-row: 2;
     grid-column: 2;
     flex-direction: row-reverse;
     padding: 0;
   }
-  .studio-actions::before,
-  .map-tools::before {
+  .studio-actions::before {
     display: none;
   }
   .save-state {
@@ -592,10 +613,16 @@
   .file {
     grid-row: 2;
     grid-column: 1;
-    margin: 0 auto 0 84px;
+    margin: 0 0 0 82px;
   }
-  .file > button {
-    max-width: calc(100vw - 266px);
+  .file input {
+    width: 100%;
+    min-width: 0;
+    text-align: left;
+  }
+  .studio-header input:not([hidden]) {
+    font-size: 16px;
+    padding: 0;
   }
   .file .studio-list {
     left: 0;
@@ -622,20 +649,9 @@
     top: calc(100% + 10px);
   }
   .map-tools {
-    position: absolute;
-    top: calc(100% + 12px);
+    position: fixed;
+    top: calc(var(--bar) + 12px);
     right: 50px;
-    padding: 0;
-    gap: 0;
-    background: var(--panel);
-    border: 1px solid var(--atlas-border);
-    border-radius: 8px;
-  }
-  .studio .map-tools button:not(.atlas-wordmark, .place-drawer__close) {
-    min-width: 42px;
-  }
-  .map-tools .studio-list {
-    right: -42px;
   }
   .studio-drawer {
     top: auto;
@@ -668,9 +684,6 @@
   }
   .studio .right .drawer-tab:not(.atlas-wordmark, .place-drawer__close) {
     right: 0;
-  }
-  .studio .drawer-tab svg + svg {
-    display: none;
   }
   .drawer-heading {
     min-height: 48px;
@@ -712,9 +725,6 @@
   .file {
     margin-left: 74px;
   }
-  .file > button {
-    max-width: calc(100vw - 226px);
-  }
 }
 
 @media (min-width: 768px) and (min-height: 501px) {
@@ -730,9 +740,7 @@
     order: 1;
     margin-inline: 10px 28px;
   }
-  .studio[data-reading] .studio-start button:last-child {
-    order: 2;
-  }
+
   .studio .studio-drawer.left .drawer-heading {
     display: none;
   }
@@ -750,5 +758,10 @@
   .studio .studio-header button:not(.atlas-wordmark, .place-drawer__close) {
     min-width: 32px;
     padding-inline: 6px;
+  }
+}
+@media (min-width: 768px) and (min-height: 501px) {
+  .studio[data-reading] .studio-drawer {
+    max-width: calc(50vw - 110px);
   }
 }

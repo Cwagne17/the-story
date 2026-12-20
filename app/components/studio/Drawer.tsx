@@ -7,6 +7,7 @@ export function Drawer({
   hidden,
   toggle,
   tabs,
+  tools,
   children,
 }: {
   side: "left" | "right";
@@ -14,9 +15,10 @@ export function Drawer({
   hidden: boolean;
   toggle: () => void;
   tabs?: ReactNode;
+  tools?: ReactNode;
   children: ReactNode;
 }) {
-  const [width, setWidth] = useState(368);
+  const [width, setWidth] = useState(side === "right" ? 460 : 368);
   const direction = side === "left" ? 1 : -1;
   const resize = (value: number) => setWidth(Math.min(620, Math.max(296, value)));
   return (
@@ -32,8 +34,8 @@ export function Drawer({
         title={hidden ? (side === "left" ? "Bible" : "Open editor") : "Collapse drawer"}
       >
         <Icon name={side === "left" ? "book" : "drawer"} />
-        <Icon name={(side === "left") === hidden ? "next" : "previous"} />
       </button>
+      {tools}
       <section id={"drawer-" + side} aria-label={title} inert={hidden}>
         <div
           className="grip"

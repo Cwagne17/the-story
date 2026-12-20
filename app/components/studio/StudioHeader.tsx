@@ -13,11 +13,9 @@ export function StudioHeader({
   toggle,
   dismiss,
   leave,
-  open,
   onLoad,
   onPreview,
   children,
-  tools,
 }: {
   file: Omit<FileState, "input">;
   input: FileState["input"];
@@ -26,14 +24,11 @@ export function StudioHeader({
   toggle: () => void;
   dismiss: () => void;
   leave: () => void;
-  open: (target: "Story") => void;
   onLoad: () => void;
   onPreview: () => void;
   children: ReactNode;
-  tools: ReactNode;
 }) {
   const { draft } = file;
-  const title = draft.tab || draft.title || "Untitled story";
   return (
     <header className="studio-header">
       <div className="studio-start">
@@ -43,14 +38,13 @@ export function StudioHeader({
         <span className="atlas-wordmark">
           The Story <em>Studio</em>
         </span>
+      </div>
+      <div className="studio-actions">
         <button disabled={!file.canUndo || preview} aria-label="Undo" title="Undo" onClick={file.undo}>
           <Icon name="undo" />
         </button>
-      </div>
-      <div className="studio-actions">
         <button onClick={onPreview} aria-label={preview ? "Edit" : "Preview"} title={preview ? "Edit" : "Preview"}>
           <Icon name={preview ? "edit" : "preview"} />
-          <span>{preview ? "Edit" : "Preview"}</span>
         </button>
         <button
           className="save-story"
@@ -60,7 +54,6 @@ export function StudioHeader({
           onClick={() => file.save()}
         >
           <Icon name="save" />
-          <span>Save</span>
         </button>
         <span className="save-state" role="status">
           {file.busy ? "Saving…" : file.dirty ? "Unsaved" : ""}
@@ -68,17 +61,25 @@ export function StudioHeader({
       </div>
       {children}
       <div className="studio-pop file">
-        <button aria-expanded={expanded} aria-label="Story file" title={title} onClick={toggle}>
-          <span>{title}</span>
+        <input
+          aria-label="Story title"
+          value={draft.title}
+          placeholder="Untitled story"
+          readOnly={preview}
+          onChange={(e) => file.change({ ...draft, title: e.target.value })}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+        />
+        <button aria-expanded={expanded} aria-label="Story file" title="Story file" onClick={toggle}>
           <Icon name="down" />
         </button>
         {expanded && (
           <div className="studio-list">
-            <button onClick={() => open("Story")}>Story details</button>
             <button
               disabled={file.busy}
               onClick={() => {
-                if (file.replace(blankStory())) open("Story");
+                if (file.replace(blankStory())) onLoad();
               }}
             >
               New story
@@ -106,7 +107,6 @@ export function StudioHeader({
           if (source && (await file.read(source))) onLoad();
         }}
       />
-      {tools}
     </header>
   );
 }

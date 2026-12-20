@@ -15,7 +15,7 @@ import { Drawer } from "./Drawer";
 import { RegionEditor } from "./RegionEditor";
 import "./studio.css";
 
-type Panel = "Story" | "Scene" | "Place" | "Route" | "Region" | "Objects" | "Preview";
+type Panel = "Scene" | "Place" | "Route" | "Region" | "Places" | "Routes" | "Regions" | "Preview";
 type Menu = "add" | "scenes" | "file";
 const noop = () => {};
 const titleOf = (s: Scene, i: number) => s.tab || s.title || "Scene " + (i + 1);
@@ -45,7 +45,7 @@ export default function Studio({
   const scene = draft.scenes[index];
   const map = scene.map;
   const [collapsed, setCollapsed] = useState(false);
-  const [panel, setPanel] = useState<Panel>(draft.title ? "Scene" : "Story");
+  const [panel, setPanel] = useState<Panel>("Scene");
   const [menu, setMenu] = useState<Menu | null>(null);
   const [reading, setReading] = useState<boolean | null>(null);
   const [passage, setPassage] = useState("Luke 2");
@@ -179,8 +179,22 @@ export default function Studio({
       routes: routes.filter((r) => !r.includes(id)),
       proposedPlaceIds: map.proposedPlaceIds?.filter((v) => v !== id),
     });
-    open("Objects");
+    open("Scene");
   }
+  const remove =
+    panel === "Place" && ids.includes(selected)
+      ? () => removePlace(selected)
+      : panel === "Route" && routes[objectIndex]
+        ? () => {
+            editMap({ routes: routes.filter((_, i) => i !== objectIndex) });
+            open("Scene");
+          }
+        : panel === "Region" && regions[objectIndex]
+          ? () => {
+              editMap({ regions: regions.filter((_, i) => i !== objectIndex) });
+              open("Scene");
+            }
+          : undefined;
   function addWaypoint() {
     const parts = waypoint.split(",").map((s) => s.trim());
     const [x, y] = parts.map(Number);
@@ -253,7 +267,6 @@ export default function Studio({
         toggle={() => pop("file")}
         dismiss={() => setMenu(null)}
         leave={leave}
-        open={open}
         onLoad={() => {
           setSceneId("");
           open("Scene");
@@ -263,60 +276,6 @@ export default function Studio({
           open(preview ? "Scene" : "Preview");
           setReset((n) => n + 1);
         }}
-        tools={
-          !preview && (
-            <div className="map-tools">
-              <div
-                className="studio-pop"
-                onPointerEnter={(e) => {
-                  if (!mobile && e.pointerType === "mouse" && !menu) setMenu("add");
-                }}
-                onPointerLeave={(e) => {
-                  if (
-                    !mobile &&
-                    e.pointerType === "mouse" &&
-                    menu === "add" &&
-                    !e.currentTarget.contains(document.activeElement)
-                  )
-                    setMenu(null);
-                }}
-              >
-                <button
-                  ref={addButton}
-                  aria-label="Add to map"
-                  title="Add to map"
-                  aria-expanded={menu === "add"}
-                  onClick={() => setMenu(mobile && menu === "add" ? null : "add")}
-                >
-                  <Icon name="plus" />
-                </button>
-                {menu === "add" && (
-                  <div className="studio-list">
-                    {(["Place", "Route", "Region"] as const).map((t) => (
-                      <button key={t} onClick={() => open(t)}>
-                        {t}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <button
-                className="capture"
-                disabled={!ready}
-                aria-label="Capture camera"
-                data-tip="Capture camera"
-                onClick={() => {
-                  if (camera.current) {
-                    editMap({ camera: camera.current() });
-                    setNotice("Camera captured");
-                  }
-                }}
-              >
-                <Icon name="camera" />
-              </button>
-            </div>
-          )
-        }
       >
         <nav className="scene-switch" aria-label="Scene navigation">
           <button aria-label="Previous scene" disabled={!index} onClick={() => go(draft.scenes[index - 1])}>
@@ -438,35 +397,108 @@ export default function Studio({
             if (mobile) setReading(false);
             setMenu(null);
           }}
+          tools={
+            !preview && (
+              <div className="map-tools">
+                {" "}
+                <button
+                  className="capture"
+                  disabled={!ready}
+                  aria-label="Capture camera"
+                  data-tip="Capture camera"
+                  onClick={() => {
+                    if (camera.current) {
+                      editMap({ camera: camera.current() });
+                      setNotice("Camera captured");
+                    }
+                  }}
+                >
+                  <Icon name="camera" />
+                </button>
+                <div
+                  className="studio-pop"
+                  onPointerEnter={(e) => {
+                    if (!mobile && e.pointerType === "mouse" && !menu) setMenu("add");
+                  }}
+                  onPointerLeave={(e) => {
+                    if (
+                      !mobile &&
+                      e.pointerType === "mouse" &&
+                      menu === "add" &&
+                      !e.currentTarget.contains(document.activeElement)
+                    )
+                      setMenu(null);
+                  }}
+                >
+                  <button
+                    ref={addButton}
+                    aria-label="Add to map"
+                    title="Add to map"
+                    aria-expanded={menu === "add"}
+                    onClick={() => setMenu(mobile && menu === "add" ? null : "add")}
+                  >
+                    <Icon name="plus" />
+                  </button>
+                  {menu === "add" && (
+                    <div className="studio-list">
+                      {(["Place", "Route", "Region"] as const).map((t) => (
+                        <button key={t} onClick={() => open(t)}>
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )
+          }
           tabs={
             !preview ? (
               <>
-                {panel === "Story" && <h2>Story</h2>}
-                <button aria-pressed={panel === "Scene"} onClick={() => open("Scene")}>
-                  Notes
-                </button>
-                <button aria-pressed={panel !== "Scene" && panel !== "Story"} onClick={() => open("Objects")}>
-                  Objects
-                </button>
+                {panel === "Scene" ? (
+                  <h2>Notes</h2>
+                ) : (
+                  <button onClick={() => open("Scene")} aria-label="Back to notes" title="Back to notes">
+                    <Icon name="back" />
+                  </button>
+                )}
+                {panel !== "Scene" && <h2>{panel}</h2>}
+                {remove && (
+                  <button
+                    title={"Remove " + panel.toLowerCase()}
+                    aria-label={"Remove " + panel.toLowerCase()}
+                    onClick={remove}
+                  >
+                    <Icon name="trash" />
+                  </button>
+                )}
+                {(["Places", "Routes", "Regions"] as const).map((kind) => (
+                  <button
+                    key={kind}
+                    title={kind}
+                    aria-label={kind}
+                    aria-pressed={panel === kind}
+                    onClick={() => open(kind)}
+                  >
+                    <Icon name={kind === "Places" ? "places" : kind === "Routes" ? "routes" : "regions"} />
+                  </button>
+                ))}
               </>
             ) : undefined
           }
         >
-          {(panel === "Scene" || panel === "Story" || panel === "Preview") && (
+          {(panel === "Scene" || panel === "Preview") && (
             <WritingPanel
               panel={panel}
               draft={draft}
               index={index}
-              change={change}
               edit={edit}
-              goToNotes={() => open("Scene")}
               attach={attach}
               read={read}
               address={address}
               setAddress={setAddress}
             />
           )}
-          {["Region", "Route", "Place"].includes(panel) && <h3>{panel}</h3>}
           {picking && (
             <>
               <p>
@@ -517,7 +549,6 @@ export default function Studio({
                     />{" "}
                     Proposed identification
                   </label>
-                  <button onClick={() => removePlace(place.id)}>Remove place</button>
                 </>
               ) : (
                 <button
@@ -576,21 +607,11 @@ export default function Studio({
                       objectIndex < 0 ? [...routes, route] : routes.map((r, i) => (i === objectIndex ? route : r)),
                     placeIds: [...new Set([...ids, ...route.filter((p) => typeof p === "string")])],
                   });
-                  open("Objects");
+                  open("Scene");
                 }}
               >
                 {objectIndex < 0 ? "Add route" : "Update route"}
               </button>
-              {objectIndex >= 0 && (
-                <button
-                  onClick={() => {
-                    editMap({ routes: routes.filter((_, i) => i !== objectIndex) });
-                    open("Objects");
-                  }}
-                >
-                  Remove route
-                </button>
-              )}
             </>
           )}
           {panel === "Region" && (
@@ -603,49 +624,42 @@ export default function Studio({
                     regions:
                       objectIndex < 0 ? [...regions, region] : regions.map((r, i) => (i === objectIndex ? region : r)),
                   });
-                  open("Objects");
+                  open("Scene");
                 }}
               />
-              {objectIndex >= 0 && (
-                <button
-                  onClick={() => {
-                    editMap({ regions: regions.filter((_, i) => i !== objectIndex) });
-                    open("Objects");
-                  }}
-                >
-                  Remove region
-                </button>
-              )}
             </>
           )}
-          {panel === "Objects" && (
-            <>
-              <button onClick={() => setReset((n) => n + 1)}>Restore scene camera</button>
-              {!ids.length && !routes.length && !regions.length && <p>Use + to add a place, route or region.</p>}
-              {ids.map((id) => (
-                <button
-                  className="result"
-                  key={id}
-                  onClick={() => {
-                    open("Place");
-                    setSelected(id);
-                  }}
-                >
-                  Place · {name(id)}
-                </button>
-              ))}
-              {routes.map((r, i) => (
-                <button className="result" key={i} onClick={() => open("Route", i)}>
-                  Route {i + 1} · {stopName(r[0])} → {stopName(r.at(-1)!)}
-                </button>
-              ))}
-              {regions.map((r, i) => (
-                <button className="result" key={i} onClick={() => open("Region", i)}>
-                  Region · {r.name}
-                </button>
-              ))}
-            </>
+          {panel === "Scene" && map.camera && (
+            <button onClick={() => setReset((n) => n + 1)}>Restore scene camera</button>
           )}
+          {panel === "Places" && !ids.length && <p>Use + to add a place.</p>}
+          {panel === "Routes" && !routes.length && <p>Use + to add a route.</p>}
+          {panel === "Regions" && !regions.length && <p>Use + to add a region.</p>}
+          {panel === "Places" &&
+            ids.map((id) => (
+              <button
+                className="result"
+                key={id}
+                onClick={() => {
+                  open("Place");
+                  setSelected(id);
+                }}
+              >
+                Place · {name(id)}
+              </button>
+            ))}
+          {panel === "Routes" &&
+            routes.map((r, i) => (
+              <button className="result" key={i} onClick={() => open("Route", i)}>
+                Route {i + 1} · {stopName(r[0])} → {stopName(r.at(-1)!)}
+              </button>
+            ))}
+          {panel === "Regions" &&
+            regions.map((r, i) => (
+              <button className="result" key={i} onClick={() => open("Region", i)}>
+                Region · {r.name}
+              </button>
+            ))}
         </Drawer>
       </div>
     </main>
