@@ -111,7 +111,7 @@ export default function StoryAtlas() {
       if (searchOpen) closeSearch();
       else if (catalogOpen) closeCatalog();
     }}>
-      <AtlasMap terrain={preview?.mode === "terrain" ? preview.id : "B"} water={preview?.mode === "water" ? preview.id : "B"} places={places} layerVisibility={controller.layerVisibility} selectedPlace={selectedPlace}
+      <AtlasMap terrain={preview?.mode === "terrain" ? preview.id : "B"} water={preview?.mode === "water" ? preview.id : "A"} places={places} layerVisibility={controller.layerVisibility} selectedPlace={selectedPlace}
         mobile={mobile} zoomCommand={controller.zoomCommand} readingDrawerRef={readingDrawer}
         placeOverlayRef={placeOverlay} anchorPlace={anchorPlace} focusSelectedPlace={controller.focusSelectedPlace}
         scene={mapScene} resetVersion={controller.resetVersion} onMapReady={onMapReady}

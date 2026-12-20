@@ -18,7 +18,7 @@ From zoom 4, MapLibre adds hillshading from [Terrain Tiles on AWS](https://regis
 
 ## Water and the Nile Delta
 
-Open [water comparison](http://localhost:3000/?water=B) and choose Explore the map. The water selector keeps terrain B and preserves the camera. If both parameters are present, water takes precedence. All three options use Ocean depths. Only the deep-water shading opacity changes, down from 94%. B is the default.
+Open [water comparison](http://localhost:3000/?water=A) and choose Explore the map. The water selector keeps terrain B and preserves the camera. If both parameters are present, water takes precedence. All three options use Ocean depths. Only the deep-water shading opacity changes, down from 94%. A is the default.
 
 | Treatment | Nile Delta · desktop | WebKit · iPhone 13 emulation |
 | --- | --- | --- |
