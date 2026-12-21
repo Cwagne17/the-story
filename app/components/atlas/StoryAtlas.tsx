@@ -9,6 +9,7 @@ import { terrainNames, type Terrain } from "../../lib/atlas/mapStyle";
 import { waterNames } from "../../lib/atlas/water";
 import { loadPlaces } from "../../lib/atlas/data";
 import type { BiblicalPlace } from "../../lib/atlas/types";
+import { StudioFeature } from "./StudioFeature";
 import { AtlasIntro } from "./AtlasIntro";
 import { AtlasMap } from "./AtlasMap";
 import { AtlasMobileNav } from "./AtlasMobileNav";
@@ -112,6 +113,11 @@ export default function StoryAtlas() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [studio, menu, searchOpen, closeSearch, scripture, closeScripture, catalogOpen, closePlace, closeStory, scene, selectedPlace]);
 
+  const enterStudio = () => {
+    setMenu(false);
+    controller.explore();
+    setStudio(true);
+  };
   const openMenu = studioEnabled ? () => {
     if (searchOpen) closeSearch();
     setMenu(!menu);
@@ -154,8 +160,10 @@ export default function StoryAtlas() {
         explore={controller.explore} search={openMobileSearch} stories={showReading ? toggleStories : openMenu} />}
       {menu && <div className="studio-menu" data-atlas-overlay role="group" aria-label="Story options">
         <button onClick={() => { setMenu(false); toggleStories(); }}>Stories</button>
-        <button disabled={!places} onClick={() => { setMenu(false); controller.explore(); setStudio(true); }}>Studio</button>
+        <button disabled={!places} onClick={enterStudio}>Studio</button>
       </div>}
+      {studioEnabled && places && !controller.introVisible && !menu && !preview && !searchOpen && !selectedPlace && !showReading &&
+        <StudioFeature open={enterStudio} />}
       {mobile && search.open && <MobileSearchSheet {...search} />}
       {(dataFailed || status !== "ready") && (
         <div className={`atlas-status ${dataFailed || status === "style-error" ? "is-error" : ""}`}

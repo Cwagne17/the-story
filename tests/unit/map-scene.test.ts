@@ -99,3 +99,16 @@ test("region preview fits every polygon and falls back to a label anchor", () =>
   assert.deepEqual(area, { kind: "bounds", bounds: [[35, 31], [39, 36]], maxZoom: 10 });
   assert.deepEqual(regionCamera([35, 32], undefined), { kind: "center", center: [35, 32], zoom: 6 });
 });
+
+test("custom places supply styled pins and route coordinates", () => {
+  const { features } = buildSceneFeatures({
+    ...passageScene,
+    customPlaces: [{ id: "custom-camp", name: "Camp", longitude: 35, latitude: 32 }],
+    placeColors: { "custom-camp": "#da8e98" },
+    routes: [["custom-camp", [36,33]]],
+    routeStyles: [{ line: "solid", color: "#60bab0" }],
+  }, []);
+  assert.deepEqual(features[0].properties, { customId: "custom-camp", name: "Camp", color: "#da8e98" });
+  assert.deepEqual(features[1].geometry, { type: "LineString", coordinates: [[35,32],[36,33]] });
+  assert.deepEqual(features[1].properties, { routeIndex: 0, line: "solid", color: "#60bab0" });
+});

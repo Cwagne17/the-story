@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { STORIES } from "../../app/lib/atlas/stories";
-import { selectedReferences } from "../../app/lib/scripture/selection";
+import { selectedReferences, withoutReference } from "../../app/lib/scripture/selection";
 import { bibleBooks, formatReference, parseReference } from "../../app/lib/scripture/references";
 import { createScriptureProvider, sliceChapter, type Chapter, type Translation } from "../../app/lib/scripture/provider";
 
@@ -128,4 +128,12 @@ test("Studio selection groups adjacent verses without adding gaps or crossing ch
   assert.deepEqual(selectedReferences("Luke", ["3:1","2:7-8","2:1","2:3","2:2","2:8","2:10"]), [
     "Luke 2:1–3", "Luke 2:7–8", "Luke 2:10", "Luke 3:1"
   ]);
+});
+
+test("removing a reference clears only overlapping verse highlights", () => {
+  const id = parseReference("Luke 2:1")!.book.id;
+  const keep = { [`bsb/${id}/2:4`]: "Gold", "bsb/other/2:1": "Rose" };
+  assert.deepEqual(withoutReference({
+    ...keep, [`bsb/${id}/2:1`]: "Sky", [`web/${id}/2:2-3`]: "Gold",
+  }, "Luke 2:1–2"), keep);
 });

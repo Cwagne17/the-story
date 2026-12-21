@@ -1108,13 +1108,18 @@
   margin-top: 6px;
   font-size: 13px;
 }
-.studio .drawer-body .delete-object {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #eab191;
-  border: 1px solid var(--atlas-border);
-}
+.studio .drawer-heading .delete-object{color:#eab191;margin-left:6px}
+.studio .swatches[data-marker]{grid-template-columns:repeat(9,1fr);gap:5px}
+.studio .place-edit > *+* {margin-top:16px}
+.studio .place-edit input[readonly] {background:transparent;color:var(--atlas-text-secondary);border-color:var(--atlas-border)}
+.studio .place-edit h3,.studio .drawer-body>h3 {font-size:21px}
+.studio .route-style,.studio .place-edit h3 {border-block:1px solid var(--atlas-border);padding-block:18px}
+.studio .route-style [role=group] {display:flex;gap:10px;margin-top:16px}
+.studio .route-style button[aria-pressed] {border:1px solid var(--atlas-border)}
+.studio .route-style [role=group] button {display:flex;align-items:center;justify-content:center;gap:10px;flex:1}
+.route-style button span {width:30px;border-top-width:2px}
+.studio .route-style button[aria-pressed=true]{border-color:var(--atlas-gold)}
+.studio .lookup button[aria-label]{display:grid;place-items:center}
 .studio .scene-description {
   min-height: clamp(260px, 36dvh, 520px);
 }

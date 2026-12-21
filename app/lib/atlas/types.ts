@@ -57,7 +57,13 @@ export type AtlasSceneRegion = {
   area?: { type: "Polygon"; coordinates: AtlasCoordinate[][] } | { type: "MultiPolygon"; coordinates: AtlasCoordinate[][][] };
 };
 
+export type ScenePlace = Pick<BiblicalPlace, "id" | "name" | "longitude" | "latitude">;
+export type RouteStyle = { color: string; line: "solid" | "dotted" };
+
 export type AtlasMapScene = {
+  customPlaces?: readonly ScenePlace[];
+  placeColors?: Readonly<Record<string, string>>;
+  routeStyles?: readonly RouteStyle[];
   camera: AtlasSceneCamera;
   hiddenLayers?: readonly (keyof AtlasLayerVisibility)[];
   placeIds?: readonly string[];
@@ -73,6 +79,7 @@ export type AtlasMapScene = {
 
 
 export type StudioHit = {
+  customId?: string;
   coordinate: AtlasCoordinate;
   route?: number;
   region?: number;

@@ -15,6 +15,7 @@ export function StudioHeader({
   leave,
   onLoad,
   onPreview,
+  returnToScene,
   children,
 }: {
   file: Omit<FileState, "input">;
@@ -26,6 +27,7 @@ export function StudioHeader({
   leave: () => void;
   onLoad: () => void;
   onPreview: () => void;
+  returnToScene: () => void;
   children: ReactNode;
 }) {
   const { draft } = file;
@@ -42,6 +44,9 @@ export function StudioHeader({
       <div className="studio-actions">
         <button disabled={!file.canUndo || preview} aria-label="Undo" title="Undo" onClick={file.undo}>
           <Icon name="undo" />
+        </button>
+        <button aria-label="Return to scene view" title="Return to scene view" onClick={returnToScene}>
+          <Icon name="frame" />
         </button>
         <button onClick={onPreview} aria-label={preview ? "Edit" : "Preview"} title={preview ? "Edit" : "Preview"}>
           <Icon name={preview ? "edit" : "preview"} />

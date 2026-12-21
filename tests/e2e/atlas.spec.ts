@@ -697,8 +697,15 @@ test("Studio edits, previews and reopens local stories", async ({page,isMobile},
   await click("Routes");
   await page.getByRole("button",{name:/Judean journey/}).click();
   await expect(page.getByLabel("Route label")).toHaveValue("Judean journey");
+  await click("Solid");
+  await click("Teal");
+  await expect(button("Update route")).toHaveCount(0);
   await click("Places");
   await expect(page.locator(".place-table button")).toHaveCount(2);
+  await page.locator(".place-table button").first().click();
+  await expect(page.getByLabel("Find a place")).toHaveCount(0);
+  await expect(page.getByLabel("Latitude",{exact:true})).not.toBeEditable();
+  await click("Rose");
   await click("Add to map");
   await click("Region");
   await page.getByLabel("Label",{exact:true}).fill("Example region");
@@ -726,6 +733,8 @@ test("Studio edits, previews and reopens local stories", async ({page,isMobile},
   expect(data.scenes[0].routeLabels).toEqual(["Judean journey"]);
   expect(Object.keys(data.scenes[0].highlights)).toHaveLength(2);
   expect(data.scenes[0].map.routes[0]).toHaveLength(2);
+  expect(data.scenes[0].map.routeStyles).toEqual([{line:"solid", color:"#60bab0"}]);
+  expect(Object.values(data.scenes[0].map.placeColors)).toContain("#da8e98");
   expect(data.scenes[0].map.regions[0].color).toBe("#d47c58");
   await click("Story file");
   await expect(button("Jesus’s Birth")).toHaveCount(0);
@@ -809,9 +818,10 @@ test("Studio selects authored objects directly on the map",async ({page},info)=>
   await selectCenter("Remove place");
   await click("Add to map");
   await click("Route");
-  for(const coord of ["33,32.5","39,32.5"]){
+  for(const coord of ["32.5,33","32.5,39"]){
     await page.getByLabel("Waypoint coordinates").fill(coord);
-    await click("Waypoint");
+    if (coord.endsWith("33")) await page.getByLabel("Waypoint coordinates").press("Enter");
+    else await click("Add waypoint");
   }
   await click("Add route");
   await selectCenter("Remove route");
@@ -825,4 +835,27 @@ test("Studio selects authored objects directly on the map",async ({page},info)=>
   await selectCenter("Remove region");
   await click("Regions");
   await expect(page.getByText("Use + to add a region.")).toBeVisible();
+});
+
+test("Studio remembers introduction dismissal and edits a custom place", async ({page}, info) => {
+  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO !== "1" || !["desktop-chromium","iphone-webkit"].includes(info.project.name));
+  const button = (name: string) => page.getByRole("button", {name, exact:true});
+  await explore(page);
+  await button("Dismiss Studio introduction").click();
+  await explore(page);
+  await expect(button("Open Studio")).toHaveCount(0);
+  await page.evaluate(() => sessionStorage.removeItem("the-story:studio-intro:0.3"));
+  await explore(page);
+  await button("Open Studio").click();
+  await button("Add to map").click();
+  await button("Place").click();
+  await map(page).click({position: info.project.name === "iphone-webkit" ? {x:170,y:255} : {x:520,y:370}});
+  await expect(button("Remove place")).toBeVisible();
+  await page.getByLabel("Label",{exact:true}).fill("Camp");
+  await page.getByLabel("Latitude",{exact:true}).fill("32.4");
+  await button("Rose").click();
+  await button("Places").click();
+  await page.locator(".place-table button").filter({hasText:"Camp"}).click();
+  await expect(page.getByLabel("Latitude",{exact:true})).toHaveValue("32.4");
+  await expect(button("Rose")).toHaveAttribute("aria-pressed","true");
 });

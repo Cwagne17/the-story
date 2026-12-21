@@ -76,11 +76,14 @@ export function useStoryFile(placeIds: ReadonlySet<string>) {
     try {
       if (source.size > 8_000_000) throw Error();
       const next = storySchema.parse(JSON.parse(await source.text()));
-      const missing = next.scenes.some(
-        ({ map }) =>
-          map.placeIds?.some((id) => !placeIds.has(id)) ||
-          map.routes?.some((segment) => segment.some((stop) => typeof stop === "string" && !placeIds.has(stop))),
-      );
+      const missing = next.scenes.some(({ map }) => {
+        const customIds = new Set(map.customPlaces?.map((p) => p.id));
+        const unknown = (id: string) => !placeIds.has(id) && !customIds.has(id);
+        return (
+          map.placeIds?.some(unknown) ||
+          map.routes?.some((segment) => segment.some((stop) => typeof stop === "string" && unknown(stop)))
+        );
+      });
       if (missing) {
         setNotice("This file references a place outside the atlas.");
         return false;

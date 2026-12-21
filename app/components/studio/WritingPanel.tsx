@@ -1,3 +1,5 @@
+import { withoutReference } from "../../lib/scripture/selection";
+import { Icon } from "./Icon";
 import type { Draft, Scene } from "../../lib/studio/story";
 import { ScenePreview } from "./ScenePreview";
 
@@ -57,7 +59,9 @@ export function WritingPanel({
             }}
           >
             <input aria-label="Scripture reference" value={address} onChange={(e) => setAddress(e.target.value)} />
-            <button>Attach</button>
+            <button aria-label="Attach reference" title="Attach reference">
+              <Icon name="plus" />
+            </button>
           </form>
         </>
       )}
@@ -69,7 +73,12 @@ export function WritingPanel({
             {!preview && (
               <button
                 aria-label={"Remove " + ref}
-                onClick={() => edit({ references: scene.references.filter((_, j) => i !== j) })}
+                onClick={() =>
+                  edit({
+                    highlights: withoutReference(scene.highlights, ref),
+                    references: scene.references.filter((_, j) => i !== j),
+                  })
+                }
               >
                 ×
               </button>

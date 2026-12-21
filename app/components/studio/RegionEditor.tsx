@@ -1,3 +1,4 @@
+import { ColorPicker } from "./ColorPicker";
 import { useState } from "react";
 import { STORIES } from "../../lib/atlas/stories";
 import type { AtlasSceneRegion } from "../../lib/atlas/types";
@@ -118,24 +119,7 @@ export function RegionEditor({
           />
         </>
       )}
-      <fieldset>
-        <legend>Overlay color</legend>
-        <div className="swatches">
-          {Object.entries(colors).map(([title, value]) => (
-            <button
-              key={value}
-              type="button"
-              title={title}
-              aria-label={title}
-              aria-pressed={value === color}
-              style={{ backgroundColor: value }}
-              onClick={() => update({ color: value })}
-            >
-              {value === color ? "✓" : ""}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <ColorPicker overlay value={color} change={(color) => update({ color })} />
       {error && <p role="alert">{error}</p>}
       {!region && <button className="primary">Add region</button>}
     </form>

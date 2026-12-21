@@ -117,10 +117,11 @@ export function useAtlasMap({
     if (editing) {
       const { x, y } = event.point;
       const features = map.queryRenderedFeatures([[x - 5, y - 5], [x + 5, y + 5]], {
-        layers: ["story-journey", "story-region-highlights", "studio-areas", "story-regions"],
+        layers: ["story-journey", "studio-solid", "studio-dotted", "studio-pins", "studio-pin-labels", "story-region-highlights", "studio-areas", "story-regions"],
       });
       for (const { layer, properties } of features) {
-        if (layer.id === "story-journey") hit.route ??= properties.routeIndex;
+        if (layer.id === "studio-pins" || layer.id === "studio-pin-labels") hit.customId ??= properties.customId;
+        else if (layer.id === "studio-solid" || layer.id === "studio-dotted" || layer.id === "story-journey") hit.route ??= properties.routeIndex;
         else if (layer.id === "studio-areas") hit.region ??= properties.areaIndex;
         else hit.region ??= scene?.regions?.findIndex((region) => layer.id === "story-regions"
           ? region.name === properties.name : region.shapePlaceId === properties.placeId);
@@ -215,7 +216,10 @@ export function useAtlasMap({
     show("story-river-labels", visibility.labels);
     show(storyLabels, !!scene && visibility.labels);
     const proposed: ExpressionSpecification = ["in", ["get", "id"], ["literal", scene?.proposedPlaceIds ?? []]];
-    map.setPaintProperty(storyPoints, "circle-color", ["case", proposed, "#594631", "#f2d69a"]);
+    const color: ExpressionSpecification = ["case", proposed, "#594631", "#f2d69a"];
+    const [firstTint, ...tints] = Object.entries(scene?.placeColors ?? {});
+    map.setPaintProperty(storyPoints, "circle-color", firstTint
+      ? ["match", ["get","id"], ...firstTint, ...tints.flat(), color] : color);
     map.setPaintProperty(storyPoints, "circle-stroke-color", ["case", proposed, "#f2d69a", "#17110c"]);
     const sceneFilter: ExpressionSpecification = ["in", ["get", "id"], ["literal", scene?.placeIds ?? []]];
     map.setFilter(storyPoints, sceneFilter);
