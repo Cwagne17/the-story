@@ -83,6 +83,8 @@ export const storySchema = z
           tab: text,
           chapter: text,
           body: text,
+          routeLabels: z.array(text).optional(),
+          highlights: z.record(z.string(),z.string().regex(/^#[a-f0-9]{6}$/i)).optional(),
           references: z.array(text.max(120).refine((v) => !!parseReference(v))),
           map: mapSchema,
         }),

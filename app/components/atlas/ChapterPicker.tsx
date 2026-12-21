@@ -23,7 +23,8 @@ export function ChapterPicker({
   useEffect(() => {
     if (!open) return;
     let current = true;
-    if (!compact) search.current?.focus();
+    search.current?.focus({ preventScroll: true });
+    search.current?.select();
     scriptureProvider
       .translations()
       .then((list) => {
@@ -38,11 +39,13 @@ export function ChapterPicker({
   }, [edition, open, compact]);
   const reference = parseReference(query);
   const term = query.toLowerCase().replace(/\s/g, "");
-  const matches = bibleBooks.filter((book) =>
-    reference
-      ? book.id === reference.book.id
-      : book.name.toLowerCase().replace(/\s/g, "").includes(term) || book.id.includes(term),
-  );
+  const matches = !term
+    ? []
+    : bibleBooks.filter((book) =>
+        reference
+          ? book.id === reference.book.id
+          : book.name.toLowerCase().replace(/\s/g, "").includes(term) || book.id.includes(term),
+      );
   function close() {
     setOpen(false);
     requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
@@ -59,14 +62,13 @@ export function ChapterPicker({
         ref={trigger}
         aria-expanded={open}
         onClick={() => {
-          setQuery("");
-          setExpanded("");
+          setQuery(label);
+          setExpanded(parseReference(label)?.book.id ?? "");
           setFailed(false);
           setOpen(true);
         }}
       >
         {label}
-        <span aria-hidden>⌄</span>
       </button>
       {open && (
         <div
@@ -107,7 +109,7 @@ export function ChapterPicker({
           </form>
           <div className="book-results">
             {failed && <p role="alert">Could not load books. Reopen to try again.</p>}
-            {!matches.length && <p role="status">No matching book</p>}
+            {term && !matches.length && <p role="status">No matching book</p>}
             {matches.map((book) => {
               const visible = !compact || expanded === book.id;
               return (

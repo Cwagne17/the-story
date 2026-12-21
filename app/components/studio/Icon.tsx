@@ -1,4 +1,5 @@
 const paths = {
+  target: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 1v5m0 12v5M1 12h5m12 0h5M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
   scene: "M5 3h14v18H5zM9 8h6M9 12h6M9 16h4",
   copy: "M9 9h12v12H9zM15 6V3H3v12h3",
   up: "m5 15 7-7 7 7",

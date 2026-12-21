@@ -657,26 +657,48 @@ test("Studio edits, previews and reopens local stories", async ({page,isMobile},
   await click("Open editor");
   await expect(page.getByLabel("Scene name")).toHaveValue("The first scene");
   await page.getByLabel("Tab name").fill("First");
-  await page.getByLabel("Scene text").fill("**Notes** [Source](https://example.org)");
+  await page.getByLabel("Description").fill("**Notes** [Source](https://example.org)");
   await click("Bible");
-  await click("+ Attach Luke 2");
+  const verse=(number:number)=>page.locator('[data-address="2:'+number+'"]').first();
+  if(!isMobile){
+    const note=page.locator(".verse-note").first();
+    await note.hover();
+    await expect(note.getByRole("tooltip")).toBeVisible();
+    await page.mouse.move(600,300);
+  }
+  await verse(1).click();
+  await verse(2).press("Enter");
+  await expect(verse(1)).toHaveAttribute("aria-pressed","true");
+  await click("Highlight Gold");
+  await expect(button("Highlight Gold")).toHaveAttribute("aria-pressed","true");
+  await click("Add reference");
+  await expect(verse(2)).toHaveAttribute("aria-pressed","false");
   await page.locator(".chapter-trigger").click();
+  await expect(page.getByLabel("Bible passage")).toHaveValue("Luke 2");
+  await page.getByLabel("Bible passage").fill("");
+  await expect(page.locator(".book-results button")).toHaveCount(0);
   await page.getByLabel("Bible passage").fill("Cor");
   if(isMobile) await click("1 Corinthians");
   else await expect(button("2 Corinthians 13")).toBeVisible();
   await click("1 Corinthians 13");
-  await expect(button("+ Attach 1 Corinthians 13")).toBeVisible();
+  await expect(button("1 Corinthians 13")).toBeVisible();
   await click("Next chapter");
-  await expect(button("+ Attach 1 Corinthians 14")).toBeVisible();
+  await expect(button("1 Corinthians 14")).toBeVisible();
   await click("Collapse Bible");
   await click("Capture camera");
   await click("Add to map");
   await click("Route");
+  await page.getByLabel("Route label").fill("Judean journey");
   for(const name of ["Nazareth","Bethlehem"]){
     await page.getByLabel("Find a place").fill(name);
     await page.locator(".result").first().click();
   }
   await click("Add route");
+  await click("Routes");
+  await page.getByRole("button",{name:/Judean journey/}).click();
+  await expect(page.getByLabel("Route label")).toHaveValue("Judean journey");
+  await click("Places");
+  await expect(page.locator(".place-table button")).toHaveCount(2);
   await click("Add to map");
   await click("Region");
   await page.getByLabel("Label",{exact:true}).fill("Example region");
@@ -695,12 +717,14 @@ test("Studio edits, previews and reopens local stories", async ({page,isMobile},
   await click("Previous scene");
   await click("Preview");
   await expect(page.getByRole("link",{name:"Source"})).toHaveAttribute("href","https://example.org");
-  await expect(button("Luke 2")).toBeVisible();
+  await expect(button("Luke 2:1–2")).toBeVisible();
   const download=page.waitForEvent("download");
   await click("Save");
   const path=await (await download).path();
   const data=JSON.parse(await readFile(path,"utf8"));
   expect(data.scenes).toHaveLength(2);
+  expect(data.scenes[0].routeLabels).toEqual(["Judean journey"]);
+  expect(Object.keys(data.scenes[0].highlights)).toHaveLength(2);
   expect(data.scenes[0].map.routes[0]).toHaveLength(2);
   expect(data.scenes[0].map.regions[0].color).toBe("#d47c58");
   await click("Story file");
@@ -751,7 +775,10 @@ test("Studio reuses the saved file and refuses to overwrite external edits", asy
   await page.reload();
   await click("Stories & timeline");
   await click("Studio");
-  await expect(page.getByText("Draft restored")).toBeVisible();
+  const restored=page.getByText("Draft restored");
+  await expect(restored).toBeVisible();
+  const box=await restored.boundingBox();
+  expect(Math.abs(box!.x+box!.width/2-page.viewportSize()!.width/2)).toBeLessThan(1);
 
   await expect(title).toHaveValue("Third");
 });
@@ -778,7 +805,7 @@ test("Studio selects authored objects directly on the map",async ({page},info)=>
   await expect(button("Remove place")).toBeVisible();
   await expect(button("Add place")).toHaveCount(0);
   await click("Scene details");
-  await click("Restore scene camera");
+  await click("Return to scene view");
   await selectCenter("Remove place");
   await click("Add to map");
   await click("Route");
@@ -794,7 +821,7 @@ test("Studio selects authored objects directly on the map",async ({page},info)=>
   await page.getByLabel("GeoJSON area").fill('{"type":"Polygon","coordinates":[[[33,30],[39,30],[39,35],[33,35],[33,30]]]}');
   await click("Add region");
   await click("Scene details");
-  await click("Restore scene camera");
+  await click("Return to scene view");
   await selectCenter("Remove region");
   await click("Regions");
   await expect(page.getByText("Use + to add a region.")).toBeVisible();

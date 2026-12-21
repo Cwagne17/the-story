@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { STORIES } from "../../app/lib/atlas/stories";
+import { selectedReferences } from "../../app/lib/scripture/selection";
 import { bibleBooks, formatReference, parseReference } from "../../app/lib/scripture/references";
 import { createScriptureProvider, sliceChapter, type Chapter, type Translation } from "../../app/lib/scripture/provider";
 
@@ -121,4 +122,10 @@ test("the provider loads only requested chapters, shares requests, retries failu
   assert.equal(requests.filter((path) => path === "bsb/gen/2.json").length, 2);
   await assert.rejects(provider.passage("web", parseReference("Genesis 51")!), RangeError);
   assert.ok(!requests.includes("web/gen/51.json"));
+});
+
+test("Studio selection groups adjacent verses without adding gaps or crossing chapters", () => {
+  assert.deepEqual(selectedReferences("Luke", ["3:1","2:7-8","2:1","2:3","2:2","2:8","2:10"]), [
+    "Luke 2:1–3", "Luke 2:7–8", "Luke 2:10", "Luke 3:1"
+  ]);
 });
