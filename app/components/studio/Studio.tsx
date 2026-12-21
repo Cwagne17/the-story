@@ -1,11 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRegionAreas } from "../../hooks/useRegionAreas";
+import { regionCamera } from "../../lib/atlas/mapScene";
 import { WritingPanel } from "./WritingPanel";
 import { useStoryFile } from "../../hooks/useStoryFile";
-import { DEFAULT_LAYER_VISIBILITY } from "../../lib/atlas/constants";
+import { DEFAULT_LAYER_VISIBILITY, STORY_HIDDEN_LAYERS } from "../../lib/atlas/constants";
 import { StudioHeader } from "./StudioHeader";
-import type { AtlasCoordinate, AtlasMapScene, AtlasSceneCamera, BiblicalPlace, StudioHit } from "../../lib/atlas/types";
+import type {
+  AtlasCoordinate,
+  AtlasSceneRegion,
+  AtlasMapScene,
+  AtlasSceneCamera,
+  BiblicalPlace,
+  StudioHit,
+} from "../../lib/atlas/types";
 import { formatReference, parseReference } from "../../lib/scripture/references";
 import { blankScene, type Scene } from "../../lib/studio/story";
 import { AtlasMap } from "../atlas/AtlasMap";
@@ -17,6 +26,16 @@ import "./studio.css";
 
 type Panel = "Scene" | "Place" | "Route" | "Region" | "Places" | "Routes" | "Regions" | "Preview";
 type Menu = "add" | "scenes" | "file";
+const icons = {
+  Scene: "scene",
+  Place: "places",
+  Route: "routes",
+  Region: "regions",
+  Places: "places",
+  Routes: "routes",
+  Regions: "regions",
+} as const;
+type View = { panel: Panel; index: number; selected: string; query: string; route: (string | AtlasCoordinate)[] };
 const noop = () => {};
 const titleOf = (s: Scene, i: number) => s.tab || s.title || "Scene " + (i + 1);
 const move = <T,>(list: readonly T[], from: number, to: number) => {
@@ -55,6 +74,14 @@ export default function Studio({
   const [selected, setSelected] = useState("");
   const [objectIndex, setObjectIndex] = useState(-1);
   const [route, setRoute] = useState<(string | AtlasCoordinate)[]>([]);
+  const [history, setHistory] = useState<View[]>([]);
+  const [undoVersion, setUndoVersion] = useState(0);
+  const [pendingRegion, setPendingRegion] = useState<AtlasSceneRegion>();
+  const [focus, setFocus] = useState<AtlasSceneCamera>();
+  const areaOf = useRegionAreas();
+  function locateRegion(region: AtlasSceneRegion) {
+    setFocus(regionCamera(region.anchor, areaOf(region)));
+  }
   const [reset, setReset] = useState(0);
 
   const camera = useRef<(() => AtlasSceneCamera) | null>(null);
@@ -69,16 +96,19 @@ export default function Studio({
   const ids = map.placeIds ?? [];
   const preview = panel === "Preview";
   const picking = panel === "Place" || panel === "Route";
-  const display = picking
-    ? {
+  const stops = panel === "Route" ? route.filter((p) => typeof p === "string") : [];
+  const display: AtlasMapScene = preview
+    ? map
+    : {
         ...map,
-        hiddenLayers: [],
+        hiddenLayers: STORY_HIDDEN_LAYERS,
+        placeIds: stops.length ? [...new Set([...ids, ...stops])] : ids,
+        regions: pendingRegion ? [...regions, pendingRegion] : regions,
         routes:
           panel === "Route"
-            ? [...(map.routes ?? []).filter((_, i) => i !== objectIndex), ...(route.length > 1 ? [route] : [])]
-            : map.routes,
-      }
-    : map;
+            ? [...routes.filter((_, i) => i !== objectIndex), ...(route.length > 1 ? [route] : [])]
+            : routes,
+      };
 
   useEffect(() => {
     const title = document.title;
@@ -108,20 +138,34 @@ export default function Studio({
   function editMap(patch: Partial<AtlasMapScene>) {
     edit({ map: { ...map, ...patch } });
   }
-  function open(panel: Panel, i = -1) {
+  function open(next: Panel, i = -1, remember = true) {
+    if (!remember || next === "Preview") setHistory([]);
+    else if (remember && (next !== panel || i !== objectIndex))
+      setHistory((h) => [...h.slice(-19), { panel, index: objectIndex, selected, query, route }]);
+    setPendingRegion(undefined);
+    if (next === "Region" && regions[i]) locateRegion(regions[i]);
     setCollapsed(false);
     setMenu(null);
-    setPanel(panel);
+    setPanel(next);
     setObjectIndex(i);
     setWaypoint("");
     setQuery("");
     setSelected("");
-    if (panel === "Route") setRoute([...(routes[i] ?? [])]);
-    if (mobile && panel && reading) setReading(false);
+    if (next === "Route") setRoute([...(routes[i] ?? [])]);
+    if (mobile && reading) setReading(false);
+  }
+  function back() {
+    const last = history.at(-1);
+    if (!last) return open("Scene", -1, false);
+    open(last.panel, last.index, false);
+    setHistory(history.slice(0, -1));
+    setSelected(last.selected);
+    setQuery(last.query);
+    setRoute(last.route);
   }
   function go(s: Scene) {
     setSceneId(s.id);
-    open(preview ? "Preview" : "Scene");
+    open(preview ? "Preview" : "Scene", -1, false);
     if (collapsed) setCollapsed(true);
   }
   function insert(copy = false) {
@@ -147,12 +191,14 @@ export default function Studio({
     if (!scene.references.includes(reference)) edit({ references: [...scene.references, reference] });
     setNotice("Attached " + reference);
   }
-  function pick(p: BiblicalPlace) {
+  function pick(p: BiblicalPlace, locate = true) {
+    if (locate) setFocus({ kind: "center", center: [p.longitude, p.latitude], zoom: 5.5 });
     if (panel === "Route") {
       setRoute([...route, p.id]);
       setQuery("");
       return;
     }
+    if (!ids.includes(p.id)) editMap({ placeIds: [...ids, p.id] });
     setSelected(p.id);
     setQuery("");
   }
@@ -160,13 +206,13 @@ export default function Studio({
     setMenu(null);
     if (preview || (mobile && reading)) return;
     if (panel === "Route") {
-      if (place) pick(place);
+      if (place) pick(place, false);
       else setRoute([...route, hit.coordinate]);
     } else if (place && (ids.includes(place.id) || panel === "Place")) {
       open("Place");
-      pick(place);
+      pick(place, false);
     } else if (hit.route !== undefined) open("Route", hit.route);
-    else if (hit.region !== undefined && hit.region >= 0) open("Region", hit.region);
+    else if (hit.region !== undefined && hit.region >= 0 && hit.region < regions.length) open("Region", hit.region);
   }
   function removePlace(id: string) {
     if (
@@ -179,7 +225,7 @@ export default function Studio({
       routes: routes.filter((r) => !r.includes(id)),
       proposedPlaceIds: map.proposedPlaceIds?.filter((v) => v !== id),
     });
-    open("Scene");
+    open("Scene", -1, false);
   }
   const remove =
     panel === "Place" && ids.includes(selected)
@@ -187,12 +233,12 @@ export default function Studio({
       : panel === "Route" && routes[objectIndex]
         ? () => {
             editMap({ routes: routes.filter((_, i) => i !== objectIndex) });
-            open("Scene");
+            open("Scene", -1, false);
           }
         : panel === "Region" && regions[objectIndex]
           ? () => {
               editMap({ regions: regions.filter((_, i) => i !== objectIndex) });
-              open("Scene");
+              open("Scene", -1, false);
             }
           : undefined;
   function addWaypoint() {
@@ -256,12 +302,20 @@ export default function Studio({
         onBaseStyleError={failMap}
         onExplore={noop}
         onMapTap={tap}
+        editorFocus={focus}
         captureRef={camera}
         editing={!preview}
       />
       <StudioHeader
         input={input}
-        file={file}
+        file={{
+          ...file,
+          undo: () => {
+            file.undo();
+            setUndoVersion((v) => v + 1);
+            setPendingRegion(undefined);
+          },
+        }}
         preview={preview}
         expanded={menu === "file"}
         toggle={() => pop("file")}
@@ -269,11 +323,11 @@ export default function Studio({
         leave={leave}
         onLoad={() => {
           setSceneId("");
-          open("Scene");
+          open("Scene", -1, false);
           setReset((n) => n + 1);
         }}
         onPreview={() => {
-          open(preview ? "Scene" : "Preview");
+          open(preview ? "Scene" : "Preview", -1, false);
           setReset((n) => n + 1);
         }}
       >
@@ -284,6 +338,7 @@ export default function Studio({
           <div className="studio-pop">
             <input
               aria-label="Scene title"
+              onDoubleClick={(e) => e.currentTarget.select()}
               readOnly={preview}
               value={scene.title}
               placeholder={"Scene " + (index + 1)}
@@ -304,21 +359,29 @@ export default function Studio({
               <div className="studio-list">
                 {draft.scenes.map((s, i) => (
                   <button key={s.id} aria-current={s === scene} onClick={() => go(s)}>
-                    {i + 1}. {s.chapter && s.chapter + " · "}
+                    {s.chapter && s.chapter + " · "}
                     {titleOf(s, i)}
                   </button>
                 ))}
                 {!preview && (
                   <>
-                    <button onClick={() => insert()}>New scene</button>
-                    <button onClick={() => insert(true)}>Duplicate scene</button>
+                    <hr />
+                    <button onClick={() => insert()}>
+                      <Icon name="plus" />
+                      New scene
+                    </button>
+                    <button onClick={() => insert(true)}>
+                      <Icon name="copy" />
+                      Duplicate scene
+                    </button>
                     {[-1, 1].map((d) => (
                       <button
                         key={d}
                         disabled={!draft.scenes[index + d]}
                         onClick={() => change({ ...draft, scenes: move(draft.scenes, index, index + d) })}
                       >
-                        {d < 0 ? "Move earlier" : "Move later"}
+                        <Icon name={d < 0 ? "up" : "down"} />
+                        {d < 0 ? "Move up" : "Move down"}
                       </button>
                     ))}
                     <button
@@ -330,6 +393,7 @@ export default function Studio({
                         go(scenes[Math.max(0, index - 1)]);
                       }}
                     >
+                      <Icon name="trash" />
                       Delete scene
                     </button>
                   </>
@@ -353,22 +417,14 @@ export default function Studio({
       )}
       <div ref={panels}>
         <Drawer side="left" title="Bible" hidden={!reading} toggle={toggleBible}>
-          <form
-            className="lookup"
-            onSubmit={(e) => {
-              e.preventDefault();
-              read(address);
-            }}
-          >
-            <input aria-label="Bible passage" value={address} onChange={(e) => setAddress(e.target.value)} />
-            <button>Read</button>
-          </form>
           {reading !== null ? (
             <ScriptureReader
               key={passage}
               value={passage}
               fromPlace={false}
               mobile={false}
+              onRead={read}
+              compactBooks={mobile}
               onClose={closeBible}
               onAttach={preview ? undefined : attach}
               onFind={
@@ -443,6 +499,7 @@ export default function Studio({
                     <div className="studio-list">
                       {(["Place", "Route", "Region"] as const).map((t) => (
                         <button key={t} onClick={() => open(t)}>
+                          <Icon name={icons[t]} />
                           {t}
                         </button>
                       ))}
@@ -455,14 +512,12 @@ export default function Studio({
           tabs={
             !preview ? (
               <>
-                {panel === "Scene" ? (
-                  <h2>Notes</h2>
-                ) : (
-                  <button onClick={() => open("Scene")} aria-label="Back to notes" title="Back to notes">
+                {history.length > 0 && (
+                  <button onClick={back} aria-label="Previous view" title="Previous view">
                     <Icon name="back" />
                   </button>
                 )}
-                {panel !== "Scene" && <h2>{panel}</h2>}
+                <h2>{panel === "Scene" ? "Scene details" : panel}</h2>
                 {remove && (
                   <button
                     title={"Remove " + panel.toLowerCase()}
@@ -472,15 +527,15 @@ export default function Studio({
                     <Icon name="trash" />
                   </button>
                 )}
-                {(["Places", "Routes", "Regions"] as const).map((kind) => (
+                {(["Scene", "Places", "Routes", "Regions"] as const).map((kind) => (
                   <button
                     key={kind}
-                    title={kind}
-                    aria-label={kind}
+                    title={kind === "Scene" ? "Scene details" : kind}
+                    aria-label={kind === "Scene" ? "Scene details" : kind}
                     aria-pressed={panel === kind}
                     onClick={() => open(kind)}
                   >
-                    <Icon name={kind === "Places" ? "places" : kind === "Routes" ? "routes" : "regions"} />
+                    <Icon name={icons[kind]} />
                   </button>
                 ))}
               </>
@@ -504,7 +559,7 @@ export default function Studio({
               <p>
                 {panel === "Route"
                   ? "Choose stops or tap empty map locations for waypoints."
-                  : "Select a map pin or search for a place."}
+                  : "Select a search result to add it to this scene."}
               </p>
               <input
                 type="search"
@@ -526,7 +581,7 @@ export default function Studio({
               <p>
                 {place.modernName} · {place.latitude.toFixed(3)}, {place.longitude.toFixed(3)}
               </p>
-              {ids.includes(place.id) ? (
+              {ids.includes(place.id) && (
                 <>
                   <label>
                     Display name
@@ -550,16 +605,6 @@ export default function Studio({
                     Proposed identification
                   </label>
                 </>
-              ) : (
-                <button
-                  className="primary"
-                  onClick={() => {
-                    editMap({ placeIds: [...ids, place.id] });
-                    setNotice("Place added");
-                  }}
-                >
-                  Add place
-                </button>
               )}
             </>
           )}
@@ -607,7 +652,7 @@ export default function Studio({
                       objectIndex < 0 ? [...routes, route] : routes.map((r, i) => (i === objectIndex ? route : r)),
                     placeIds: [...new Set([...ids, ...route.filter((p) => typeof p === "string")])],
                   });
-                  open("Scene");
+                  open("Scene", -1, false);
                 }}
               >
                 {objectIndex < 0 ? "Add route" : "Update route"}
@@ -617,14 +662,16 @@ export default function Studio({
           {panel === "Region" && (
             <>
               <RegionEditor
-                key={objectIndex}
+                key={objectIndex + ":" + undoVersion}
                 region={regions[objectIndex]}
+                preview={setPendingRegion}
+                locate={locateRegion}
                 save={(region) => {
-                  editMap({
-                    regions:
-                      objectIndex < 0 ? [...regions, region] : regions.map((r, i) => (i === objectIndex ? region : r)),
-                  });
-                  open("Scene");
+                  if (objectIndex < 0 || !regions[objectIndex]) {
+                    editMap({ regions: [...regions, region] });
+                    setPendingRegion(undefined);
+                    setObjectIndex(regions.length);
+                  } else editMap({ regions: regions.map((r, i) => (i === objectIndex ? region : r)) });
                 }}
               />
             </>
@@ -642,7 +689,8 @@ export default function Studio({
                 key={id}
                 onClick={() => {
                   open("Place");
-                  setSelected(id);
+                  const item = byId.get(id);
+                  if (item) pick(item);
                 }}
               >
                 Place · {name(id)}
@@ -654,12 +702,35 @@ export default function Studio({
                 Route {i + 1} · {stopName(r[0])} → {stopName(r.at(-1)!)}
               </button>
             ))}
-          {panel === "Regions" &&
-            regions.map((r, i) => (
-              <button className="result" key={i} onClick={() => open("Region", i)}>
-                Region · {r.name}
-              </button>
-            ))}
+          {panel === "Regions" && regions.length > 0 && (
+            <div className="region-table">
+              <div>
+                <span>Color</span>
+                <span>Name</span>
+                <span>GeoJSON</span>
+              </div>
+              {regions.map((r, i) => {
+                const area = areaOf(r);
+                return (
+                  <button key={i} aria-label={r.name} onClick={() => open("Region", i)}>
+                    <span
+                      className="region-swatch"
+                      style={{ backgroundColor: r.color ?? "#d8ac61" }}
+                      title={r.color ?? "Ochre"}
+                    />
+                    <span>{r.name}</span>
+                    <span className="region-data">
+                      {area
+                        ? area.type +
+                          " · " +
+                          JSON.stringify(area.type === "Polygon" ? area.coordinates[0][0] : area.coordinates[0][0][0])
+                        : (r.shapePlaceId ?? "Label only")}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </Drawer>
       </div>
     </main>

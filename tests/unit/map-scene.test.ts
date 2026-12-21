@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DEFAULT_LAYER_VISIBILITY } from "../../app/lib/atlas/constants";
-import { resolveSceneRoutes, resolveSceneVisibility, sceneOrientation } from "../../app/lib/atlas/mapScene";
+import { regionCamera, resolveSceneRoutes, resolveSceneVisibility, sceneOrientation } from "../../app/lib/atlas/mapScene";
 import { buildSceneFeatures } from "../../app/lib/atlas/sceneLayers";
 import { STORIES } from "../../app/lib/atlas/stories";
 import type { AtlasMapScene } from "../../app/lib/atlas/types";
@@ -86,4 +86,16 @@ test("the birth study keeps nearby landmarks separate from the family’s journe
   assert.ok(returnNorth.some(([lon, lat]) => Math.abs(lon - 34.89) < 0.06 && Math.abs(lat - 32.5) < 0.06));
   assert.ok(returnNorth.every(([lon, lat]) => lat > 32.5 || lon < 35));
   assert.deepEqual(returnNorth.at(-1), nazareth);
+});
+
+test("region preview fits every polygon and falls back to a label anchor", () => {
+  const area = regionCamera([35, 32], {
+    type: "MultiPolygon",
+    coordinates: [
+      [[[35, 32], [36, 31], [35, 33], [35, 32]]],
+      [[[37, 34], [39, 35], [37, 36], [37, 34]]],
+    ],
+  });
+  assert.deepEqual(area, { kind: "bounds", bounds: [[35, 31], [39, 36]], maxZoom: 10 });
+  assert.deepEqual(regionCamera([35, 32], undefined), { kind: "center", center: [35, 32], zoom: 6 });
 });

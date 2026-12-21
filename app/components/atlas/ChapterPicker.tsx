@@ -1,0 +1,161 @@
+import { useEffect, useRef, useState } from "react";
+import { bibleBooks, parseReference, formatReference } from "../../lib/scripture/references";
+import { scriptureProvider, type TranslationId } from "../../lib/scripture/provider";
+
+export function ChapterPicker({
+  label,
+  edition,
+  compact,
+  read,
+}: {
+  label: string;
+  edition: TranslationId;
+  compact: boolean;
+  read: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState("");
+  const [chapters, setChapters] = useState<Record<string, number>>();
+  const [failed, setFailed] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    let current = true;
+    if (!compact) search.current?.focus();
+    scriptureProvider
+      .translations()
+      .then((list) => {
+        if (current) setChapters(list.find((t) => t.id === edition)?.chapters);
+      })
+      .catch(() => {
+        if (current) setFailed(true);
+      });
+    return () => {
+      current = false;
+    };
+  }, [edition, open, compact]);
+  const reference = parseReference(query);
+  const term = query.toLowerCase().replace(/\s/g, "");
+  const matches = bibleBooks.filter((book) =>
+    reference
+      ? book.id === reference.book.id
+      : book.name.toLowerCase().replace(/\s/g, "").includes(term) || book.id.includes(term),
+  );
+  function close() {
+    setOpen(false);
+    requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+  }
+  function choose(value: string) {
+    close();
+    read(value);
+  }
+  return (
+    <>
+      <button
+        id="scripture-heading"
+        className="chapter-trigger"
+        ref={trigger}
+        aria-expanded={open}
+        onClick={() => {
+          setQuery("");
+          setExpanded("");
+          setFailed(false);
+          setOpen(true);
+        }}
+      >
+        {label}
+        <span aria-hidden>⌄</span>
+      </button>
+      {open && (
+        <div
+          className="book-picker"
+          role="group"
+          aria-label="Choose a chapter"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              e.stopPropagation();
+              close();
+            }
+          }}
+        >
+          <form
+            className="lookup"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (reference) choose(formatReference(reference));
+              else if (matches.length === 1) setExpanded(matches[0].id);
+            }}
+          >
+            <input
+              type="search"
+              ref={search}
+              aria-label="Bible passage"
+              placeholder="Find a book or passage…"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setExpanded("");
+              }}
+            />
+            {reference && <button>Read</button>}
+            <button type="button" aria-label="Close chapter picker" onClick={close}>
+              ×
+            </button>
+          </form>
+          <div className="book-results">
+            {failed && <p role="alert">Could not load books. Reopen to try again.</p>}
+            {!matches.length && <p role="status">No matching book</p>}
+            {matches.map((book) => {
+              const visible = !compact || expanded === book.id;
+              return (
+                <div key={book.id}>
+                  {compact ? (
+                    <button
+                      className="book-toggle"
+                      aria-expanded={visible}
+                      onClick={(e) => {
+                        setExpanded(visible ? "" : book.id);
+                        const button = e.currentTarget;
+                        if (!visible)
+                          requestAnimationFrame(() => {
+                            const list = button.closest(".book-results");
+                            if (list)
+                              list.scrollTop += button.getBoundingClientRect().top - list.getBoundingClientRect().top;
+                          });
+                      }}
+                    >
+                      {book.name}
+                      <span aria-hidden>{visible ? "−" : "+"}</span>
+                    </button>
+                  ) : (
+                    <h3>{book.name}</h3>
+                  )}
+                  {visible && (
+                    <div className="chapter-grid">
+                      {Array.from({ length: chapters?.[book.id] ?? 0 }, (_, i) => {
+                        const value = book.name + " " + (i + 1);
+                        return (
+                          <button
+                            key={value}
+                            aria-label={value}
+                            aria-current={label === value}
+                            onClick={() => choose(value)}
+                          >
+                            {i + 1}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

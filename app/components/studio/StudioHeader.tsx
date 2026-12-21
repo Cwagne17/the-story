@@ -63,6 +63,7 @@ export function StudioHeader({
       <div className="studio-pop file">
         <input
           aria-label="Story title"
+          onDoubleClick={(e) => e.currentTarget.select()}
           value={draft.title}
           placeholder="Untitled story"
           readOnly={preview}

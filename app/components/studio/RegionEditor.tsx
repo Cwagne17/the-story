@@ -13,41 +13,74 @@ const catalog = Array.from(
   ).values(),
 );
 
-export function RegionEditor({ region, save }: { region?: AtlasSceneRegion; save: (r: AtlasSceneRegion) => void }) {
-  const [name, setName] = useState(region?.name ?? "");
-  const [id, setId] = useState(region?.shapePlaceId ?? (region && !region.area ? "label" : ""));
-  const [raw, setRaw] = useState(region?.area ? JSON.stringify(region.area) : "");
-  const [color, setColor] = useState<string>(region?.color ?? colors.Ochre);
+type RegionForm = { name: string; id: string; raw: string; color: string };
+
+function resolveRegion({ name, id, raw, color }: RegionForm, region?: AtlasSceneRegion): AtlasSceneRegion {
+  const base = catalog.find((r) => r.shapePlaceId === id);
+  if (base || (id === "label" && region)) return { ...(base ?? region!), name, color };
+  const area = parseArea(raw);
+  const ring = area.type === "Polygon" ? area.coordinates[0] : area.coordinates[0][0];
+  const [x, y] = ring.slice(1).reduce(([x, y], [lon, lat]) => [x + lon, y + lat], [0, 0]);
+  return { name, color, area, anchor: [x / (ring.length - 1), y / (ring.length - 1)] };
+}
+
+export function RegionEditor({
+  region,
+  save,
+  preview,
+  locate,
+}: {
+  region?: AtlasSceneRegion;
+  save: (r: AtlasSceneRegion) => void;
+  preview: (r?: AtlasSceneRegion) => void;
+  locate: (region: AtlasSceneRegion) => void;
+}) {
+  const [form, setForm] = useState<RegionForm>(() => ({
+    name: region?.name ?? "",
+    id: region?.shapePlaceId ?? (region && !region.area ? "label" : ""),
+    raw: region?.area ? JSON.stringify(region.area) : "",
+    color: region?.color ?? colors.Ochre,
+  }));
+  const { name, id, raw, color } = form;
   const [error, setError] = useState("");
+  function update(patch: Partial<RegionForm>, add = false) {
+    const next = { ...form, ...patch };
+    setForm(next);
+    setError("");
+    if (!next.raw && !next.id && !add) {
+      preview(undefined);
+      if (region) setError("Supply a valid area to replace the current one.");
+      return;
+    }
+    try {
+      const value = resolveRegion(next, region);
+      if (patch.id || patch.raw) locate(value);
+      if (!next.name.trim() && (add || region)) return setError("Enter a region label.");
+      if (region || add) save(value);
+      else preview(value);
+    } catch {
+      preview(undefined);
+      setError("Use a GeoJSON Polygon or MultiPolygon with closed longitude, latitude rings.");
+    }
+  }
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!name.trim()) return setError("Enter a region label.");
-        const base = catalog.find((r) => r.shapePlaceId === id);
-        if (base || (id === "label" && region)) return save({ ...(base ?? region!), color, name });
-        try {
-          const area = parseArea(raw);
-          const ring = area.type === "Polygon" ? area.coordinates[0] : area.coordinates[0][0];
-          const [x, y] = ring.slice(1).reduce(([x, y], [lon, lat]) => [x + lon, y + lat], [0, 0]);
-          save({ name, color, area, anchor: [x / (ring.length - 1), y / (ring.length - 1)] });
-        } catch {
-          setError("Use a GeoJSON Polygon or MultiPolygon with closed longitude, latitude rings.");
-        }
+        if (!region) update({}, true);
       }}
     >
       <label>
         Label
-        <input value={name} onChange={(e) => setName(e.target.value)} />
+        <input value={name} onChange={(e) => update({ name: e.target.value })} />
       </label>
       <label>
         Region area
         <select
           value={id}
           onChange={(e) => {
-            setId(e.target.value);
             const option = catalog.find((r) => r.shapePlaceId === e.target.value);
-            if (option) setName(option.name);
+            update({ id: e.target.value, name: option?.name ?? name });
           }}
         >
           <option value="">Custom GeoJSON</option>
@@ -65,7 +98,7 @@ export function RegionEditor({ region, save }: { region?: AtlasSceneRegion; save
             GeoJSON area
             <textarea
               value={raw}
-              onChange={(e) => setRaw(e.target.value)}
+              onChange={(e) => update({ raw: e.target.value })}
               placeholder="Paste Polygon or MultiPolygon"
             />
           </label>
@@ -77,7 +110,7 @@ export function RegionEditor({ region, save }: { region?: AtlasSceneRegion; save
               const file = e.target.files?.[0];
               if (file)
                 try {
-                  setRaw(await file.text());
+                  update({ raw: await file.text() });
                 } catch {
                   setError("Could not read area.");
                 }
@@ -96,7 +129,7 @@ export function RegionEditor({ region, save }: { region?: AtlasSceneRegion; save
               aria-label={title}
               aria-pressed={value === color}
               style={{ backgroundColor: value }}
-              onClick={() => setColor(value)}
+              onClick={() => update({ color: value })}
             >
               {value === color ? "✓" : ""}
             </button>
@@ -104,7 +137,7 @@ export function RegionEditor({ region, save }: { region?: AtlasSceneRegion; save
         </div>
       </fieldset>
       {error && <p role="alert">{error}</p>}
-      <button className="primary">{region ? "Update region" : "Add region"}</button>
+      {!region && <button className="primary">Add region</button>}
     </form>
   );
 }

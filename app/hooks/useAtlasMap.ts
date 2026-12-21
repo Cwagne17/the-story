@@ -39,10 +39,11 @@ export type AtlasMapOptions = {
   onMapTap: (place: BiblicalPlace | null, hit: StudioHit) => void;
   captureRef?: React.RefObject<(() => AtlasSceneCamera) | null>;
   editing?: boolean;
+  editorFocus?: AtlasSceneCamera;
 };
 
 export function useAtlasMap({
-  captureRef, editing, containerRef, places, terrain, water, layerVisibility, scene, selectedPlace, resetVersion, mobile, readingDrawerRef,
+  editorFocus, captureRef, editing, containerRef, places, terrain, water, layerVisibility, scene, selectedPlace, resetVersion, mobile, readingDrawerRef,
   placeOverlayRef, anchorPlace, focusSelectedPlace, zoomCommand,
   onMapReady, onBaseStyleError, onExplore, onMapTap,
 }: AtlasMapOptions & { containerRef: React.RefObject<HTMLDivElement | null> }) {
@@ -267,6 +268,8 @@ export function useAtlasMap({
     };
   }, [anchorPlace, placeOverlayRef, readingDrawerRef, selectedPlace, styleReady]);
 
+  // Search and region previews move the working view without rewriting the saved camera.
+  const lastFocus = useRef<AtlasSceneCamera | undefined>(undefined);
   const lastCamera = useRef({ scene: null as AtlasMapScene | null, resetVersion: 0, mobile, focusedPlace: false });
   useEffect(() => {
     const map = mapRef.current;
@@ -290,15 +293,17 @@ export function useAtlasMap({
         ...sceneOrientation(scene?.camera),
       });
     } else if (scene) {
-      if (!sceneChanged && !reset && previous.mobile === mobile && !previous.focusedPlace) return;
-      const { camera } = scene;
+      const locate = editorFocus && editorFocus !== lastFocus.current;
+      lastFocus.current = editorFocus;
+      if (!locate && !sceneChanged && !reset && previous.mobile === mobile && !previous.focusedPlace) return;
+      const camera = locate ? editorFocus : scene.camera;
       const { clientHeight, clientWidth } = map.getContainer();
       const inlinePadding = mobile ? 42 : 30;
       const root = readingDrawerRef.current;
       // A captured editor camera must be stable while writing. Fit bounds and previews
       // to the unobscured viewport once, without following drawer resizes during a pan.
-      const exact = captureRef && editing && camera.kind === "center";
-      const top = exact ? 0 : captureRef && mobile ? 114 : 80;
+      const exact = !locate && captureRef && editing && camera.kind === "center";
+      const top = exact ? 0 : locate ? (mobile ? 166 : 144) : captureRef && mobile ? 114 : 80;
       const sheet = mobile ? root?.querySelector(captureRef ? ".studio-drawer:not([data-closed])" : ".timeline-dock") : null;
       const sheetTop = captureRef && sheet instanceof HTMLElement ? sheet.offsetTop : sheet?.getBoundingClientRect().top;
       const bottom = exact ? 0 : mobile
@@ -319,14 +324,14 @@ export function useAtlasMap({
         });
       } else {
         map.easeTo({
-          center: camera.center, zoom: camera.zoom, offset: [(left - right) / 2, (top - bottom) / 2],
+          center: camera.center, zoom: locate ? Math.max(map.getZoom(), camera.zoom) : camera.zoom, offset: [(left - right) / 2, (top - bottom) / 2],
           duration, ...orientation,
         });
       }
     } else if (reset || sceneChanged) {
       map.easeTo({ center: INITIAL_CENTER, zoom: INITIAL_ZOOM, duration, ...sceneOrientation() });
     }
-  }, [captureRef, editing, styleReady, selectedPlace, scene, resetVersion, mobile, readingDrawerRef, anchorPlace, focusSelectedPlace]);
+  }, [editorFocus, captureRef, editing, styleReady, selectedPlace, scene, resetVersion, mobile, readingDrawerRef, anchorPlace, focusSelectedPlace]);
 }
 
 function addPlaceLayers(map: Map, places: BiblicalPlace[]) {

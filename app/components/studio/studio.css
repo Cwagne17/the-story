@@ -133,6 +133,7 @@
   font-size: 19px;
 }
 .studio .scripture-reader {
+  backdrop-filter: none;
   position: static;
   padding: 0;
   background: none;
@@ -278,7 +279,7 @@
 }
 .file input {
   width: clamp(160px, 22vw, 360px);
-  text-align: right;
+  text-align: left;
 }
 .file svg,
 .scene-switch .studio-pop svg {
@@ -338,8 +339,7 @@
   transform-origin: top;
 }
 .scene-switch .studio-list {
-  left: 50%;
-  translate: -50% 0;
+  right: 0;
   overflow: auto;
   max-height: 60dvh;
 }
@@ -373,9 +373,13 @@
 }
 .capture:is(:hover, :focus-visible)::after {
   content: attr(data-tip);
-  top: calc(100% + 17px);
-  right: 0;
-  padding: 9px 12px;
+  top: calc(100% + 6px);
+  right: 50%;
+  translate: 50% 0;
+  padding: 4px 8px;
+  white-space: nowrap;
+  border: none;
+  border-radius: 4px;
   font-size: 12px;
   color: var(--atlas-text);
   pointer-events: none;
@@ -728,19 +732,6 @@
 }
 
 @media (min-width: 768px) and (min-height: 501px) {
-  .studio[data-reading] .studio-start .atlas-wordmark {
-    display: none;
-  }
-  .studio[data-reading] .studio-start::after {
-    content: "Bible";
-    font:
-      24px Georgia,
-      serif;
-    color: var(--atlas-text);
-    order: 1;
-    margin-inline: 10px 28px;
-  }
-
   .studio .studio-drawer.left .drawer-heading {
     display: none;
   }
@@ -749,12 +740,6 @@
   }
 }
 @media (min-width: 768px) and (max-width: 920px) {
-  .studio[data-reading] .studio-start::after {
-    display: none;
-  }
-  .studio .studio-drawer.left .drawer-heading {
-    display: flex;
-  }
   .studio .studio-header button:not(.atlas-wordmark, .place-drawer__close) {
     min-width: 32px;
     padding-inline: 6px;
@@ -764,4 +749,247 @@
   .studio[data-reading] .studio-drawer {
     max-width: calc(50vw - 110px);
   }
+}
+.studio :is(input, textarea, select):focus-visible {
+  outline: 1px solid var(--atlas-gold-soft);
+  outline-offset: 0;
+  background: rgba(216, 172, 97, 0.09);
+  border-color: transparent;
+}
+.studio-header input:not([hidden]) {
+  border-radius: 5px;
+}
+.studio .scene-switch .studio-list hr {
+  margin: 6px 8px;
+  border-color: var(--atlas-border-strong);
+}
+.studio .scene-switch .studio-list svg {
+  width: 16px;
+}
+.studio .map-tools .studio-list {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  min-width: 124px;
+  display: grid;
+  gap: 5px;
+}
+.studio .map-tools .studio-list button:not(:disabled) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #201810;
+  box-shadow: 0 3px 10px #0004;
+  border: 1px solid var(--atlas-border);
+}
+.studio .map-tools .studio-list button:hover:not(:disabled) {
+  background: #473622;
+}
+.map-tools .studio-list svg {
+  color: var(--atlas-gold-bright);
+  width: 17px;
+}
+.studio-drawer.right > section {
+  container-type: inline-size;
+}
+@container (max-width:410px) {
+  .studio .drawer-heading {
+    padding-inline: 8px;
+    gap: 2px;
+  }
+  .studio .drawer-heading h2 {
+    font-size: 17px;
+  }
+  .studio .drawer-heading button[aria-label] {
+    min-width: 30px;
+    padding: 4px;
+  }
+}
+.region-table > :is(div, button) {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 52px 1fr 1fr;
+  text-align: left;
+  width: 100%;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--atlas-border);
+  font-size: 13px;
+}
+.region-table > div {
+  color: var(--atlas-text-secondary);
+}
+.region-swatch {
+  border-radius: 50%;
+  height: 20px;
+  width: 20px;
+}
+.studio .left .drawer-heading {
+  display: none;
+}
+.studio .left .drawer-body {
+  padding-bottom: 88px;
+}
+.studio .scripture-title-row {
+  border: 1px solid var(--atlas-border-strong);
+  border-radius: 12px;
+  background: #130f0b;
+  gap: 0;
+  padding: 4px;
+  margin-bottom: 12px;
+}
+.studio .scripture-title-row .scripture-translation {
+  border-left: 1px solid var(--atlas-border-strong);
+  padding-left: 4px;
+}
+.studio .scripture-title-row .scripture-translation > button {
+  border: none;
+}
+.studio .scripture-title-row button.chapter-trigger#scripture-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex: 1;
+  text-align: left;
+  font:
+    21px Georgia,
+    serif;
+  color: var(--atlas-text);
+}
+.chapter-trigger span {
+  color: var(--atlas-gold-bright);
+}
+.studio .scripture-toolbar nav {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  pointer-events: none;
+}
+.studio .scripture-toolbar nav button:not(.primary) {
+  pointer-events: auto;
+  background: #271d14;
+  box-shadow: 0 4px 16px #0006;
+  border: 1px solid var(--atlas-border-strong);
+  border-radius: 24px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+}
+.studio .scripture-toolbar nav button[aria-label] {
+  font-size: 21px;
+}
+.studio .scripture-toolbar nav button:hover:not(:disabled) {
+  background: #42301e;
+}
+.studio .left .drawer-body:has(.book-picker) {
+  overflow: hidden;
+}
+.studio .left .drawer-body:has(.book-picker) .responsive-sheet__body,
+.studio .scripture-title-row:has(.book-picker) > :is(.chapter-trigger, .scripture-translation) {
+  display: none;
+}
+.book-picker {
+  position: absolute;
+  inset: var(--bar) 0 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  gap: 12px;
+  background: var(--atlas-surface);
+}
+.book-picker form button:last-child {
+  font-size: 24px;
+}
+.book-results {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--atlas-border-strong) transparent;
+}
+.book-results h3 {
+  margin: 14px 0 10px;
+  font-size: 20px;
+}
+.chapter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 6px;
+  margin: 6px 0 18px;
+}
+.studio .chapter-grid button:not(.primary) {
+  background: #31271d;
+  color: var(--atlas-text);
+  padding: 4px;
+}
+.studio .chapter-grid button:is(:hover, [aria-current="true"]):not(.primary) {
+  background: #62492d;
+  color: var(--atlas-gold-bright);
+}
+.studio .book-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  border-bottom: 1px solid var(--atlas-border);
+}
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
+  .book-picker {
+    inset: 0;
+  }
+  .studio .book-results .book-toggle {
+    font:
+      18px Georgia,
+      serif;
+    min-height: 46px;
+  }
+  .chapter-grid {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  }
+  .studio .chapter-grid button:not(.primary) {
+    min-height: 44px;
+  }
+  .studio .scene-switch .studio-list {
+    right: -16px;
+    top: calc(100% + 58px);
+    max-width: 72vw;
+  }
+  .studio .studio-drawer.left:has(.book-picker):not([data-closed]) {
+    height: calc(100dvh - var(--bar) - 70px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chapter-grid {
+    animation: unfold 0.18s ease-out;
+    transform-origin: top;
+  }
+  .studio .studio-drawer.left {
+    transition:
+      transform 0.28s ease,
+      height 0.22s ease;
+  }
+}
+
+.region-data {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio .chapter-trigger#scripture-heading {
+  line-height: 1.25;
+}
+.studio .book-picker .lookup {
+  flex: none;
+}
+.studio .book-results {
+  min-height: 0;
+}
+.studio .drawer-heading h2 {
+  min-width: 0;
 }

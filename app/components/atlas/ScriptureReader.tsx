@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatReference, parseReference } from "../../lib/scripture/references";
 import { isTranslationId, scriptureProvider, sliceChapter,
   type Passage, type ScriptureInline, type TranslationId } from "../../lib/scripture/provider";
+import { ChapterPicker } from "./ChapterPicker";
 import { ResponsiveSheet } from "./ResponsiveSheet";
 
 const preferenceKey = "the-story-scripture-translation";
@@ -86,7 +87,9 @@ function InlineText({ parts }: { parts: ScriptureInline[] }) {
     <span key={index} className={`scripture-inline-${part.style}`}><InlineText parts={part.parts} /></span>);
 }
 
-export function ScriptureReader({ value, mobile, fromPlace, onClose, onAttach, onFind }: {
+export function ScriptureReader({ value, mobile, fromPlace, onClose, onAttach, onFind, onRead, compactBooks=false }: {
+  onRead?: (value:string)=>void;
+  compactBooks?: boolean;
   onFind?: (text:string)=>void;
   onAttach?: (reference:string)=>void;
   value: string;
@@ -101,10 +104,14 @@ export function ScriptureReader({ value, mobile, fromPlace, onClose, onAttach, o
   const [chapterNumber, setChapterNumber] = useState<number | null>(null);
   const [retry, setRetry] = useState(0);
   const [result, setResult] = useState<LoadResult | null>(null);
+  const row=useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const key = `${translation}/${chapterNumber ?? "selected"}/${retry}`;
 
-  useEffect(() => { title.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => {
+    title.current?.focus({ preventScroll: true });
+    row.current?.closest(".drawer-body")?.scrollTo({top:0});
+  }, []);
   useEffect(() => {
     if (!original) return;
     let current = true;
@@ -135,17 +142,20 @@ export function ScriptureReader({ value, mobile, fromPlace, onClose, onAttach, o
     setPhrase("");
     setSelection("");
     setChapterNumber(next);
+    row.current?.closest(".drawer-body")?.scrollTo({top:0});
     title.current?.closest(".place-drawer")?.querySelector(".responsive-sheet__body")?.scrollTo({ top: 0 });
     if (!mobile) title.current?.closest(".place-drawer")?.scrollTo({ top: 0 });
   }
 
   return <ResponsiveSheet className="place-drawer scripture-reader" mobile={mobile} labelId="scripture-heading"
     subject="Scripture" initialStop="full" closeLabel="Close Scripture reader" onClose={onClose} header={<>
-      {!onAttach && <button className="reading-back" onClick={onClose} type="button">
+      {!onRead && !onAttach && <button className="reading-back" onClick={onClose} type="button">
         <span aria-hidden="true">← </span>{fromPlace ? "Back to place details" : "Back to story"}
       </button>}
-      <div className="scripture-title-row">
-        <h2 ref={title} tabIndex={-1} id="scripture-heading">{label}</h2>
+      <div className="scripture-title-row" ref={row}>
+        {onRead ? <ChapterPicker label={label} edition={translation} compact={compactBooks} read={value=>{
+          navigate(null); onRead(value);
+        }}/> : <h2 ref={title} tabIndex={-1} id="scripture-heading">{label}</h2>}
         <TranslationPicker value={translation} onChange={(next) => {
           setTranslation(next);
           try { window.localStorage.setItem(preferenceKey, next); } catch { /* Storage can be disabled. */ }
@@ -154,10 +164,10 @@ export function ScriptureReader({ value, mobile, fromPlace, onClose, onAttach, o
     </>}>
       <div className="scripture-toolbar">
         {original && <nav aria-label="Scripture chapters" data-passage-selection={hasPassageSelection || undefined}>
-          <button type="button" disabled={chapter <= 1} onClick={() => navigate(chapter - 1)}>Previous chapter</button>
+          <button type="button" disabled={chapter <= 1} onClick={() => navigate(chapter - 1)} aria-label="Previous chapter">{onRead ? "←" : "Previous chapter"}</button>
           {hasPassageSelection && (chapterNumber ? <button type="button" onClick={() => navigate(null)}>Selected passage</button> :
             <button type="button" onClick={() => navigate(chapter)}>Read full chapter</button>)}
-          <button type="button" disabled={chapter >= count} onClick={() => navigate(chapter + 1)}>Next chapter</button>
+          <button type="button" disabled={chapter >= count} onClick={() => navigate(chapter + 1)} aria-label="Next chapter">{onRead ? "→" : "Next chapter"}</button>
         </nav>}
       </div>
       {!original ? <p role="status">This Scripture reference could not be recognized.</p>
