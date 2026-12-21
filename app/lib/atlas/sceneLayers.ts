@@ -42,10 +42,24 @@ export function addSceneLayers(map: Map) {
     },
     paint: { "text-color": "#d2c1a3", "text-halo-color": "#17110c", "text-halo-width": 1.5 },
   });
+  for (const line of ["dashed", "solid", "dotted"]) {
+    map.addLayer({
+      id: line === "dashed" ? "story-journey" : "studio-" + line, type: "line", source: sourceId,
+      filter: ["all", ["==", ["geometry-type"], "LineString"], ["==", ["get","line"], line]],
+      layout: { "line-cap": line === "dotted" ? "round" : "butt" },
+      paint: { "line-color": ["coalesce",["get","color"],"#f2d69a"], "line-opacity": 0.85, "line-width": 2,
+        ...(line === "solid" ? {} : {"line-dasharray": line === "dotted" ? [0.1, 2.2] : [2,2]}) },
+    });
+  }
   map.addLayer({
-    id: "story-journey", type: "line", source: sourceId,
-    filter: ["==", ["geometry-type"], "LineString"],
-    paint: { "line-color": "#f2d69a", "line-opacity": 0.85, "line-width": 2, "line-dasharray": [2, 2] },
+    id:"studio-pins",type:"circle",source:sourceId,filter:["has","customId"],
+    paint:{"circle-radius":5,"circle-color":["get","color"],"circle-stroke-width":1,"circle-stroke-color":"#17110c"},
+  });
+  map.addLayer({
+    id:"studio-pin-labels",type:"symbol",source:sourceId,filter:["has","customId"],
+    layout:{"text-field":["get","name"],"text-font":["Noto Sans Regular"],"text-size":12,
+      "text-variable-anchor":["right","bottom","left","top"],"text-radial-offset":0.75},
+    paint:{"text-color":"#f4ead7","text-halo-color":"#17110c","text-halo-width":1.5},
   });
   map.addLayer({
     id: "story-regions", type: "symbol", source: sourceId,
@@ -82,8 +96,12 @@ export function buildSceneFeatures(scene: AtlasMapScene | null, places: readonly
       ...(scene?.regions ?? []).flatMap(({area,color},areaIndex) => area ? [{
         type:"Feature" as const, geometry:area, properties:{areaIndex,color:color ?? "#d8ac61"},
       }] : []),
-      ...resolveSceneRoutes(scene?.routes, places).map((coordinates,routeIndex) => ({
-        type: "Feature" as const, geometry: { type: "LineString" as const, coordinates }, properties: {routeIndex},
+      ...(scene?.customPlaces??[]).map(p=>({
+        type:"Feature" as const, geometry:{type:"Point" as const,coordinates:[p.longitude,p.latitude]},
+        properties:{customId:p.id,name:p.name,color:scene?.placeColors?.[p.id]??"#f2d69a"},
+      })),
+      ...resolveSceneRoutes(scene?.routes, scene?.customPlaces ? [...places,...scene.customPlaces] : places).map((coordinates,routeIndex) => ({
+        type: "Feature" as const, geometry: { type: "LineString" as const, coordinates }, properties: {routeIndex,line:scene?.routeStyles?.[routeIndex]?.line ?? "dashed",color:scene?.routeStyles?.[routeIndex]?.color??"#f2d69a"},
       })),
       ...(scene?.rivers ?? []).map(({ name, anchor }) => ({
         type: "Feature" as const, geometry: { type: "Point" as const, coordinates: anchor }, properties: { name, river: true },

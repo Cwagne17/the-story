@@ -48,6 +48,7 @@ jobs:
       - run: npm run build:static
         env:
           NEXT_PUBLIC_ATLAS_STORIES: ${{ vars.NEXT_PUBLIC_ATLAS_STORIES || '1' }}
+          NEXT_PUBLIC_STORY_STUDIO: "1"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: static-site

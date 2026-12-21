@@ -18,7 +18,7 @@ export function Drawer({
   tools?: ReactNode;
   children: ReactNode;
 }) {
-  const [width, setWidth] = useState(side === "right" ? 460 : 368);
+  const [width, setWidth] = useState(side === "right" ? 540 : 460);
   const direction = side === "left" ? 1 : -1;
   const resize = (value: number) => setWidth(Math.min(620, Math.max(296, value)));
   return (

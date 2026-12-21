@@ -2,8 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import { formatReference, parseReference } from "../../lib/scripture/references";
-import { isTranslationId, scriptureProvider, sliceChapter,
-  type Passage, type ScriptureInline, type TranslationId } from "../../lib/scripture/provider";
+import {
+  isTranslationId,
+  scriptureProvider,
+  sliceChapter,
+  type Passage,
+  type ScriptureInline,
+  type TranslationId,
+} from "../../lib/scripture/provider";
+import { selectedReferences } from "../../lib/scripture/selection";
+import { VerseActions } from "./VerseActions";
+import { ChapterPicker } from "./ChapterPicker";
 import { ResponsiveSheet } from "./ResponsiveSheet";
 
 const preferenceKey = "the-story-scripture-translation";
@@ -70,41 +79,113 @@ function TranslationPicker({ value, onChange }: { value: TranslationId; onChange
   </div>;
 }
 
-function ScriptureNote({ note }: { note: Extract<ScriptureInline, { kind: "note" }> }) {
+function ScriptureNote({ note, hover }: { hover?: boolean } & { note: Extract<ScriptureInline, { kind: "note" }> }) {
   const [open, setOpen] = useState(false);
+  const [bottom, setBottom] = useState(false);
   const label = note.style === "x" ? "cross-reference" : "footnote";
-  return <span className="scripture-note">
-    <button type="button" aria-label={`${open ? "Hide" : "Show"} ${label}`} aria-expanded={open}
-      onClick={() => setOpen(!open)}>{note.caller === "+" || note.caller === "-" ? (note.style === "x" ? "↗" : "†") : note.caller}</button>
-    {open && <span className="scripture-note__text"><InlineText parts={note.parts} /></span>}
-  </span>;
+  function position(marker: HTMLElement) {
+    const top = marker.closest(".drawer-body")?.getBoundingClientRect().top ?? 0;
+    setBottom(marker.getBoundingClientRect().top - top < 170);
+  }
+  if (hover)
+    return (
+      <span
+        className="verse-note"
+        tabIndex={0}
+        aria-label={label}
+        onPointerEnter={(e) => position(e.currentTarget)}
+        onFocus={(e) => position(e.currentTarget)}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        <sup>{note.caller === "+" || note.caller === "-" ? (note.style === "x" ? "↗" : "†") : note.caller}</sup>
+        <span role="tooltip" data-below={bottom || undefined}>
+          <InlineText parts={note.parts} hover />
+        </span>
+      </span>
+    );
+  return (
+    <span className="scripture-note">
+      <button
+        type="button"
+        aria-label={`${open ? "Hide" : "Show"} ${label}`}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {note.caller === "+" || note.caller === "-" ? (note.style === "x" ? "↗" : "†") : note.caller}
+      </button>
+      {open && (
+        <span className="scripture-note__text">
+          <InlineText parts={note.parts} />
+        </span>
+      )}
+    </span>
+  );
 }
 
-function InlineText({ parts }: { parts: ScriptureInline[] }) {
-  return parts.map((part, index) => typeof part === "string" ? part :
-    part.kind === "note" ? <ScriptureNote key={index} note={part} /> :
-    <span key={index} className={`scripture-inline-${part.style}`}><InlineText parts={part.parts} /></span>);
+function InlineText({ parts, hover }: { parts: ScriptureInline[]; hover?: boolean }) {
+  return parts.map((part, index) =>
+    typeof part === "string" ? (
+      part
+    ) : part.kind === "note" ? (
+      <ScriptureNote key={index} note={part} hover={hover} />
+    ) : (
+      <span key={index} className={`scripture-inline-${part.style}`}>
+        <InlineText parts={part.parts} hover={hover} />
+      </span>
+    ),
+  );
 }
 
-export function ScriptureReader({ value, mobile, fromPlace, onClose, onAttach, onFind }: {
-  onFind?: (text:string)=>void;
-  onAttach?: (reference:string)=>void;
+export function ScriptureReader({
+  value,
+  mobile,
+  fromPlace,
+  onClose,
+  onAttach,
+  highlights,
+  onHighlight,
+  onRead,
+  compactBooks = false,
+}: {
+  onRead?: (value: string) => void;
+  compactBooks?: boolean;
+  highlights?: Record<string, string>;
+  onHighlight?: (keys: string[], color?: string) => void;
+  onAttach?: (references: string[]) => void;
   value: string;
   mobile: boolean;
   fromPlace: boolean;
   onClose: () => void;
 }) {
-  const [phrase,setPhrase] = useState("");
-  const [selection,setSelection] = useState("");
+  const [selection, setSelection] = useState<string[]>([]);
+  useEffect(() => {
+    if (!selection.length || !onAttach) return;
+    function cancel(event: KeyboardEvent) {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        event.preventDefault();
+        setSelection([]);
+      }
+    }
+    document.addEventListener("keydown", cancel);
+    return () => document.removeEventListener("keydown", cancel);
+  }, [selection, onAttach]);
+  function toggle(address: string) {
+    setSelection((prev) => (prev.includes(address) ? prev.filter((item) => item !== address) : [...prev, address]));
+  }
   const [original] = useState(() => parseReference(value));
   const [translation, setTranslation] = useState(preferredTranslation);
   const [chapterNumber, setChapterNumber] = useState<number | null>(null);
   const [retry, setRetry] = useState(0);
   const [result, setResult] = useState<LoadResult | null>(null);
+  const row=useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const key = `${translation}/${chapterNumber ?? "selected"}/${retry}`;
 
-  useEffect(() => { title.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => {
+    title.current?.focus({ preventScroll: true });
+    row.current?.closest(".drawer-body")?.scrollTo({top:0});
+  }, []);
   useEffect(() => {
     if (!original) return;
     let current = true;
@@ -132,65 +213,185 @@ export function ScriptureReader({ value, mobile, fromPlace, onClose, onAttach, o
   })) : [];
 
   function navigate(next: number | null) {
-    setPhrase("");
-    setSelection("");
+    setSelection([]);
     setChapterNumber(next);
+    row.current?.closest(".drawer-body")?.scrollTo({ top: 0 });
     title.current?.closest(".place-drawer")?.querySelector(".responsive-sheet__body")?.scrollTo({ top: 0 });
     if (!mobile) title.current?.closest(".place-drawer")?.scrollTo({ top: 0 });
   }
 
-  return <ResponsiveSheet className="place-drawer scripture-reader" mobile={mobile} labelId="scripture-heading"
-    subject="Scripture" initialStop="full" closeLabel="Close Scripture reader" onClose={onClose} header={<>
-      {!onAttach && <button className="reading-back" onClick={onClose} type="button">
-        <span aria-hidden="true">← </span>{fromPlace ? "Back to place details" : "Back to story"}
-      </button>}
-      <div className="scripture-title-row">
-        <h2 ref={title} tabIndex={-1} id="scripture-heading">{label}</h2>
-        <TranslationPicker value={translation} onChange={(next) => {
-          setTranslation(next);
-          try { window.localStorage.setItem(preferenceKey, next); } catch { /* Storage can be disabled. */ }
-        }} />
-      </div>
-    </>}>
+  const references = selectedReferences(original?.book.name ?? "", selection);
+  function highlightKey(address: string) {
+    return translation + "/" + original?.book.id + "/" + address;
+  }
+  return (
+    <ResponsiveSheet
+      className="place-drawer scripture-reader"
+      mobile={mobile}
+      labelId="scripture-heading"
+      subject="Scripture"
+      initialStop="full"
+      closeLabel="Close Scripture reader"
+      onClose={onClose}
+      header={
+        <>
+          {!onRead && !onAttach && (
+            <button className="reading-back" onClick={onClose} type="button">
+              <span aria-hidden="true">← </span>
+              {fromPlace ? "Back to place details" : "Back to story"}
+            </button>
+          )}
+          <div className="scripture-title-row" ref={row}>
+            {onRead ? (
+              <ChapterPicker
+                label={label}
+                edition={translation}
+                compact={compactBooks}
+                read={(value) => {
+                  navigate(null);
+                  onRead(value);
+                }}
+              />
+            ) : (
+              <h2 ref={title} tabIndex={-1} id="scripture-heading">
+                {label}
+              </h2>
+            )}
+            <TranslationPicker
+              value={translation}
+              onChange={(next) => {
+                setSelection([]);
+                setTranslation(next);
+                try {
+                  window.localStorage.setItem(preferenceKey, next);
+                } catch {
+                  /* Storage can be disabled. */
+                }
+              }}
+            />
+          </div>
+        </>
+      }
+    >
       <div className="scripture-toolbar">
-        {original && <nav aria-label="Scripture chapters" data-passage-selection={hasPassageSelection || undefined}>
-          <button type="button" disabled={chapter <= 1} onClick={() => navigate(chapter - 1)}>Previous chapter</button>
-          {hasPassageSelection && (chapterNumber ? <button type="button" onClick={() => navigate(null)}>Selected passage</button> :
-            <button type="button" onClick={() => navigate(chapter)}>Read full chapter</button>)}
-          <button type="button" disabled={chapter >= count} onClick={() => navigate(chapter + 1)}>Next chapter</button>
-        </nav>}
+        {original && (
+          <nav aria-label="Scripture chapters" data-passage-selection={hasPassageSelection || undefined}>
+            <button
+              type="button"
+              disabled={chapter <= 1}
+              onClick={() => navigate(chapter - 1)}
+              aria-label="Previous chapter"
+            >
+              {onRead ? "←" : "Previous chapter"}
+            </button>
+            {hasPassageSelection &&
+              (chapterNumber ? (
+                <button type="button" onClick={() => navigate(null)}>
+                  Selected passage
+                </button>
+              ) : (
+                <button type="button" onClick={() => navigate(chapter)}>
+                  Read full chapter
+                </button>
+              ))}
+            <button
+              type="button"
+              disabled={chapter >= count}
+              onClick={() => navigate(chapter + 1)}
+              aria-label="Next chapter"
+            >
+              {onRead ? "→" : "Next chapter"}
+            </button>
+          </nav>
+        )}
       </div>
-      {!original ? <p role="status">This Scripture reference could not be recognized.</p>
-        : !current ? <p role="status">Loading {translation.toUpperCase()} Scripture…</p>
-        : "error" in current ? <p role="status">{current.error} <button type="button" onClick={() => setRetry(retry + 1)}>Try again</button></p>
-        : <>
-          {reading.some((item) => !item.complete) && <p className="scripture-notice" role="status">
-            Some requested verse numbers are unavailable in {translation.toUpperCase()}. The text uses this edition’s numbering.
-          </p>}
-          {original.book.id === "psa" && <p className="scripture-notice">Psalm headings can affect verse numbering across editions.</p>}
-          {onAttach && <button className="studio-attach" onClick={()=>onAttach(selection || label)}>+ Attach {selection || label}</button>}
-          {onFind && phrase && <button onClick={()=>onFind(phrase)}>Find “{phrase}” on map</button>}
-          <div className="scripture-text" key={key} onPointerUp={onAttach ? event=>{
-            const selected=window.getSelection();
-            const words=selected?.toString().trim().replace(/^[0-9]+|[.,;:!?]+$/g,"") ?? "";
-            setPhrase(words.length<45 ? words : "");
-            if(!selected?.rangeCount || selected.isCollapsed) return setSelection("");
-            const range=selected.getRangeAt(0);
-            const verses=Array.from(event.currentTarget.querySelectorAll<HTMLElement>("[data-address]"))
-              .filter(el=>range.intersectsNode(el)).map(el=>el.dataset.address!);
-            if(verses.length) setSelection(original.book.name+" "+verses[0]+(verses.at(-1)===verses[0]?"":"–"+verses.at(-1)));
-          }:undefined}>
-            {reading.map((item) => <section key={item.number} aria-label={`Chapter ${item.number}`}>
-              {reading.length > 1 && <h3>{original.book.name} {item.number}</h3>}
-              {item.blocks.map((block, index) => block.style === "b" ? <div key={index} className="scripture-space" aria-hidden="true" /> :
-                block.heading ? <p key={index} className="scripture-heading"><InlineText parts={block.heading} /></p> :
-                <p key={index} data-scripture-style={block.style}>
-                  {block.segments.map((segment, position) => <span key={position} data-address={onAttach && segment.verse ? item.number+":"+segment.verse : undefined} className={segment.highlighted ? "scripture-selected" : undefined}>
-                    {segment.start && <sup className="scripture-verse">{segment.verse}</sup>}
-                    <InlineText parts={segment.parts} />
-                  </span>)}
-                </p>)}
-            </section>)}
+      {!original ? (
+        <p role="status">This Scripture reference could not be recognized.</p>
+      ) : !current ? (
+        <p role="status">Loading {translation.toUpperCase()} Scripture…</p>
+      ) : "error" in current ? (
+        <p role="status">
+          {current.error}{" "}
+          <button type="button" onClick={() => setRetry(retry + 1)}>
+            Try again
+          </button>
+        </p>
+      ) : (
+        <>
+          {reading.some((item) => !item.complete) && (
+            <p className="scripture-notice" role="status">
+              Some requested verse numbers are unavailable in {translation.toUpperCase()}. The text uses this edition’s
+              numbering.
+            </p>
+          )}
+          {original.book.id === "psa" && (
+            <p className="scripture-notice">Psalm headings can affect verse numbering across editions.</p>
+          )}
+          {onAttach && selection.length > 0 && (
+            <VerseActions
+              activeColors={selection.map((address) => highlights?.[highlightKey(address)])}
+              references={references}
+              translation={translation}
+              close={() => setSelection([])}
+              highlight={(color) => onHighlight?.(selection.map(highlightKey), color)}
+              attach={() => {
+                onAttach(references);
+                setSelection([]);
+              }}
+            />
+          )}
+          <div className="scripture-text" key={key}>
+            {reading.map((item) => (
+              <section key={item.number} aria-label={`Chapter ${item.number}`}>
+                {reading.length > 1 && (
+                  <h3>
+                    {original.book.name} {item.number}
+                  </h3>
+                )}
+                {item.blocks.map((block, index) =>
+                  block.style === "b" ? (
+                    <div key={index} className="scripture-space" aria-hidden="true" />
+                  ) : block.heading ? (
+                    <p key={index} className="scripture-heading">
+                      <InlineText parts={block.heading} hover={!!onRead} />
+                    </p>
+                  ) : (
+                    <p key={index} data-scripture-style={block.style}>
+                      {block.segments.map((segment, position) => {
+                        const address = segment.verse ? item.number + ":" + segment.verse : "";
+                        const selectable = !!address && !!onAttach;
+                        const color = highlights?.[highlightKey(address)];
+                        return (
+                          <span
+                            key={position}
+                            data-address={selectable ? address : undefined}
+                            className={segment.highlighted ? "scripture-selected" : undefined}
+                            style={color ? { backgroundColor: color + "50" } : undefined}
+                            role={selectable ? "button" : undefined}
+                            aria-pressed={selectable ? selection.includes(address) : undefined}
+                            tabIndex={selectable && segment.start ? 0 : undefined}
+                            onClick={selectable ? () => toggle(address) : undefined}
+                            onKeyDown={
+                              selectable
+                                ? (e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                      e.preventDefault();
+                                      toggle(address);
+                                    }
+                                  }
+                                : undefined
+                            }
+                          >
+                            {segment.start && <sup className="scripture-verse">{segment.verse}</sup>}
+                            <InlineText parts={segment.parts} hover={!!onRead} />
+                          </span>
+                        );
+                      })}
+                    </p>
+                  ),
+                )}
+              </section>
+            ))}
           </div>
           <details className="scripture-attribution" key={translation}>
             <summary>About this translation</summary>
@@ -201,6 +402,8 @@ export function ScriptureReader({ value, mobile, fromPlace, onClose, onAttach, o
               <a href={translation === "bsb" ? "https://berean.bible/" : "https://ebible.org/engwebp/"} target="_blank" rel="noreferrer">Read on the publisher’s site</a>
             </div>
           </details>
-        </>}
-    </ResponsiveSheet>;
+        </>
+      )}
+    </ResponsiveSheet>
+  );
 }

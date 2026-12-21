@@ -6,7 +6,9 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 ### Added
 
-- [Story Studio](docs/STORY_STUDIO.md) in development builds. Author local stories with Markdown, Scripture references, map cameras, places, routes and custom regions. Open a JSON draft, edit story and scene titles in the top bar, select map objects to remove them and use sliding drawers to read Scripture alongside scene notes. Save updates a linked file where supported or downloads JSON.
+- The 0.3.0 Studio introduction opens after the title screen and remembers dismissal for the tab session. Add custom places, color pins, style routes and edit scene objects live. Removing a reference clears its highlights. Studio shows draft recovery beside Save, adds toolbar tooltips and lists pin and route colors in the drawer.
+
+- [Story Studio](docs/STORY_STUDIO.md) in the public atlas menu. Select and highlight verses, attach references, name routes for editing, add places in one click and preview region colors live. Author local stories with Markdown, Scripture references, map cameras, places, routes and custom regions. Open a JSON draft, edit story and scene titles in the top bar, select map objects to remove them and use sliding drawers to read Scripture alongside scene notes. Save updates a linked file where supported or downloads JSON.
 - Story citations and geographic caveats now appear inline.
 - A bolder atlas title, close-up Landsat vegetation texture and [three contrast levels](docs/TERRAIN.md#water-and-the-nile-delta) for ocean depth shading. Soft (32%) is the default.
 - Hand-colored terrain brings out river valleys and mountain ridges. [Compare three palettes](docs/TERRAIN.md) at the same map position.

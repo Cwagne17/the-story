@@ -1,15 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRegionAreas } from "../../hooks/useRegionAreas";
+import { regionCamera } from "../../lib/atlas/mapScene";
 import { WritingPanel } from "./WritingPanel";
 import { useStoryFile } from "../../hooks/useStoryFile";
-import { DEFAULT_LAYER_VISIBILITY } from "../../lib/atlas/constants";
+import { DEFAULT_LAYER_VISIBILITY, STORY_HIDDEN_LAYERS } from "../../lib/atlas/constants";
 import { StudioHeader } from "./StudioHeader";
-import type { AtlasCoordinate, AtlasMapScene, AtlasSceneCamera, BiblicalPlace, StudioHit } from "../../lib/atlas/types";
+import type {
+  AtlasCoordinate,
+  AtlasSceneRegion,
+  AtlasMapScene,
+  AtlasSceneCamera,
+  BiblicalPlace,
+  StudioHit,
+  RouteStyle,
+  ScenePlace,
+} from "../../lib/atlas/types";
 import { formatReference, parseReference } from "../../lib/scripture/references";
 import { blankScene, type Scene } from "../../lib/studio/story";
 import { AtlasMap } from "../atlas/AtlasMap";
 import { ScriptureReader } from "../atlas/ScriptureReader";
+import { ColorPicker } from "./ColorPicker";
+import { PlaceEditor } from "./PlaceEditor";
 import { Icon } from "./Icon";
 import { Drawer } from "./Drawer";
 import { RegionEditor } from "./RegionEditor";
@@ -17,6 +30,25 @@ import "./studio.css";
 
 type Panel = "Scene" | "Place" | "Route" | "Region" | "Places" | "Routes" | "Regions" | "Preview";
 type Menu = "add" | "scenes" | "file";
+const icons = {
+  Scene: "scene",
+  Place: "places",
+  Route: "routes",
+  Region: "regions",
+  Places: "places",
+  Routes: "routes",
+  Regions: "regions",
+} as const;
+const defaultRoute: RouteStyle = { color: "#f2d69a", line: "dotted" };
+type View = {
+  routeStyle: RouteStyle;
+  panel: Panel;
+  index: number;
+  selected: string;
+  query: string;
+  routeLabel: string;
+  route: (string | AtlasCoordinate)[];
+};
 const noop = () => {};
 const titleOf = (s: Scene, i: number) => s.tab || s.title || "Scene " + (i + 1);
 const move = <T,>(list: readonly T[], from: number, to: number) => {
@@ -54,7 +86,17 @@ export default function Studio({
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const [objectIndex, setObjectIndex] = useState(-1);
-  const [route, setRoute] = useState<(string | AtlasCoordinate)[]>([]);
+  const [newStyle, setNewStyle] = useState(defaultRoute);
+  const [newLabel, setNewLabel] = useState("");
+  const [newStops, setNewStops] = useState<(string | AtlasCoordinate)[]>([]);
+  const [history, setHistory] = useState<View[]>([]);
+  const [undoVersion, setUndoVersion] = useState(0);
+  const [pendingRegion, setPendingRegion] = useState<AtlasSceneRegion>();
+  const [focus, setFocus] = useState<AtlasSceneCamera>();
+  const areaOf = useRegionAreas();
+  function locateRegion(region: AtlasSceneRegion) {
+    setFocus(regionCamera(region.anchor, areaOf(region)));
+  }
   const [reset, setReset] = useState(0);
 
   const camera = useRef<(() => AtlasSceneCamera) | null>(null);
@@ -63,22 +105,30 @@ export default function Studio({
   const addButton = useRef<HTMLButtonElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const byId = useMemo(() => new Map(places.map((p) => [p.id, p])), [places]);
+  const byId = useMemo(() => new Map(places.map(p=>[p.id,p])),[places]);
+  const lookup=(id:string)=>byId.get(id)??map.customPlaces?.find(p=>p.id===id);
   const routes = map.routes ?? [];
+  const labels = routes.map((_, i) => scene.routeLabels?.[i] ?? "");
+  const styles = routes.map((_, i) => map.routeStyles?.[i] ?? defaultRoute);
+  const editingRoute = panel === "Route" && !!routes[objectIndex];
+  const route = editingRoute ? [...routes[objectIndex]] : newStops;
+  const routeStyle = editingRoute ? styles[objectIndex] : newStyle;
+  const routeLabel = editingRoute ? labels[objectIndex] : newLabel;
   const regions = map.regions ?? [];
   const ids = map.placeIds ?? [];
   const preview = panel === "Preview";
-  const picking = panel === "Place" || panel === "Route";
-  const display = picking
-    ? {
+  const picking = (panel === "Place" && !ids.includes(selected)) || panel === "Route";
+  const stops = panel === "Route" ? route.filter((p) => typeof p === "string") : [];
+  const display: AtlasMapScene = preview
+    ? map
+    : {
         ...map,
-        hiddenLayers: [],
-        routes:
-          panel === "Route"
-            ? [...(map.routes ?? []).filter((_, i) => i !== objectIndex), ...(route.length > 1 ? [route] : [])]
-            : map.routes,
-      }
-    : map;
+        hiddenLayers: STORY_HIDDEN_LAYERS,
+        placeIds: stops.length ? [...new Set([...ids, ...stops])] : ids,
+        regions: pendingRegion ? [...regions, pendingRegion] : regions,
+        routes: panel === "Route" && !editingRoute && route.length > 1 ? [...routes, route] : routes,
+        routeStyles: panel === "Route" && !editingRoute ? [...styles, routeStyle] : styles,
+      };
 
   useEffect(() => {
     const title = document.title;
@@ -108,20 +158,43 @@ export default function Studio({
   function editMap(patch: Partial<AtlasMapScene>) {
     edit({ map: { ...map, ...patch } });
   }
-  function open(panel: Panel, i = -1) {
+  function open(next: Panel, i = -1, remember = true) {
+    if (!remember || next === "Preview") setHistory([]);
+    else if (remember && (next !== panel || i !== objectIndex))
+      setHistory((h) => [
+        ...h.slice(-19),
+        { panel, index: objectIndex, selected, query, route, routeLabel, routeStyle },
+      ]);
+    setPendingRegion(undefined);
+    if (next === "Region" && regions[i]) locateRegion(regions[i]);
     setCollapsed(false);
     setMenu(null);
-    setPanel(panel);
+    setPanel(next);
     setObjectIndex(i);
     setWaypoint("");
     setQuery("");
     setSelected("");
-    if (panel === "Route") setRoute([...(routes[i] ?? [])]);
-    if (mobile && panel && reading) setReading(false);
+    if (next === "Route") {
+      setNewStops([]);
+      setNewLabel("");
+      setNewStyle(defaultRoute);
+    }
+    if (mobile && reading) setReading(false);
+  }
+  function back() {
+    const last = history.at(-1);
+    if (!last) return open("Scene", -1, false);
+    open(last.panel, last.index, false);
+    setHistory(history.slice(0, -1));
+    setSelected(last.selected);
+    setQuery(last.query);
+    setNewStops(last.route);
+    setNewLabel(last.routeLabel);
+    setNewStyle(last.routeStyle);
   }
   function go(s: Scene) {
     setSceneId(s.id);
-    open(preview ? "Preview" : "Scene");
+    open(preview ? "Preview" : "Scene", -1, false);
     if (collapsed) setCollapsed(true);
   }
   function insert(copy = false) {
@@ -140,33 +213,81 @@ export default function Studio({
     setMenu(null);
     if (mobile) setCollapsed(true);
   }
-  function attach(value: string) {
-    const parsed = parseReference(value);
-    if (!parsed || value.length > 120) return setNotice("Enter a valid passage.");
-    const reference = formatReference(parsed);
-    if (!scene.references.includes(reference)) edit({ references: [...scene.references, reference] });
-    setNotice("Attached " + reference);
+  function attach(values: string[]) {
+    const parsed = values.map(parseReference);
+    if (values.some((v) => v.length > 120) || parsed.some((v) => !v)) return setNotice("Enter a valid passage.");
+    const added = parsed.map((value) => formatReference(value!));
+    const references = [...new Set([...scene.references, ...added])];
+    if (references.length !== scene.references.length) edit({ references });
+    setNotice("Attached " + added.join(", "));
   }
-  function pick(p: BiblicalPlace) {
+  function highlight(keys: string[], color?: string) {
+    const highlights = { ...scene.highlights };
+    for (const key of keys) {
+      if (color) highlights[key] = color;
+      else delete highlights[key];
+    }
+    edit({ highlights });
+  }
+  function commitRoute(next = route, label = routeLabel, style = routeStyle) {
+    const i = editingRoute ? objectIndex : routes.length;
+    const paths = [...routes];
+    paths[i] = next;
+    const names = [...labels];
+    names[i] = label;
+    const looks = [...styles];
+    looks[i] = style;
+    edit({
+      routeLabels: names,
+      map: {
+        ...map,
+        routes: paths,
+        routeStyles: looks,
+        placeIds: [...new Set([...ids, ...next.filter((p) => typeof p === "string")])],
+      },
+    });
+  }
+  function setRoute(next: (string | AtlasCoordinate)[]) {
+    if (editingRoute) commitRoute(next);
+    else setNewStops(next);
+  }
+  function setStyle(value: RouteStyle) {
+    if (editingRoute) commitRoute(route, routeLabel, value);
+    else setNewStyle(value);
+  }
+  function createPlace(name: string, longitude: number, latitude: number, locate = true) {
+    const id = "custom-" + crypto.randomUUID();
+    editMap({ customPlaces: [...(map.customPlaces ?? []), { id, name, latitude, longitude }], placeIds: [...ids, id] });
+    setQuery("");
+    setSelected(id);
+    if (locate) setFocus({ kind: "center", center: [longitude, latitude], zoom: 5.5 });
+  }
+  function pick(p: ScenePlace, locate = true) {
+    if (locate) setFocus({ kind: "center", center: [p.longitude, p.latitude], zoom: 5.5 });
     if (panel === "Route") {
       setRoute([...route, p.id]);
       setQuery("");
       return;
     }
+    if (!ids.includes(p.id)) editMap({ placeIds: [...ids, p.id] });
     setSelected(p.id);
     setQuery("");
   }
-  function tap(place: BiblicalPlace | null, hit: StudioHit) {
+  function tap(pin: BiblicalPlace | null, hit: StudioHit) {
+    const place = hit.customId ? lookup(hit.customId) : pin;
     setMenu(null);
     if (preview || (mobile && reading)) return;
     if (panel === "Route") {
-      if (place) pick(place);
+      if (place) pick(place, false);
       else setRoute([...route, hit.coordinate]);
     } else if (place && (ids.includes(place.id) || panel === "Place")) {
       open("Place");
-      pick(place);
+      pick(place, false);
+    } else if (panel === "Place" && !ids.includes(selected)) {
+      const [lng, lat] = hit.coordinate;
+      createPlace("Custom place", Number(lng.toFixed(6)), Number(lat.toFixed(6)), false);
     } else if (hit.route !== undefined) open("Route", hit.route);
-    else if (hit.region !== undefined && hit.region >= 0) open("Region", hit.region);
+    else if (hit.region !== undefined && hit.region >= 0 && hit.region < regions.length) open("Region", hit.region);
   }
   function removePlace(id: string) {
     if (
@@ -174,32 +295,46 @@ export default function Studio({
       !confirm("Removing this place also removes every route using it. Continue?")
     )
       return;
-    editMap({
-      placeIds: ids.filter((v) => v !== id),
-      routes: routes.filter((r) => !r.includes(id)),
-      proposedPlaceIds: map.proposedPlaceIds?.filter((v) => v !== id),
+    edit({
+      routeLabels: labels.filter((_, i) => !routes[i].includes(id)),
+      map: {
+        ...map,
+        placeIds: ids.filter((v) => v !== id),
+        customPlaces: map.customPlaces?.filter((p) => p.id !== id),
+        placeColors: Object.fromEntries(Object.entries(map.placeColors ?? {}).filter(([key]) => key !== id)),
+        routeStyles: styles.filter((_, i) => !routes[i].includes(id)),
+        routes: routes.filter((r) => !r.includes(id)),
+        proposedPlaceIds: map.proposedPlaceIds?.filter((v) => v !== id),
+      },
     });
-    open("Scene");
+    open("Scene", -1, false);
   }
   const remove =
     panel === "Place" && ids.includes(selected)
       ? () => removePlace(selected)
       : panel === "Route" && routes[objectIndex]
         ? () => {
-            editMap({ routes: routes.filter((_, i) => i !== objectIndex) });
-            open("Scene");
+            edit({
+              routeLabels: labels.filter((_, i) => i !== objectIndex),
+              map: {
+                ...map,
+                routeStyles: styles.filter((_, i) => i !== objectIndex),
+                routes: routes.filter((_, i) => i !== objectIndex),
+              },
+            });
+            open("Scene", -1, false);
           }
         : panel === "Region" && regions[objectIndex]
           ? () => {
               editMap({ regions: regions.filter((_, i) => i !== objectIndex) });
-              open("Scene");
+              open("Scene", -1, false);
             }
           : undefined;
   function addWaypoint() {
     const parts = waypoint.split(",").map((s) => s.trim());
-    const [x, y] = parts.map(Number);
+    const [y, x] = parts.map(Number);
     if (parts.length !== 2 || parts.includes("") || !(Math.abs(x) <= 180 && Math.abs(y) <= 90))
-      return setNotice("Use longitude, latitude.");
+      return setNotice("Use latitude (−90 to 90), longitude (−180 to 180).");
     setRoute([...route, [x, y]]);
     setWaypoint("");
     setNotice("");
@@ -207,13 +342,15 @@ export default function Studio({
   function pop(kind: Menu) {
     setMenu(menu === kind ? null : kind);
   }
-  const place = byId.get(selected);
+  const place = lookup(selected);
   const matches = query.trim()
-    ? places.filter((p) => p.name.toLowerCase().includes(query.toLowerCase())).slice(0, 12)
+    ? (panel === "Route" ? [...(map.customPlaces??[]),...places] : places)
+        .filter((p) => p.name.toLowerCase().includes(query.toLowerCase()))
+        .slice(0, 12)
     : [];
-  const name = (id: string) => map.placeNames?.[id] || byId.get(id)?.name || id;
+  const name = (id: string) => map.placeNames?.[id] || lookup(id)?.name || id;
   const stopName = (p: string | AtlasCoordinate) =>
-    typeof p === "string" ? name(p) : p.map((v) => v.toFixed(3)).join(", ");
+    typeof p === "string" ? name(p) : [p[1], p[0]].map((v) => v.toFixed(3)).join(", ");
   function leave() {
     if (file.local || !file.dirty || confirm("Local recovery is unavailable. Leave without saving?")) exit();
   }
@@ -227,8 +364,8 @@ export default function Studio({
     if (mobile && !reading) setCollapsed(true);
     setMenu(null);
   };
-  const readyMap = useCallback(() => setReady(true), []);
-  const failMap = useCallback(() => setFailed(true), []);
+  const readyMap = useCallback(() => setReady(true), [setReady]);
+  const failMap = useCallback(() => setFailed(true), [setFailed]);
   return (
     <main
       className="atlas-shell studio"
@@ -256,12 +393,20 @@ export default function Studio({
         onBaseStyleError={failMap}
         onExplore={noop}
         onMapTap={tap}
+        editorFocus={focus}
         captureRef={camera}
         editing={!preview}
       />
       <StudioHeader
         input={input}
-        file={file}
+        file={{
+          ...file,
+          undo: () => {
+            file.undo();
+            setUndoVersion((v) => v + 1);
+            setPendingRegion(undefined);
+          },
+        }}
         preview={preview}
         expanded={menu === "file"}
         toggle={() => pop("file")}
@@ -269,11 +414,12 @@ export default function Studio({
         leave={leave}
         onLoad={() => {
           setSceneId("");
-          open("Scene");
+          open("Scene", -1, false);
           setReset((n) => n + 1);
         }}
+        returnToScene={() => setReset((n) => n + 1)}
         onPreview={() => {
-          open(preview ? "Scene" : "Preview");
+          open(preview ? "Scene" : "Preview", -1, false);
           setReset((n) => n + 1);
         }}
       >
@@ -284,6 +430,7 @@ export default function Studio({
           <div className="studio-pop">
             <input
               aria-label="Scene title"
+              onDoubleClick={(e) => e.currentTarget.select()}
               readOnly={preview}
               value={scene.title}
               placeholder={"Scene " + (index + 1)}
@@ -294,7 +441,7 @@ export default function Studio({
             />
             <button
               aria-label="Scene picker"
-              title="Manage scenes"
+              data-tip="Manage scenes"
               aria-expanded={menu === "scenes"}
               onClick={() => pop("scenes")}
             >
@@ -304,21 +451,29 @@ export default function Studio({
               <div className="studio-list">
                 {draft.scenes.map((s, i) => (
                   <button key={s.id} aria-current={s === scene} onClick={() => go(s)}>
-                    {i + 1}. {s.chapter && s.chapter + " · "}
+                    {s.chapter && s.chapter + " · "}
                     {titleOf(s, i)}
                   </button>
                 ))}
                 {!preview && (
                   <>
-                    <button onClick={() => insert()}>New scene</button>
-                    <button onClick={() => insert(true)}>Duplicate scene</button>
+                    <hr />
+                    <button onClick={() => insert()}>
+                      <Icon name="plus" />
+                      New scene
+                    </button>
+                    <button onClick={() => insert(true)}>
+                      <Icon name="copy" />
+                      Duplicate scene
+                    </button>
                     {[-1, 1].map((d) => (
                       <button
                         key={d}
                         disabled={!draft.scenes[index + d]}
                         onClick={() => change({ ...draft, scenes: move(draft.scenes, index, index + d) })}
                       >
-                        {d < 0 ? "Move earlier" : "Move later"}
+                        <Icon name={d < 0 ? "up" : "down"} />
+                        {d < 0 ? "Move up" : "Move down"}
                       </button>
                     ))}
                     <button
@@ -330,6 +485,7 @@ export default function Studio({
                         go(scenes[Math.max(0, index - 1)]);
                       }}
                     >
+                      <Icon name="trash" />
                       Delete scene
                     </button>
                   </>
@@ -353,32 +509,18 @@ export default function Studio({
       )}
       <div ref={panels}>
         <Drawer side="left" title="Bible" hidden={!reading} toggle={toggleBible}>
-          <form
-            className="lookup"
-            onSubmit={(e) => {
-              e.preventDefault();
-              read(address);
-            }}
-          >
-            <input aria-label="Bible passage" value={address} onChange={(e) => setAddress(e.target.value)} />
-            <button>Read</button>
-          </form>
           {reading !== null ? (
             <ScriptureReader
-              key={passage}
+              key={scene.id + ":" + passage}
               value={passage}
               fromPlace={false}
               mobile={false}
+              onRead={read}
+              compactBooks={mobile}
               onClose={closeBible}
               onAttach={preview ? undefined : attach}
-              onFind={
-                preview
-                  ? undefined
-                  : (text) => {
-                      open("Place");
-                      setQuery(text);
-                    }
-              }
+              highlights={scene.highlights}
+              onHighlight={highlight}
             />
           ) : null}
         </Drawer>
@@ -400,7 +542,6 @@ export default function Studio({
           tools={
             !preview && (
               <div className="map-tools">
-                {" "}
                 <button
                   className="capture"
                   disabled={!ready}
@@ -443,6 +584,7 @@ export default function Studio({
                     <div className="studio-list">
                       {(["Place", "Route", "Region"] as const).map((t) => (
                         <button key={t} onClick={() => open(t)}>
+                          <Icon name={icons[t]} />
                           {t}
                         </button>
                       ))}
@@ -455,57 +597,78 @@ export default function Studio({
           tabs={
             !preview ? (
               <>
-                {panel === "Scene" ? (
-                  <h2>Notes</h2>
-                ) : (
-                  <button onClick={() => open("Scene")} aria-label="Back to notes" title="Back to notes">
+                {history.length > 0 && (
+                  <button onClick={back} aria-label="Previous view" title="Previous view">
                     <Icon name="back" />
                   </button>
                 )}
-                {panel !== "Scene" && <h2>{panel}</h2>}
-                {remove && (
-                  <button
-                    title={"Remove " + panel.toLowerCase()}
-                    aria-label={"Remove " + panel.toLowerCase()}
-                    onClick={remove}
-                  >
-                    <Icon name="trash" />
-                  </button>
-                )}
-                {(["Places", "Routes", "Regions"] as const).map((kind) => (
+                <h2>{panel === "Scene" ? "Scene details" : panel}</h2>
+                {(["Scene", "Places", "Routes", "Regions"] as const).map((kind) => (
                   <button
                     key={kind}
-                    title={kind}
-                    aria-label={kind}
+                    title={kind === "Scene" ? "Scene details" : kind}
+                    aria-label={kind === "Scene" ? "Scene details" : kind}
                     aria-pressed={panel === kind}
                     onClick={() => open(kind)}
                   >
-                    <Icon name={kind === "Places" ? "places" : kind === "Routes" ? "routes" : "regions"} />
+                    <Icon name={icons[kind]} />
                   </button>
                 ))}
               </>
             ) : undefined
           }
         >
+          {remove && (
+            <button
+              className="delete-object"
+              onClick={remove}
+              title={"Remove " + panel.toLowerCase()}
+              aria-label={"Remove " + panel.toLowerCase()}
+            >
+              <Icon name="trash" />
+            </button>
+          )}
           {(panel === "Scene" || panel === "Preview") && (
             <WritingPanel
               panel={panel}
               draft={draft}
               index={index}
               edit={edit}
-              attach={attach}
+              attach={(value) => attach([value])}
               read={read}
               address={address}
               setAddress={setAddress}
             />
           )}
+          {panel === "Route" && (
+            <>
+              <label>
+                Route label
+                <input
+                  placeholder="Optional · editor only"
+                  value={routeLabel}
+                  onChange={(e) => (editingRoute ? commitRoute(route, e.target.value) : setNewLabel(e.target.value))}
+                />
+              </label>
+              <div className="route-style">
+                <ColorPicker value={routeStyle.color} change={(color) => setStyle({ ...routeStyle, color })} />
+                <div role="group" aria-label="Line style">
+                  {(["solid", "dotted"] as const).map((line) => (
+                    <button
+                      key={line}
+                      aria-pressed={routeStyle.line === line}
+                      onClick={() => setStyle({ ...routeStyle, line })}
+                    >
+                      <span style={{ borderTopStyle: line }} />
+                      {line === "solid" ? "Solid" : "Dotted"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
           {picking && (
             <>
-              <p>
-                {panel === "Route"
-                  ? "Choose stops or tap empty map locations for waypoints."
-                  : "Select a map pin or search for a place."}
-              </p>
               <input
                 type="search"
                 aria-label="Find a place"
@@ -520,48 +683,21 @@ export default function Studio({
               ))}
             </>
           )}
-          {panel === "Place" && place && (
-            <>
-              <h3>{name(place.id)}</h3>
-              <p>
-                {place.modernName} · {place.latitude.toFixed(3)}, {place.longitude.toFixed(3)}
-              </p>
-              {ids.includes(place.id) ? (
-                <>
-                  <label>
-                    Display name
-                    <input
-                      value={map.placeNames?.[selected] ?? place.name}
-                      onChange={(e) => editMap({ placeNames: { ...map.placeNames, [selected]: e.target.value } })}
-                    />
-                  </label>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={map.proposedPlaceIds?.includes(selected) ?? false}
-                      onChange={(e) =>
-                        editMap({
-                          proposedPlaceIds: e.target.checked
-                            ? [...(map.proposedPlaceIds ?? []), selected]
-                            : map.proposedPlaceIds?.filter((id) => id !== selected),
-                        })
-                      }
-                    />{" "}
-                    Proposed identification
-                  </label>
-                </>
-              ) : (
-                <button
-                  className="primary"
-                  onClick={() => {
-                    editMap({ placeIds: [...ids, place.id] });
-                    setNotice("Place added");
-                  }}
-                >
-                  Add place
-                </button>
-              )}
-            </>
+          {panel === "Place" && (
+            <PlaceEditor
+              key={selected + ":" + undoVersion}
+              place={place && ids.includes(selected) ? { ...place, name: name(selected) } : undefined}
+              custom={!!map.customPlaces?.some((p) => p.id === selected)}
+              color={map.placeColors?.[selected] ?? "#f2d69a"}
+              tint={(color) => editMap({ placeColors: { ...map.placeColors, [selected]: color } })}
+              change={(patch) => {
+                const next = { ...place!, ...patch };
+                editMap({ customPlaces: map.customPlaces?.map((p) => (p.id === selected ? next : p)) });
+                if (patch.latitude !== undefined || patch.longitude !== undefined)
+                  setFocus({ kind: "center", center: [next.longitude, next.latitude], zoom: 5.5 });
+              }}
+              create={createPlace}
+            />
           )}
           {panel === "Route" && (
             <>
@@ -574,11 +710,13 @@ export default function Studio({
               >
                 <input
                   aria-label="Waypoint coordinates"
-                  placeholder="Longitude, latitude"
+                  placeholder="Latitude, longitude"
                   value={waypoint}
                   onChange={(e) => setWaypoint(e.target.value)}
                 />
-                <button>Waypoint</button>
+                <button aria-label="Add waypoint" title="Add waypoint">
+                  <Icon name="plus" />
+                </button>
               </form>
               {route.map((stop, i) => (
                 <div key={i} className="object-row">
@@ -593,73 +731,127 @@ export default function Studio({
                   >
                     ↓
                   </button>
-                  <button aria-label="Remove stop" onClick={() => setRoute(route.filter((_, j) => i !== j))}>
+                  <button
+                    disabled={editingRoute && route.length <= 2}
+                    aria-label="Remove stop"
+                    onClick={() => setRoute(route.filter((_, j) => i !== j))}
+                  >
                     ×
                   </button>
                 </div>
               ))}
-              <button
-                className="primary"
-                disabled={route.length < 2}
-                onClick={() => {
-                  editMap({
-                    routes:
-                      objectIndex < 0 ? [...routes, route] : routes.map((r, i) => (i === objectIndex ? route : r)),
-                    placeIds: [...new Set([...ids, ...route.filter((p) => typeof p === "string")])],
-                  });
-                  open("Scene");
-                }}
-              >
-                {objectIndex < 0 ? "Add route" : "Update route"}
-              </button>
+              {!editingRoute && (
+                <button
+                  className="primary"
+                  disabled={route.length < 2}
+                  onClick={() => {
+                    commitRoute();
+                    open("Scene", -1, false);
+                  }}
+                >
+                  Add route
+                </button>
+              )}
             </>
           )}
           {panel === "Region" && (
             <>
               <RegionEditor
-                key={objectIndex}
+                key={objectIndex + ":" + undoVersion}
                 region={regions[objectIndex]}
+                preview={setPendingRegion}
+                locate={locateRegion}
                 save={(region) => {
-                  editMap({
-                    regions:
-                      objectIndex < 0 ? [...regions, region] : regions.map((r, i) => (i === objectIndex ? region : r)),
-                  });
-                  open("Scene");
+                  if (objectIndex < 0 || !regions[objectIndex]) {
+                    editMap({ regions: [...regions, region] });
+                    setPendingRegion(undefined);
+                    setObjectIndex(regions.length);
+                  } else editMap({ regions: regions.map((r, i) => (i === objectIndex ? region : r)) });
                 }}
               />
             </>
           )}
-          {panel === "Scene" && map.camera && (
-            <button onClick={() => setReset((n) => n + 1)}>Restore scene camera</button>
-          )}
           {panel === "Places" && !ids.length && <p>Use + to add a place.</p>}
           {panel === "Routes" && !routes.length && <p>Use + to add a route.</p>}
           {panel === "Regions" && !regions.length && <p>Use + to add a region.</p>}
-          {panel === "Places" &&
-            ids.map((id) => (
-              <button
-                className="result"
-                key={id}
-                onClick={() => {
-                  open("Place");
-                  setSelected(id);
-                }}
-              >
-                Place · {name(id)}
-              </button>
-            ))}
-          {panel === "Routes" &&
-            routes.map((r, i) => (
-              <button className="result" key={i} onClick={() => open("Route", i)}>
-                Route {i + 1} · {stopName(r[0])} → {stopName(r.at(-1)!)}
-              </button>
-            ))}
-          {panel === "Regions" &&
-            regions.map((r, i) => (
-              <button className="result" key={i} onClick={() => open("Region", i)}>
-                Region · {r.name}
-              </button>
-            ))}
+          {panel === "Places" && ids.length > 0 && (
+            <div className="object-table place-table">
+              <div>
+                <span>Color</span>
+                <span>Name</span>
+                <span>Latitude</span>
+                <span>Longitude</span>
+              </div>
+              {ids.map((id) => {
+                const item = lookup(id);
+                return (
+                  <button
+                    key={id}
+                    aria-label={name(id)}
+                    onClick={() => {
+                      open("Place");
+                      if (item) pick(item);
+                    }}
+                  >
+                    <span className="object-swatch" style={{ backgroundColor: map.placeColors?.[id] ?? "#f2d69a" }} />
+                    <span>
+                      {name(id)}
+                      {map.proposedPlaceIds?.includes(id) ? " (proposed)" : ""}
+                    </span>
+                    <span>{item?.latitude.toFixed(3)}</span>
+                    <span>{item?.longitude.toFixed(3)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {panel === "Routes" && routes.length > 0 && (
+            <div className="object-table route-table">
+              <div>
+                <span>Color</span>
+                <span>Label</span>
+                <span>From</span>
+                <span>To</span>
+              </div>
+              {routes.map((r, i) => (
+                <button key={i} onClick={() => open("Route", i)}>
+                  <span className="object-swatch" style={{ backgroundColor: styles[i].color }} />
+                  <span>{labels[i] || "Route " + (i + 1)}</span>
+                  <span>{stopName(r[0])}</span>
+                  <span>{stopName(r.at(-1)!)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {panel === "Regions" && regions.length > 0 && (
+            <div className="object-table region-table">
+              <div>
+                <span>Color</span>
+                <span>Name</span>
+                <span>GeoJSON</span>
+              </div>
+              {regions.map((r, i) => {
+                const area = areaOf(r);
+                return (
+                  <button key={i} aria-label={r.name} onClick={() => open("Region", i)}>
+                    <span
+                      className="object-swatch"
+                      style={{ backgroundColor: r.color ?? "#d8ac61" }}
+                      title={r.color ?? "Ochre"}
+                    />
+                    <span>{r.name}</span>
+                    <span className="region-data">
+                      {area
+                        ? area.type +
+                          " · " +
+                          JSON.stringify(area.type === "Polygon" ? area.coordinates[0][0] : area.coordinates[0][0][0])
+                        : (r.shapePlaceId ?? "Label only")}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </Drawer>
       </div>
     </main>

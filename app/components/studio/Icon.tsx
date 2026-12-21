@@ -1,4 +1,8 @@
 const paths = {
+  frame: "M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M7 8h10v8H7z",
+  scene: "M5 3h14v18H5zM9 8h6M9 12h6M9 16h4",
+  copy: "M9 9h12v12H9zM15 6V3H3v12h3",
+  up: "m5 15 7-7 7 7",
   trash: "M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7",
   places: "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
   routes:

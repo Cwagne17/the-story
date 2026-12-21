@@ -15,6 +15,7 @@ export function StudioHeader({
   leave,
   onLoad,
   onPreview,
+  returnToScene,
   children,
 }: {
   file: Omit<FileState, "input">;
@@ -26,13 +27,14 @@ export function StudioHeader({
   leave: () => void;
   onLoad: () => void;
   onPreview: () => void;
+  returnToScene: () => void;
   children: ReactNode;
 }) {
   const { draft } = file;
   return (
     <header className="studio-header">
       <div className="studio-start">
-        <button aria-label="Return to atlas" title="Return to atlas" onClick={leave}>
+        <button aria-label="Return to atlas" onClick={leave}>
           <Icon name="back" />
         </button>
         <span className="atlas-wordmark">
@@ -40,29 +42,33 @@ export function StudioHeader({
         </span>
       </div>
       <div className="studio-actions">
-        <button disabled={!file.canUndo || preview} aria-label="Undo" title="Undo" onClick={file.undo}>
+        <button disabled={!file.canUndo || preview} aria-label="Undo" onClick={file.undo}>
           <Icon name="undo" />
         </button>
-        <button onClick={onPreview} aria-label={preview ? "Edit" : "Preview"} title={preview ? "Edit" : "Preview"}>
+        <button aria-label="Return to scene view" onClick={returnToScene}>
+          <Icon name="frame" />
+        </button>
+        <button onClick={onPreview} aria-label={preview ? "Edit" : "Preview"}>
           <Icon name={preview ? "edit" : "preview"} />
         </button>
         <button
           className="save-story"
           aria-label="Save"
-          title={file.canSave ? "Save" : "Save JSON download"}
+          data-tip={file.canSave ? "Save" : "Save JSON download"}
           disabled={file.busy}
           onClick={() => file.save()}
         >
           <Icon name="save" />
         </button>
-        <span className="save-state" role="status">
-          {file.busy ? "Saving…" : file.dirty ? "Unsaved" : ""}
+        <span className="save-state" role="status" data-restored={file.restored || undefined}>
+          {file.busy ? "Saving…" : file.restored ? "Draft restored" : file.dirty ? "Unsaved" : ""}
         </span>
       </div>
       {children}
       <div className="studio-pop file">
         <input
           aria-label="Story title"
+          onDoubleClick={(e) => e.currentTarget.select()}
           value={draft.title}
           placeholder="Untitled story"
           readOnly={preview}
@@ -71,7 +77,7 @@ export function StudioHeader({
             if (e.key === "Enter") e.currentTarget.blur();
           }}
         />
-        <button aria-expanded={expanded} aria-label="Story file" title="Story file" onClick={toggle}>
+        <button aria-expanded={expanded} aria-label="Story file" onClick={toggle}>
           <Icon name="down" />
         </button>
         {expanded && (

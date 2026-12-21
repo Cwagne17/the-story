@@ -40,7 +40,21 @@ export function parseArea(raw: string) {
 const orientation = { bearing: z.number().optional(), pitch: z.number().min(0).max(85).optional() };
 const zoom = z.number().min(0).max(24);
 const named = { name: text, anchor: point };
+const color = z.string().regex(/^#[a-f0-9]{6}$/i);
 const mapSchema = z.strictObject({
+  customPlaces: z
+    .array(
+      z.object({
+        id: z.string().startsWith("custom-"),
+        name: text,
+        longitude: z.number().min(-180).max(180),
+        latitude: z.number().min(-90).max(90),
+      }),
+    )
+    .refine((items) => new Set(items.map((p) => p.id)).size === items.length)
+    .optional(),
+  placeColors: z.record(text, color).optional(),
+  routeStyles: z.array(z.object({ color, line: z.enum(["solid", "dotted"]) })).optional(),
   camera: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("center"), center: point, zoom, ...orientation }),
     z.object({ kind: z.literal("bounds"), bounds: z.tuple([point, point]), maxZoom: zoom.optional(), ...orientation }),
@@ -83,6 +97,8 @@ export const storySchema = z
           tab: text,
           chapter: text,
           body: text,
+          routeLabels: z.array(text).optional(),
+          highlights: z.record(z.string(), z.string().regex(/^#[a-f0-9]{6}$/i)).optional(),
           references: z.array(text.max(120).refine((v) => !!parseReference(v))),
           map: mapSchema,
         }),

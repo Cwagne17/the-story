@@ -2,6 +2,8 @@
 
 The Story exports to `out/` with `npm run build:static`. CloudFront serves the files over HTTPS from a private S3 bucket using Origin Access Control. AWS CDK manages the infrastructure in account `813095727297`, region `us-east-1`. Atlas data ships as static assets in the same release as the app.
 
+The public build sets `NEXT_PUBLIC_STORY_STUDIO=1` to include the local editor. Use the same flag for a manual static build with Studio. No server-side storage is required.
+
 ## Cost
 
 - CloudFront uses the $0/month flat-rate Free plan. It includes 1 million monthly requests, 100 GB of transfer, and 5 GB of S3 Standard storage credits. S3 requests and storage beyond the credit can still be billed separately. The included WAF ACL starts with an allow policy. [CloudFront pricing](https://aws.amazon.com/cloudfront/pricing/) · [Flat-rate plan details](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)
@@ -35,7 +37,7 @@ AWS_PROFILE=wagner-production bash scripts/publish-site.sh
 
 The script uploads immutable Next.js chunks first, then the other assets, then HTML. It waits for CloudFront to finish invalidation. To roll back the site, rebuild and publish a known-good revision or revert the release commit on `main`.
 
-Production builds enable the story catalog by default. Set the GitHub Actions repository variable `NEXT_PUBLIC_ATLAS_STORIES` to `0` to turn it off in the next deployment. To preview Stories locally, run `NEXT_PUBLIC_ATLAS_STORIES=1 npm run dev`. The flag is applied at build time.
+Production builds enable the story catalog by default. Studio also enables the story catalog. To disable both in a deployment, remove the Studio flag from the build step and set the GitHub Actions repository variable `NEXT_PUBLIC_ATLAS_STORIES` to `0`. To preview Stories locally, run `NEXT_PUBLIC_ATLAS_STORIES=1 npm run dev`. The flag is applied at build time.
 
 ## Cloudflare custom domain
 
