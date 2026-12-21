@@ -441,7 +441,7 @@ export default function Studio({
             />
             <button
               aria-label="Scene picker"
-              title="Manage scenes"
+              data-tip="Manage scenes"
               aria-expanded={menu === "scenes"}
               onClick={() => pop("scenes")}
             >
@@ -614,20 +614,20 @@ export default function Studio({
                     <Icon name={icons[kind]} />
                   </button>
                 ))}
-                {remove && (
-                  <button
-                    className="delete-object"
-                    onClick={remove}
-                    title={"Remove " + panel.toLowerCase()}
-                    aria-label={"Remove " + panel.toLowerCase()}
-                  >
-                    <Icon name="trash" />
-                  </button>
-                )}
               </>
             ) : undefined
           }
         >
+          {remove && (
+            <button
+              className="delete-object"
+              onClick={remove}
+              title={"Remove " + panel.toLowerCase()}
+              aria-label={"Remove " + panel.toLowerCase()}
+            >
+              <Icon name="trash" />
+            </button>
+          )}
           {(panel === "Scene" || panel === "Preview") && (
             <WritingPanel
               panel={panel}
@@ -665,7 +665,6 @@ export default function Studio({
                   ))}
                 </div>
               </div>
-              <h3>Stops</h3>
             </>
           )}
           {picking && (
@@ -778,6 +777,7 @@ export default function Studio({
           {panel === "Places" && ids.length > 0 && (
             <div className="object-table place-table">
               <div>
+                <span>Color</span>
                 <span>Name</span>
                 <span>Latitude</span>
                 <span>Longitude</span>
@@ -793,6 +793,7 @@ export default function Studio({
                       if (item) pick(item);
                     }}
                   >
+                    <span className="object-swatch" style={{ backgroundColor: map.placeColors?.[id] ?? "#f2d69a" }} />
                     <span>
                       {name(id)}
                       {map.proposedPlaceIds?.includes(id) ? " (proposed)" : ""}
@@ -807,12 +808,14 @@ export default function Studio({
           {panel === "Routes" && routes.length > 0 && (
             <div className="object-table route-table">
               <div>
+                <span>Color</span>
                 <span>Label</span>
                 <span>From</span>
                 <span>To</span>
               </div>
               {routes.map((r, i) => (
                 <button key={i} onClick={() => open("Route", i)}>
+                  <span className="object-swatch" style={{ backgroundColor: styles[i].color }} />
                   <span>{labels[i] || "Route " + (i + 1)}</span>
                   <span>{stopName(r[0])}</span>
                   <span>{stopName(r.at(-1)!)}</span>
@@ -832,7 +835,7 @@ export default function Studio({
                 return (
                   <button key={i} aria-label={r.name} onClick={() => open("Region", i)}>
                     <span
-                      className="region-swatch"
+                      className="object-swatch"
                       style={{ backgroundColor: r.color ?? "#d8ac61" }}
                       title={r.color ?? "Ochre"}
                     />

@@ -700,12 +700,17 @@ test("Studio edits, previews and reopens local stories", async ({page,isMobile},
   await click("Solid");
   await click("Teal");
   await expect(button("Update route")).toHaveCount(0);
+  await expect(page.locator(".drawer-body .delete-object")).toHaveAccessibleName("Remove route");
+  await click("Routes");
+  await expect(page.locator(".route-table .object-swatch")).toHaveCSS("background-color","rgb(96, 186, 176)");
   await click("Places");
   await expect(page.locator(".place-table button")).toHaveCount(2);
   await page.locator(".place-table button").first().click();
   await expect(page.getByLabel("Find a place")).toHaveCount(0);
   await expect(page.getByLabel("Latitude",{exact:true})).not.toBeEditable();
   await click("Rose");
+  await click("Places");
+  await expect(page.locator(".place-table .object-swatch").first()).toHaveCSS("background-color","rgb(218, 142, 152)");
   await click("Add to map");
   await click("Region");
   await page.getByLabel("Label",{exact:true}).fill("Example region");
@@ -718,7 +723,7 @@ test("Studio edits, previews and reopens local stories", async ({page,isMobile},
   await click("Clay");
   await click("Previous view");
   await expect(button("Example region")).toBeVisible();
-  await expect(page.locator(".region-swatch")).toHaveCSS("background-color","rgb(212, 124, 88)");
+  await expect(page.locator(".region-table .object-swatch")).toHaveCSS("background-color","rgb(212, 124, 88)");
   await click("Scene picker");
   await click("New scene");
   await click("Previous scene");
@@ -784,11 +789,15 @@ test("Studio reuses the saved file and refuses to overwrite external edits", asy
   await page.reload();
   await click("Stories & timeline");
   await click("Studio");
-  const restored=page.getByText("Draft restored");
-  await expect(restored).toBeVisible();
-  const box=await restored.boundingBox();
-  expect(Math.abs(box!.x+box!.width/2-page.viewportSize()!.width/2)).toBeLessThan(1);
-
+  const status = page.locator(".save-state");
+  await expect(status).toHaveText("Draft restored");
+  await expect(page.locator(".studio-feedback")).toHaveCount(0);
+  const restore = page.getByRole("button", {name: "Return to scene view"});
+  await restore.hover();
+  expect(await restore.evaluate(el => getComputedStyle(el, "::after").content)).toContain("Return to scene view");
+  await restore.press("Tab");
+  expect(await page.locator(":focus").evaluate(el => getComputedStyle(el, "::after").content)).toContain("Preview");
+  await expect(status).toHaveText("Unsaved");
   await expect(title).toHaveValue("Third");
 });
 

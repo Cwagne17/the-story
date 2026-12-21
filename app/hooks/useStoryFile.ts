@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { blankStory, storySchema, type Draft } from "../lib/studio/story";
 
+const restoredMessage = "Draft restored";
 const recovery = "the-story-studio-v1";
 type PickerWindow = Window & {
   showSaveFilePicker?: (options: { suggestedName: string }) => Promise<FileSystemFileHandle>;
@@ -22,7 +23,7 @@ export function useStoryFile(placeIds: ReadonlySet<string>) {
   });
   const [draft, setDraft] = useState<Draft>(initial.draft);
   const [saved, setSaved] = useState<Draft | null>(initial.restored ? null : initial.draft);
-  const [notice, setNotice] = useState(initial.restored ? "Draft restored" : "");
+  const [notice, setNotice] = useState(initial.restored ? restoredMessage : "");
   const [busy, setBusy] = useState(false);
   const [local, setLocal] = useState(!initial.blocked);
   const file = useRef<{ handle: FileSystemFileHandle; modified: number } | null>(null);
@@ -46,7 +47,7 @@ export function useStoryFile(placeIds: ReadonlySet<string>) {
 
   useEffect(() => {
     if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(""), 4500);
+    const timer = window.setTimeout(() => setNotice(""), notice === restoredMessage ? 3000 : 4500);
     return () => window.clearTimeout(timer);
   }, [notice]);
 
@@ -160,7 +161,8 @@ export function useStoryFile(placeIds: ReadonlySet<string>) {
     canSave: !!browser.showSaveFilePicker,
     dirty: saved !== draft,
     local,
-    notice,
+    restored: notice === restoredMessage,
+    notice: notice === restoredMessage ? "" : notice,
     setNotice,
   };
 }

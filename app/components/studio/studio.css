@@ -310,7 +310,8 @@
 }
 .studio-list,
 .studio-feedback,
-.capture::after {
+.capture::after,
+.studio-header button[aria-label]::after {
   position: absolute;
   border: 1px solid var(--atlas-border);
   background: #1d150f;
@@ -358,10 +359,12 @@
 .studio .result {
   display: block;
 }
-.capture {
+.capture,
+.studio-header :where(button[aria-label]) {
   position: relative;
 }
-.capture:is(:hover, :focus-visible)::after {
+.capture:is(:hover, :focus-visible)::after,
+.studio-header button[aria-label]:not([aria-expanded="true"]):is(:hover, :focus-visible)::after {
   content: attr(data-tip);
   top: calc(100% + 6px);
   right: 50%;
@@ -373,6 +376,18 @@
   font-size: 12px;
   color: var(--atlas-text);
   pointer-events: none;
+}
+.studio-header button[aria-label]:not([data-tip],[aria-expanded="true"]):is(:hover, :focus-visible)::after {
+  content: attr(aria-label);
+}
+.studio-header :is(.file, .studio-actions) button[aria-label]:is(:hover, :focus-visible)::after {
+  right: 0;
+  translate: none;
+}
+.studio-header .studio-start button[aria-label]:is(:hover, :focus-visible)::after {
+  left: 0;
+  right: auto;
+  translate: none;
 }
 .studio-feedback {
   top: calc(var(--bar) + 80px);
@@ -531,6 +546,17 @@
   }
   .save-state {
     margin-left: 5px;
+  }
+}
+@media (max-width: 1320px) {
+  .save-state[data-restored] {
+    max-width: 58px;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--atlas-gold-bright);
+  }
+  .save-state[data-restored]::before {
+    display: none;
   }
 }
 @media (max-width: 1240px) {
@@ -811,7 +837,7 @@
 .object-table > div {
   color: var(--atlas-text-secondary);
 }
-.region-swatch {
+.object-swatch {
   border-radius: 50%;
   height: 20px;
   width: 20px;
@@ -1108,11 +1134,21 @@
   margin-top: 6px;
   font-size: 13px;
 }
-.studio .drawer-heading .delete-object{color:#eab191;margin-left:6px}
+.studio .drawer-body > button.delete-object {
+  display: grid;
+  place-items: center;
+  color: #eab191;
+  margin: -8px -6px 0 auto;
+  padding: 8px;
+  width: 38px;
+}
+.drawer-body > .delete-object + * {
+  margin-top: 4px;
+}
 .studio .swatches[data-marker]{grid-template-columns:repeat(9,1fr);gap:5px}
 .studio .place-edit > *+* {margin-top:16px}
 .studio .place-edit input[readonly] {background:transparent;color:var(--atlas-text-secondary);border-color:var(--atlas-border)}
-.studio .place-edit h3,.studio .drawer-body>h3 {font-size:21px}
+.studio .place-edit h3 {font-size:21px}
 .studio .route-style,.studio .place-edit h3 {border-block:1px solid var(--atlas-border);padding-block:18px}
 .studio .route-style [role=group] {display:flex;gap:10px;margin-top:16px}
 .studio .route-style button[aria-pressed] {border:1px solid var(--atlas-border)}
@@ -1151,7 +1187,7 @@
   font-size: 18px;
 }
 .object-table:not(.region-table) > :is(div, button) {
-  grid-template-columns: 1.25fr 1fr 1fr;
+  grid-template-columns: 44px 1.25fr 1fr 1fr;
 }
 .object-table span {
   min-width: 0;
