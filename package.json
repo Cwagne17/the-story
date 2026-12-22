@@ -1,8 +1,10 @@
 {
   "name": "the-story",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "scripts": {
+    "dev:library": "docker compose -f infra/local/compose.yaml up -d && tsx infra/local/dev.ts",
+    "library:down": "docker compose -f infra/local/compose.yaml down",
     "predev": "node scripts/sync-maplibre-worker.mjs",
     "dev": "next dev --webpack",
     "prebuild": "node scripts/sync-maplibre-worker.mjs",
@@ -12,6 +14,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit --incremental false",
     "test:unit": "node --import tsx --test tests/unit/*.test.ts && python3 -B -m unittest discover -s tests/unit -p test_*.py",
+    "test:library": "playwright test --config tests/local/playwright.config.ts",
     "test:e2e": "NEXT_PUBLIC_ATLAS_STORIES=1 npm run build && playwright test",
     "scripture:import": "python3 scripts/import-scripture.py",
     "data:build": "tsx scripts/build-openbible.ts"
@@ -19,22 +22,31 @@
   "dependencies": {
     "maplibre-gl": "^6.3.0",
     "next": "16.3.1",
+    "oidc-client-ts": "^3.5.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-markdown": "^10.1.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1195.0",
+    "@aws-sdk/client-s3": "^3.1195.0",
+    "@aws-sdk/lib-dynamodb": "^3.1195.0",
+    "@aws-sdk/s3-presigned-post": "^3.1195.0",
+    "@aws-sdk/s3-request-presigner": "^3.1195.0",
     "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "^4",
+    "@types/aws-lambda": "^8.10.166",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "aws-cdk": "2.1149.0",
     "aws-cdk-lib": "2.278.0",
     "constructs": "10.8.1",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.3.1",
+    "jose": "^6.3.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.12",
     "typescript": "^5"

@@ -36,9 +36,15 @@ The [story source review](docs/STORY_SOURCES.md) documents how the catalog disti
 
 Biblical geography comes from [OpenBible.info](https://www.openbible.info/geo/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Map data and terrain are provided by [OpenFreeMap](https://openfreemap.org/), [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Natural Earth](https://www.naturalearthdata.com/), [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), and [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/) (Landsat WELD). Location photos carry their credits in the atlas. The [Scripture documentation](docs/SCRIPTURE.md) lists translation editions, publisher sources, and redistribution terms.
 
+## Library
+
+Choose **Library** in the main menu. **Featured** opens the file-based collection without an account. On a [configured site](docs/LIBRARY.md), sign in with Google, Apple or email and password, then use **Save to My Stories** in Studio to sync a private story between devices.
+
+For [local accounts and file storage](docs/LIBRARY.md#local-development-with-real-storage), start Docker and run `npm run dev:library`. Open [the local app](http://127.0.0.1:8732/) and sign in as Alice or Ben. Run `npm run test:library` in a second terminal to exercise the stack.
+
 ## Story Studio
 
-Choose the [local Studio editor](docs/STORY_STUDIO.md) from the atlas menu to write scenes alongside Scripture, capture the map, preview a journey and save a local JSON file. Use the edge tabs to open Scripture and Scene details. Select verses to highlight them or attach their references. Rename the story and current scene directly in the top bar. Add custom places by tapping the map, choose pin colors and style routes with solid or dotted lines. Story files stay on your device.
+Choose the [local Studio editor](docs/STORY_STUDIO.md) from the atlas menu to write scenes alongside Scripture, capture the map, preview a journey and save a local JSON file. Use the edge tabs to open Scripture and Scene details. Select verses to highlight them or attach their references. Rename the story and current scene directly in the top bar. Add custom places by tapping the map, choose pin colors and style routes with solid or dotted lines. Local files stay on your device unless you choose to upload a copy.
 
 ## Support the project
 

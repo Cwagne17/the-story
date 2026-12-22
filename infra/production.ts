@@ -1,3 +1,4 @@
+import { addLibrary } from "./library";
 import { App, ArnFormat, CfnOutput, RemovalPolicy, Stack, Tags } from "aws-cdk-lib";
 import { Certificate, CertificateValidation } from "aws-cdk-lib/aws-certificatemanager";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
@@ -132,19 +133,19 @@ new CfnOutput(site, "SiteUrl", { value: `https://${domain}`, description: "Produ
 new CfnOutput(site, "CloudFrontPlanStatus", { value: freePlan.attrStatus });
 new CfnOutput(site, "PublisherRoleArn", { value: publisher.roleArn });
 
-// Deploy separately once the application has a DynamoDB access pattern.
+// Keep the existing table identity and single-story primary key.
 const database = new Stack(app, "TheStoryDatabase", {
   env,
   terminationProtection: true,
-  description: "Optional DynamoDB storage for the production Story atlas.",
+  description: "Private story storage for the production Story atlas.",
 });
 const table = new dynamodb.Table(database, "Table", {
   partitionKey: { name: "id", type: dynamodb.AttributeType.STRING },
-  billingMode: dynamodb.BillingMode.PROVISIONED,
-  readCapacity: 1,
-  writeCapacity: 1,
+  billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
   deletionProtection: true,
   removalPolicy: RemovalPolicy.RETAIN,
 });
 Tags.of(table).add("Name", "The Story Production Data");
 new CfnOutput(database, "TableName", { value: table.tableName });
+
+addLibrary(app, database, table, env, "https://" + domain);

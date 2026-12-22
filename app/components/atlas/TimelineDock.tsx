@@ -1,8 +1,11 @@
-import { useEffect, useRef } from "react";
+import type { CloudStory } from "../../lib/library/contract";
+import { MyStories } from "./MyStories";
+import { useEffect, useRef, useState } from "react";
 import { STORIES, type AtlasStory, type StoryScene } from "../../lib/atlas/stories";
 import type { BiblicalPlace } from "../../lib/atlas/types";
 
 type TimelineDockProps = {
+  library?: { mine: boolean; setMine: (value: boolean) => void; signedIn: boolean; open: (story: CloudStory) => void };
   catalogOpen: boolean;
   view: { story: AtlasStory; scene: StoryScene } | null;
   places: BiblicalPlace[];
@@ -13,7 +16,8 @@ type TimelineDockProps = {
   onRead: (reference: string, trigger: HTMLButtonElement) => void;
 };
 
-export function TimelineDock({ catalogOpen, view, places, onToggleCatalog, onCloseStory, onSelect, onPlaceSelect, onRead }: TimelineDockProps) {
+export function TimelineDock({ library, catalogOpen, view, places, onToggleCatalog, onCloseStory, onSelect, onPlaceSelect, onRead }: TimelineDockProps) {
+  const [query, setQuery] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const sceneList = useRef<HTMLOListElement>(null);
   const story = view?.story;
@@ -33,12 +37,21 @@ export function TimelineDock({ catalogOpen, view, places, onToggleCatalog, onClo
   }, [activeSceneId, catalogOpen, story]);
 
   if (catalogOpen) {
+    const featured = STORIES.filter(story => story.title.toLowerCase().includes(query.trim().toLowerCase()));
     return (
       <aside className="timeline-dock" data-atlas-overlay aria-labelledby="story-catalog-title">
         <button className="place-drawer__close" type="button" onClick={onCloseStory} aria-label="Close story list">×</button>
-        <h2 ref={heading} tabIndex={-1} id="story-catalog-title">Stories &amp; timeline</h2>
+        <h2 ref={heading} tabIndex={-1} id="story-catalog-title">{library ? "Library" : "Stories & timeline"}</h2>
+        {library && <div className="library-tabs" role="group" aria-label="Story collection">
+          <button aria-pressed={!library.mine} onClick={() => { setQuery(""); library.setMine(false); }}>Featured</button>
+          <button aria-pressed={library.mine} onClick={() => { setQuery(""); library.setMine(true); }}>My Stories</button>
+        </div>}
+        {library && (!library.mine || library.signedIn) && <input type="search" className="library-filter" aria-label="Filter stories" placeholder="Filter stories…"
+          value={query} onChange={e => setQuery(e.target.value)} />}
+        {library?.mine ? <MyStories query={query} key={String(library.signedIn)} signedIn={library.signedIn} open={library.open} /> : (
         <ol className="story-list">
-          {STORIES.map((story) => (
+          {!featured.length && <li>No matching stories.</li>}
+          {featured.map((story) => (
             <li key={story.id}>
               <button type="button" aria-current={view?.story.id === story.id ? "true" : undefined}
                 onClick={() => onSelect(story)}>
@@ -47,7 +60,7 @@ export function TimelineDock({ catalogOpen, view, places, onToggleCatalog, onClo
               </button>
             </li>
           ))}
-        </ol>
+        </ol>)}
       </aside>
     );
   }

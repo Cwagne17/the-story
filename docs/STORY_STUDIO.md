@@ -1,6 +1,6 @@
 # The Story Studio
 
-Choose **Studio** from the hamburger menu or the mobile **Stories** menu. The deployment workflow enables the editor with `NEXT_PUBLIC_STORY_STUDIO=1`. Local development includes it automatically. Stories stay on your device. Saving a draft does not publish it. After leaving the title screen, you can also open Studio from the [0.3.0 introduction](../public/studio-preview.jpg). Opening or dismissing the card hides it for this tab’s session when session storage is available.
+Choose **Studio** from the hamburger menu or the mobile **Stories** menu. The deployment workflow enables the editor with `NEXT_PUBLIC_STORY_STUDIO=1`. Local development includes it automatically. Local stories stay on your device until you choose **Save to My Stories**. Saving a draft does not publish it. After leaving the title screen, you can also open Studio from the [0.3.0 introduction](../public/studio-preview.jpg). Opening or dismissing the card hides it for this tab’s session when session storage is available.
 
 ![Studio with Luke 2 and the birth study in separate drawers](images/studio.jpg)
 
@@ -29,13 +29,19 @@ To resume, run `npm run dev` and choose Studio. Check the default drawer width w
 5. Select an authored object on the map or use the Places, Routes or Regions icon in the drawer. Each table shows the object color first. The trash icon above the editing fields removes the selection. Places show their coordinates. Routes show their endpoints and an optional editor-only label. Valid edits to existing places, routes and regions apply immediately. Removing a place referenced by routes prompts before removing those routes. Undo keeps the last 40 draft changes in memory. Pan, zoom or rotate and click the camera icon to replace scene framing. Rename the scene directly between the arrows at the top. Open the scene count for **New scene**, ordering, duplication and deletion. The frame icon in the top bar returns to the saved view. Hover over a toolbar icon or focus it with the keyboard to see its action. Preview uses the same map layers as the reader.
 6. Use either edge tab to collapse or reopen that drawer. On desktop, drag the inside edge or focus the separator and use the arrow keys. On phones, Bible and the active editing sheet share space. The top-left arrow returns to the atlas.
 
+## My Stories
+
+When [accounts are configured](LIBRARY.md), sign in from the atlas menu. In Studio, open the story title menu and select **Save to My Stories**. The cloud copy syncs after two seconds without edits. The main Save button now syncs immediately. **Download JSON** keeps a local copy and **Save as a new story** creates an independent private copy. Rename a story by editing its title.
+
+Open saved stories from **Library → My Stories**. Use Delete to permanently remove a private story. Filtering applies to loaded rows. Use Load more for additional pages. If the file changed elsewhere, sync pauses. Download your edits or save a new story before reopening. Cloud editing skips local recovery storage, so an earlier local snapshot may remain on this device. Signing out does not remove local drafts.
+
 ## Local files and limits
 
 - The browser keeps one recovery draft in local storage, subject to browser permissions and quota. Saving includes committed scene content. Add new regions and routes before switching tools. Invalid geometry leaves the last valid area intact. A new draft replaces the recovery slot. Keep files for other stories.
 - **Save** uses a browser file handle and reuses it within the editor session. The modification time is checked before a repeat write. Reopen the file after a reload to reconnect it. Without a save picker, **Save** requests a JSON download each time. The browser cannot confirm that a download finished. **Unsaved** appears beside Save when there are changes. After recovery, that space shows **Draft restored** for up to three seconds.
 - Scene JSON optionally includes `routeLabels` in route order and `highlights` keyed by translation, book and verse. Optional map fields include `customPlaces`, `placeColors` keyed by place ID, and `routeStyles` in route order. Older drafts can omit these fields. The editor stores references and colors without copying Scripture text.
 - Version 1 JSON has an 8 MB limit. The Zod schema in `app/lib/studio/story.ts` covers the story and shared map contract. `app/lib/atlas/stories/` holds the curated catalog. Imported catalog files keep existing nearby landmarks, river overlays, geographic caveats and source URLs. The editor currently creates places, routes and regions. Additional contextual markers and named river overlays remain catalog-authored.
-- No account, publishing endpoint or database is involved. Editing an already loaded draft works locally. Starting the app, fetching uncached passages, opening external images and loading basemap tiles can need connectivity. No service worker or offline map package is included.
+- Local editing requires no account or database. Editing an already loaded draft works locally. Starting the app, fetching uncached passages, opening external images and loading basemap tiles can need connectivity. No service worker or offline map package is included.
 
 ## Original design and future acceptance targets
 

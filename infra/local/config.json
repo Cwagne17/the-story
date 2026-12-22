@@ -1,0 +1,39 @@
+{
+  "region": "us-east-1",
+  "port": 9229,
+  "pools": [
+    {
+      "id": "us-east-1_story",
+      "name": "The Story",
+      "usernameAttributes": [
+        "email"
+      ],
+      "usernameCaseSensitive": false,
+      "mfaConfiguration": "OFF",
+      "clients": [
+        {
+          "clientId": "story-web",
+          "clientName": "Story Studio",
+          "callbackUrls": [
+            "http://127.0.0.1:8732/"
+          ],
+          "logoutUrls": [
+            "http://127.0.0.1:8732/"
+          ],
+          "allowedOAuthFlows": [
+            "code"
+          ],
+          "allowedOAuthScopes": [
+            "openid",
+            "email",
+            "profile"
+          ],
+          "explicitAuthFlows": [
+            "ALLOW_USER_PASSWORD_AUTH",
+            "ALLOW_REFRESH_TOKEN_AUTH"
+          ]
+        }
+      ]
+    }
+  ]
+}

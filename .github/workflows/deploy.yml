@@ -29,6 +29,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:unit
+      - run: npx cdk synth --quiet
 
   build:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -49,6 +50,10 @@ jobs:
         env:
           NEXT_PUBLIC_ATLAS_STORIES: ${{ vars.NEXT_PUBLIC_ATLAS_STORIES || '1' }}
           NEXT_PUBLIC_STORY_STUDIO: "1"
+          NEXT_PUBLIC_STORY_ISSUER: ${{ vars.NEXT_PUBLIC_STORY_ISSUER }}
+          NEXT_PUBLIC_STORY_LOGIN: ${{ vars.NEXT_PUBLIC_STORY_LOGIN }}
+          NEXT_PUBLIC_STORY_CLIENT: ${{ vars.NEXT_PUBLIC_STORY_CLIENT }}
+          NEXT_PUBLIC_STORY_LIBRARY: ${{ vars.NEXT_PUBLIC_STORY_LIBRARY }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: static-site

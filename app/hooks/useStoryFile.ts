@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { saveStory } from "../lib/library/client";
+import type { CloudStory, StoryInfo } from "../lib/library/contract";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { blankStory, storySchema, type Draft } from "../lib/studio/story";
 
 const restoredMessage = "Draft restored";
@@ -10,9 +12,10 @@ type PickerWindow = Window & {
 
 const cancelled = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
 
-export function useStoryFile(placeIds: ReadonlySet<string>) {
+export function useStoryFile(placeIds: ReadonlySet<string>, signedIn: boolean, openedStory?: CloudStory) {
   const browser = window as PickerWindow;
   const [initial] = useState(() => {
+    if (openedStory) return { draft: openedStory.draft };
     try {
       const stored = localStorage.getItem(recovery);
       if (stored) return { draft: storySchema.parse(JSON.parse(stored)), restored: true };
@@ -24,26 +27,28 @@ export function useStoryFile(placeIds: ReadonlySet<string>) {
   const [draft, setDraft] = useState<Draft>(initial.draft);
   const [saved, setSaved] = useState<Draft | null>(initial.restored ? null : initial.draft);
   const [notice, setNotice] = useState(initial.restored ? restoredMessage : "");
+  const [cloud, setCloud] = useState<StoryInfo | undefined>(openedStory?.info);
+  const [paused, setPaused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [local, setLocal] = useState(!initial.blocked);
   const file = useRef<{ handle: FileSystemFileHandle; modified: number } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const [undoStack, setUndoStack] = useState<Draft[]>([]);
   useEffect(() => {
-    if (!local) return;
+    if (!local || cloud) return;
     try {
       localStorage.setItem(recovery, JSON.stringify(draft));
     } catch {
       queueMicrotask(() => setLocal(false));
     }
-  }, [draft, local]);
+  }, [draft, local, cloud]);
 
   useEffect(() => {
-    if (local || saved === draft) return;
+    if ((!cloud && local) || saved === draft) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [draft, saved, local]);
+  }, [draft, saved, local, cloud]);
 
   useEffect(() => {
     if (!notice) return;
@@ -66,6 +71,8 @@ export function useStoryFile(placeIds: ReadonlySet<string>) {
   }
   function replace(next: Draft, linked?: typeof file.current, opened = false) {
     if (draft !== saved && !confirm("Replace your current draft? Save first to keep a file copy.")) return false;
+    setCloud(undefined);
+    setPaused(false);
     file.current = linked ?? null;
     setUndoStack([]);
     setSaved(opened ? next : null);
@@ -104,7 +111,30 @@ export function useStoryFile(placeIds: ReadonlySet<string>) {
     }
   }
   const name = (draft.title.trim() || "story").replace(/[^\p{L}\p{N} _-]/gu, "-") + ".json";
-  async function save() {
+  const sync = useCallback(async (copy = false) => {
+    if (busy || !signedIn) return;
+    setBusy(true);
+    try {
+      const info = await saveStory(draft, copy ? undefined : cloud);
+      setCloud(info);
+      setSaved(draft);
+      setPaused(false);
+      file.current = null;
+      setNotice("");
+    } catch (error) {
+      setPaused(true);
+      setNotice(error instanceof Error && error.message.length < 100 ? error.message : "Sync failed. Try saving again.");
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, signedIn, draft, cloud]);
+  useEffect(() => {
+    if (!cloud || paused || busy || draft === saved) return;
+    const timer = window.setTimeout(() => void sync(), 2000);
+    return () => window.clearTimeout(timer);
+  }, [cloud, paused, busy, draft, saved, sync]);
+
+  async function saveLocal() {
     if (busy) return;
     setBusy(true);
     try {
@@ -115,13 +145,13 @@ export function useStoryFile(placeIds: ReadonlySet<string>) {
       );
       const blob = new Blob([data], { type: "application/json" });
       if (blob.size > 8_000_000) return setNotice("Story exceeds 8 MB. Simplify custom areas.");
-      if (!browser.showSaveFilePicker) {
+      if (cloud || !browser.showSaveFilePicker) {
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
         link.download = name;
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-        setSaved(draft);
+        if (!cloud) setSaved(draft);
         setNotice("JSON download requested");
         return;
       }
@@ -155,7 +185,8 @@ export function useStoryFile(placeIds: ReadonlySet<string>) {
     replace,
     open,
     read,
-    save,
+    cloud, signedIn, sync, saveLocal,
+    save: cloud ? sync : saveLocal,
     input,
     busy,
     canSave: !!browser.showSaveFilePicker,

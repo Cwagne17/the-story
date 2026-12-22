@@ -1,0 +1,41 @@
+name: the-story-library
+services:
+  local-cognito:
+    image: ghcr.io/amaingot/cognito-local@sha256:cc26bca24dae1abb612dd40e900c54d1ae7fe2f2ec04d9b7e2a4651ad3447899
+    environment:
+      ISSUER_HOST: http://127.0.0.1:9229
+    ports: ["127.0.0.1:9229:9229"]
+    volumes:
+      - ./config.json:/config/config.json:ro
+      - ./users.json:/config/users.json:ro
+      - identity:/temp-data
+  rustfs:
+    image: rustfs/rustfs:1.0.1
+    environment:
+      RUSTFS_ACCESS_KEY: localstory
+      RUSTFS_SECRET_KEY: development-only-story
+      RUSTFS_VOLUMES: /data
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_SERVER_DOMAINS: localhost
+    ports: ["127.0.0.1:19000:9000"]
+    volumes:
+      - stories:/data
+  data-owner:
+    image: &dynamodb-image amazon/dynamodb-local@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86
+    user: "0:0"
+    entrypoint: ["chown", "1000:1000", "/home/dynamodblocal/data"]
+    volumes:
+      - metadata:/home/dynamodblocal/data
+  dynamodb:
+    image: *dynamodb-image
+    depends_on:
+      data-owner:
+        condition: service_completed_successfully
+    command: "-jar DynamoDBLocal.jar -sharedDb -dbPath /home/dynamodblocal/data -disableTelemetry"
+    ports: ["127.0.0.1:18000:8000"]
+    volumes:
+      - metadata:/home/dynamodblocal/data
+volumes:
+  identity:
+  stories:
+  metadata:
