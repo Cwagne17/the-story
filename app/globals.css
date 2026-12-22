@@ -623,3 +623,21 @@ html, body { overscroll-behavior: none; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .atlas-reading-drawer, .studio-list, .studio-drawer { animation: none !important; }
 }
+
+.studio-menu .account-action { border-top: 1px solid var(--atlas-border); color: var(--atlas-gold-bright); }
+.library-tabs { display: flex; gap: 24px; margin-bottom: 16px; border-bottom: 1px solid var(--atlas-border); }
+.library-tabs button, .library-empty button { padding: 12px 0; cursor: pointer; color: var(--atlas-text-secondary); }
+.library-tabs button[aria-pressed="true"], .library-empty button {
+  color: var(--atlas-gold-bright);
+  box-shadow: inset 0 -2px var(--atlas-gold);
+}
+.library-tabs + .story-list { border: 0; }
+.library-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; overflow-wrap: anywhere; }
+.library-row button:last-child { align-items: center; color: var(--atlas-text-secondary); font-size: 13px; }
+
+.library-filter {
+  width: 100%; margin-bottom: 10px; padding: 9px 12px; border-radius: 8px;
+  border: 1px solid var(--atlas-border); background: rgba(0,0,0,.18); color: var(--atlas-text);
+  font-size: 16px;
+}
+.library-filter:focus { outline: 1px solid var(--atlas-gold); outline-offset: 0; }

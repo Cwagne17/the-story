@@ -1,0 +1,4 @@
+[
+  { "username": "alice", "email": "alice@example.test", "password": "ExampleOnly1!", "status": "CONFIRMED", "attributes": { "given_name": "Alice", "email_verified": "true" } },
+  { "username": "ben", "email": "ben@example.test", "password": "ExampleOnly2!", "status": "CONFIRMED", "attributes": { "given_name": "Ben", "email_verified": "true" } }
+]

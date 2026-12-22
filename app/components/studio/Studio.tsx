@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRegionAreas } from "../../hooks/useRegionAreas";
 import { regionCamera } from "../../lib/atlas/mapScene";
 import { WritingPanel } from "./WritingPanel";
+import type { CloudStory } from "../../lib/library/contract";
 import { useStoryFile } from "../../hooks/useStoryFile";
 import { DEFAULT_LAYER_VISIBILITY, STORY_HIDDEN_LAYERS } from "../../lib/atlas/constants";
 import { StudioHeader } from "./StudioHeader";
@@ -59,15 +60,19 @@ const move = <T,>(list: readonly T[], from: number, to: number) => {
 
 export default function Studio({
   places,
+  signedIn,
+  cloud,
   mobile,
   exit,
 }: {
   places: BiblicalPlace[];
+  signedIn: boolean;
+  cloud?: CloudStory;
   mobile: boolean;
   exit: () => void;
 }) {
   const placeIds = useMemo(() => new Set(places.map((p) => p.id)), [places]);
-  const { input, ...file } = useStoryFile(placeIds);
+  const { input, ...file } = useStoryFile(placeIds, signedIn, cloud);
   const { draft, change, setNotice } = file;
   const [sceneId, setSceneId] = useState(draft.scenes[0].id);
   const index = Math.max(
@@ -352,7 +357,8 @@ export default function Studio({
   const stopName = (p: string | AtlasCoordinate) =>
     typeof p === "string" ? name(p) : [p[1], p[0]].map((v) => v.toFixed(3)).join(", ");
   function leave() {
-    if (file.local || !file.dirty || confirm("Local recovery is unavailable. Leave without saving?")) exit();
+    if (file.busy) return setNotice("Wait for the save to finish.");
+    if ((!file.cloud && file.local) || !file.dirty || confirm("Leave without saving your latest changes?")) exit();
   }
 
   const closeBible = () => {
@@ -502,7 +508,7 @@ export default function Studio({
           </button>
         </nav>
       </StudioHeader>
-      {(failed || file.notice || !file.local) && (
+      {(failed || file.notice || (!file.local && !file.cloud)) && (
         <div role="status" className="studio-feedback">
           {failed ? "Map unavailable" : file.notice || "Recovery unavailable · save before leaving"}
         </div>

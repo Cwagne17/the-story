@@ -61,7 +61,7 @@ const sheet = (page: Page, place: string) => page.getByRole("complementary", { n
 const atlasNav = (page: Page) => page.getByRole("navigation", { name: "Atlas navigation" });
 
 async function chooseStories(page: Page) {
-  if (process.env.NEXT_PUBLIC_STORY_STUDIO === "1") await page.locator(".studio-menu").getByText("Stories", {exact:true}).click();
+  if (process.env.NEXT_PUBLIC_STORY_STUDIO === "1") await page.locator(".studio-menu").getByText("Library", {exact:true}).click();
 }
 
 async function explore(page: Page) {
@@ -150,7 +150,7 @@ test("stories and Scripture share the desktop drawer and keep mobile sheets", as
   await expect(credits).toHaveCount(0);
   const drawer = page.locator("#atlas-reading-drawer");
   const panel = drawer.getByRole("complementary");
-  await expect(panel.getByRole("heading", { name: "Stories & timeline" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: process.env.NEXT_PUBLIC_STORY_STUDIO === "1" ? "Library" : "Stories & timeline" })).toBeVisible();
   await expect(panel.getByText(/The Patriarchs · 4 scenes/)).toBeVisible();
   await expect(panel.getByText("Paul’s Missionary Journeys", { exact: true })).toBeVisible();
   if (!isMobile) {
@@ -867,4 +867,114 @@ test("Studio remembers introduction dismissal and edits a custom place", async (
   await page.locator(".place-table button").filter({hasText:"Camp"}).click();
   await expect(page.getByLabel("Latitude",{exact:true})).toHaveValue("32.4");
   await expect(button("Rose")).toHaveAttribute("aria-pressed","true");
+});
+
+test("Library keeps the curated collection accessible to guests", async ({page, isMobile}) => {
+  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO !== "1");
+  await explore(page);
+  const button = (name:string) => page.getByRole("button",{name,exact:true});
+  await button(isMobile ? "Stories" : "Stories & timeline").click();
+  await expect(button("Sign in")).toBeVisible();
+  await button("Library").click();
+  await button("My Stories").click();
+  await expect(page.getByText(/work locally in Studio/)).toBeVisible();
+  await button("Featured").click();
+  await page.getByLabel("Filter stories").fill("paul");
+  await expect(page.getByText("Nahum",{exact:true})).toHaveCount(0);
+  await expect(page.getByText("Paul’s Missionary Journeys", {exact:true})).toBeVisible();
+  await assertViewport(page);
+});
+
+test("Library signs in, syncs, reopens, detects conflicts and deletes private stories", async ({page,isMobile}) => {
+  test.skip(process.env.NEXT_PUBLIC_STORY_LIBRARY !== "https://api.example.test/library");
+  const id = "cd329931-8301-4f6a-9b66-4527a3ba0289";
+  const info = { id, revision: 1, title: "Journey", scenes: 1, updated: "2026-12-22T00:00:00Z" };
+  let deleted = false;
+  let conflict = false;
+  let stored = "";
+  let pending = "";
+  const button = (name:string) => page.getByRole("button",{name,exact:true});
+  const menu = () => button(isMobile ? "Stories" : "Stories & timeline").click();
+  await page.route("https://login.example.test/oauth2/authorize**", route => {
+    const params = new URL(route.request().url()).searchParams;
+    expect(params.get("code_challenge_method")).toBe("S256");
+    const callback = params.get("redirect_uri")+"?code=testing&state="+params.get("state");
+    return route.fulfill({contentType:"text/html",body:"<script>location.replace("+JSON.stringify(callback)+")</script>"});
+  });
+  await page.route("https://login.example.test/oauth2/token", route => {
+    expect(route.request().postData()).toContain("code_verifier=");
+    const token = Buffer.from(JSON.stringify({sub:"reader",iss:"https://issuer.example.test",aud:"browser",exp:Date.now()/1000+3600})).toString("base64url");
+    return route.fulfill({ json:{access_token:"test-session", token_type:"Bearer", expires_in:3600, id_token:"e30."+token+".test"} });
+  });
+  await page.route("https://api.example.test/library", async route => {
+    expect(route.request().headers().authorization).toBe("Bearer test-session");
+    const body = route.request().postDataJSON();
+    switch(body.action) {
+      case "upload": return route.fulfill({json:{url:"https://files.example.test/stage",fields:{},upload:id}});
+      case "save":
+        if (conflict) return route.fulfill({status:409,json:{}});
+        stored = pending;
+        info.title = JSON.parse(stored).title;
+        if (body.target) {
+          expect(body.target.revision).toBe(info.revision);
+          info.revision++;
+        }
+        return route.fulfill({json:info});
+      case "list": return route.fulfill({json:{items:deleted ? [] : [info]}});
+      case "open": return route.fulfill({json:{url:"https://files.example.test/file",info}});
+      case "delete": deleted = true; return route.fulfill({json:{}});
+      default: throw Error("Unexpected request");
+    }
+  });
+  // WebKit omits file parts from intercepted multipart requests. Serialize the test upload first.
+  await page.addInitScript(() => {
+    const send = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      if (input === "https://files.example.test/stage" && init?.body instanceof FormData) {
+        const file = init.body.get("file");
+        if (!(file instanceof File)) throw Error("Missing story file");
+        return send(input, { ...init, body: await file.text() });
+      }
+      return send(input, init);
+    };
+  });
+  await page.route("https://files.example.test/stage", route => {
+    const data = route.request().postDataBuffer()!.toString();
+    pending = data.slice(data.indexOf("{"),data.lastIndexOf("}")+1);
+    return route.fulfill({status:204});
+  });
+  await page.route("https://files.example.test/file", route => route.fulfill({body:stored,contentType:"application/json"}));
+  await explore(page);
+  await menu();
+  await Promise.all([page.waitForResponse("https://login.example.test/oauth2/token"), button("Sign in").click()]);
+  await expect(button("My Stories")).toHaveAttribute("aria-pressed","true");
+  await button("Close story list").click();
+  await menu();
+  await expect(button("Sign out")).toBeVisible();
+  await button("Studio").click();
+  const title = page.getByLabel("Story title");
+  await title.fill("Journey");
+  await button("Story file").click();
+  await button("Save to My Stories").click();
+  await expect(page.locator(".save-state")).toHaveText("Synced");
+  await title.fill("New journey");
+  await expect.poll(()=>info.revision).toBe(2);
+  await button("Return to atlas").click();
+  await menu();
+  await button("Library").click();
+  await button("My Stories").click();
+  await page.getByRole("button",{name:/^New journey/}).click();
+  await expect(title).toHaveValue("New journey");
+  conflict = true;
+  await title.fill("Conflicting edit");
+  await button("Save").click();
+  await expect(page.getByText(/Story changed elsewhere/)).toBeVisible();
+  await expect(page.locator(".save-state")).toHaveText("Unsaved");
+  page.on("dialog",dialog=>dialog.accept());
+  await button("Return to atlas").click();
+  await menu();
+  await button("Library").click();
+  await button("My Stories").click();
+  await button("Delete New journey").click();
+  await expect.poll(()=>deleted).toBe(true);
 });

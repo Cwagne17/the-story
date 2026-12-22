@@ -7,7 +7,7 @@ The public build sets `NEXT_PUBLIC_STORY_STUDIO=1` to include the local editor. 
 ## Cost
 
 - CloudFront uses the $0/month flat-rate Free plan. It includes 1 million monthly requests, 100 GB of transfer, and 5 GB of S3 Standard storage credits. S3 requests and storage beyond the credit can still be billed separately. The included WAF ACL starts with an allow policy. [CloudFront pricing](https://aws.amazon.com/cloudfront/pricing/) · [Flat-rate plan details](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)
-- Cloudflare hosts DNS. The AWS stack uses no Route 53 hosted zone or application compute. CDK bootstrapping uses no customer-managed KMS key.
+- Cloudflare hosts DNS. The static hosting stack uses no Route 53 hosted zone or application compute. CDK bootstrapping uses no customer-managed KMS key.
 - Site releases keep old Next.js chunks so a browser holding an older page can still load them. S3 storage grows as unique chunks accumulate. Deployments use standard GitHub-hosted Linux runners for this public repository.
 
 ## Infrastructure and site releases
@@ -50,8 +50,6 @@ Production builds enable the story catalog by default. Studio also enables the s
 
 CDK labels taggable project resources with `Project=TheStory`, `Environment=production`, and `ManagedBy=CDK`. Resources with display names or descriptions identify their purpose in the AWS console. Activate `Project` and `Environment` in **Billing and Cost Management → Cost allocation tags** to use them in billing reports. Newly applied keys can take up to 24 hours to appear for activation. For the CloudFront flat-rate plan, billing reports use tags on the distribution. [Activating cost allocation tags](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html) · [Flat-rate plan cost tracking](https://docs.aws.amazon.com/PricingPlanManager/latest/UserGuide/monitoring-costs.html)
 
-## Optional DynamoDB
+## Optional private library
 
-`TheStoryDatabase` is a separate stack. It defines a Standard table with a string `id` partition key, one provisioned read unit, one provisioned write unit, and deletion protection. Confirm the key matches the access pattern before deploying it with `npm exec -- cdk deploy TheStoryDatabase --profile wagner-production`. The DynamoDB free tier includes 25 provisioned read capacity units, 25 provisioned write capacity units, and 25 GB of Standard storage. Consider other DynamoDB usage in the account when checking available allowance. [DynamoDB pricing](https://aws.amazon.com/dynamodb/pricing/)
-
-For occasional administrative writes, use the AWS Console or CLI through SSO. Grant a scoped IAM Identity Center permission set the item actions it needs on the table ARN. For edits from the site, use a Cognito user pool, an API Gateway HTTP API with a JWT authorizer, and a Lambda function. Lambda validates inputs, checks ownership or editor permissions, and writes through a role scoped to the table. Browser code sends the user's access token to the API. [API Gateway JWT authorizers](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html)
+[Library activation and cost notes](LIBRARY.md) cover the separate TheStoryDatabase, TheStoryAuth and TheStoryLibrary stacks. The static publisher has no access to private story files. Only enable the four public configuration variables after provisioning the identity providers, data and API.

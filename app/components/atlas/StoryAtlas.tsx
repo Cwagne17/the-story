@@ -9,6 +9,8 @@ import { terrainNames, type Terrain } from "../../lib/atlas/mapStyle";
 import { waterNames } from "../../lib/atlas/water";
 import { loadPlaces } from "../../lib/atlas/data";
 import type { BiblicalPlace } from "../../lib/atlas/types";
+import { configured, signIn, signOut, startSession } from "../../lib/library/client";
+import type { CloudStory } from "../../lib/library/contract";
 import { StudioFeature } from "./StudioFeature";
 import { AtlasIntro } from "./AtlasIntro";
 import { AtlasMap } from "./AtlasMap";
@@ -31,6 +33,25 @@ export default function StoryAtlas() {
   const [menu, setMenu] = useState(false);
   const [studio, setStudio] = useState(false);
   const controller = useAtlasController();
+  const { dismissIntro, toggleStories } = controller;
+  const [cloud, setCloud] = useState<CloudStory>();
+  const [signedIn, setSignedIn] = useState(false);
+  const [accountError, setAccountError] = useState(false);
+  const [mine, setMine] = useState(false);
+  useEffect(() => {
+    if (!studioEnabled || !configured) return;
+    let active = true;
+    const returning = new URLSearchParams(location.search).has("state");
+    void startSession().then(value => {
+      if (!active) return;
+      setSignedIn(value);
+      if (returning && value) {
+        setMine(true);
+        toggleStories();
+      }
+    }).catch(() => { if (active) setAccountError(true); });
+    return () => { active = false; };
+  }, [toggleStories]);
   const mobile = useAtlasMobile();
   const placeDetails = usePlaceDetails(controller.selectedPlace);
   const [places, setPlaces] = useState<BiblicalPlace[] | null>(null);
@@ -55,7 +76,7 @@ export default function StoryAtlas() {
     return () => request.abort();
   }, []);
 
-  const { dismissIntro, catalogOpen, searchOpen, closeSearch, closeCatalog, openSearch, closePlace,
+  const { catalogOpen, searchOpen, closeSearch, closeCatalog, openSearch, closePlace,
     closeStory, selectScene, storyView, selectedPlace } = controller;
   const { scripture, openScripture, closeScripture } = controller;
   const scriptureTrigger = useRef<HTMLButtonElement | null>(null);
@@ -97,7 +118,7 @@ export default function StoryAtlas() {
   };
   // Keep Safari's search input focus inside the tap that opens the dialog.
   const openMobileSearch = () => flushSync(() => openSearch(false));
-  const toggleStories = controller.toggleStories;
+
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -118,12 +139,22 @@ export default function StoryAtlas() {
     controller.explore();
     setStudio(true);
   };
+  function library(personal: boolean) {
+    setMenu(false);
+    setMine(personal);
+    toggleStories();
+  }
+  function account() {
+    if (!configured) return library(true);
+    setAccountError(false);
+    void (signedIn ? signOut() : signIn()).catch(() => setAccountError(true));
+  }
   const openMenu = studioEnabled ? () => {
     if (searchOpen) closeSearch();
     setMenu(!menu);
   } : toggleStories;
   if (studio && places) return <Suspense fallback={<main className="atlas-shell">Opening Studio…</main>}>
-    <Studio places={places} mobile={mobile} exit={() => setStudio(false)} />
+    <Studio places={places} mobile={mobile} signedIn={signedIn} cloud={cloud} exit={() => { setCloud(undefined); setStudio(false); }} />
   </Suspense>;
 
   return (
@@ -159,11 +190,13 @@ export default function StoryAtlas() {
         destination={searchOpen ? "search" : catalogOpen || scene ? "stories" : "explore"}
         explore={controller.explore} search={openMobileSearch} stories={showReading ? toggleStories : openMenu} />}
       {menu && <div className="studio-menu" data-atlas-overlay role="group" aria-label="Story options">
-        <button onClick={() => { setMenu(false); toggleStories(); }}>Stories</button>
+        <button onClick={() => library(false)}>Library</button>
         <button disabled={!places} onClick={enterStudio}>Studio</button>
+        <button className="account-action" onClick={account}>{signedIn ? "Sign out" : "Sign in"}</button>
       </div>}
       {studioEnabled && places && !controller.introVisible && !menu && !preview && !searchOpen && !selectedPlace && !showReading &&
         <StudioFeature open={enterStudio} />}
+      {accountError && <div role="alert" className="atlas-status">Sign-in failed. Please try again. <button onClick={() => setAccountError(false)}>Dismiss</button></div>}
       {mobile && search.open && <MobileSearchSheet {...search} />}
       {(dataFailed || status !== "ready") && (
         <div className={`atlas-status ${dataFailed || status === "style-error" ? "is-error" : ""}`}
@@ -179,7 +212,9 @@ export default function StoryAtlas() {
           proposed={!!selectedPlace && mapScene?.proposedPlaceIds?.includes(selectedPlace.id)}
           onRead={readScripture} onClose={closePlace} /></div>
       {showReading && <div id="atlas-reading-drawer" ref={readingDrawer} className={mobile ? undefined : "atlas-reading-drawer"} data-atlas-overlay>
-        {showStories && <div hidden={!!scripture}><TimelineDock catalogOpen={catalogOpen} view={storyView}
+        {showStories && <div hidden={!!scripture}><TimelineDock
+          library={studioEnabled ? { signedIn, mine, setMine, open: story => { setCloud(story); enterStudio(); } } : undefined}
+          catalogOpen={catalogOpen} view={storyView}
           places={mapScene?.placeIds?.flatMap((id) => places?.find((place) => place.id === id) ?? []) ?? []}
           onToggleCatalog={toggleStories} onCloseStory={closeStory}
           onSelect={selectScene} onPlaceSelect={(place, trigger) => {

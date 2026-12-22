@@ -43,13 +43,13 @@ export function useAtlasController() {
     setIntroVisible(false);
     setSearchOpen(true);
   }, []);
-  const toggleStories = () => {
+  const toggleStories = useCallback(() => {
     setScripture(null);
     setSelection(null);
     setIntroVisible(false);
     setSearchOpen(false);
     setCatalogOpen((current) => !current);
-  };
+  }, []);
   const explore = () => {
     setScripture(null);
     setIntroVisible(false);

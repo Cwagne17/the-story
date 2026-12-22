@@ -54,14 +54,14 @@ export function StudioHeader({
         <button
           className="save-story"
           aria-label="Save"
-          data-tip={file.canSave ? "Save" : "Save JSON download"}
+          data-tip={file.cloud ? "Save to My Stories" : file.canSave ? "Save" : "Save JSON download"}
           disabled={file.busy}
           onClick={() => file.save()}
         >
           <Icon name="save" />
         </button>
         <span className="save-state" role="status" data-restored={file.restored || undefined}>
-          {file.busy ? "Saving…" : file.restored ? "Draft restored" : file.dirty ? "Unsaved" : ""}
+          {file.busy ? "Saving…" : file.restored ? "Draft restored" : file.dirty ? "Unsaved" : file.cloud ? "Synced" : ""}
         </span>
       </div>
       {children}
@@ -82,6 +82,14 @@ export function StudioHeader({
         </button>
         {expanded && (
           <div className="studio-list">
+            {file.signedIn && (
+              <button disabled={file.busy} onClick={() => { dismiss(); void file.sync(true); }}>
+                {file.cloud ? "Save as a new story" : "Save to My Stories"}
+              </button>
+            )}
+            {file.cloud && (
+              <button disabled={file.busy} onClick={() => { dismiss(); void file.saveLocal(); }}>Download JSON</button>
+            )}
             <button
               disabled={file.busy}
               onClick={() => {

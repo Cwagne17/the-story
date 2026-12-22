@@ -30,3 +30,7 @@ Use [The Story project](https://github.com/users/Cwagne17/projects/2) to see pri
 ## Studio and terrain
 
 [Story Studio brief](STORY_STUDIO.md) tracks #5 alongside [atlas colors and elevation detail](https://github.com/Cwagne17/the-story/issues/23) on one branch. [Studio editing and Scripture navigation](https://github.com/Cwagne17/the-story/issues/25) extends the editor to the public menu using the shared atlas renderer. Local draft editing and JSON import precede any account or publishing work.
+
+## Library and accounts
+
+[Library and private drafts](https://github.com/Cwagne17/the-story/issues/27) and [authentication and persistence](https://github.com/Cwagne17/the-story/issues/13) cover the 0.4.0 work. See the [architecture and activation guide](LIBRARY.md). Sharing, moderation and publishing remain with [#14](https://github.com/Cwagne17/the-story/issues/14).
