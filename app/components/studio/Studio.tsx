@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HistoryYear } from "./HistoryYear";
 import { HistoryCredit } from "../atlas/HistoryTimeline";

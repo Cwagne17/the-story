@@ -1,4 +1,3 @@
-"use client";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useRef } from "react";
 import { useAtlasMap, type AtlasMapOptions } from "../../hooks/useAtlasMap";

@@ -1,5 +1,3 @@
-"use client";
-
 import { lazy, Suspense, useMemo, useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useAtlasMobile } from "../../hooks/useAtlasMobile";
@@ -27,9 +25,9 @@ import { TimelineDock } from "./TimelineDock";
 
 
 const Studio = lazy(() => import("../studio/Studio"));
-const studioEnabled = process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_STORY_STUDIO === "1";
+const studioEnabled = process.env.NODE_ENV === "development" || process.env.EXPO_PUBLIC_STORY_STUDIO === "1";
 
-const storiesEnabled = studioEnabled || process.env.NEXT_PUBLIC_ATLAS_STORIES === "1";
+const storiesEnabled = studioEnabled || process.env.EXPO_PUBLIC_ATLAS_STORIES === "1";
 
 export default function StoryAtlas() {
   const [menu, setMenu] = useState(false);

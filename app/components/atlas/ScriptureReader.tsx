@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 import { formatReference, parseReference } from "../../lib/scripture/references";
 import {

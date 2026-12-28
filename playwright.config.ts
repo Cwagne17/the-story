@@ -26,5 +26,5 @@ export default defineConfig({
     { name: "small-mobile", use: { ...iphone, viewport: { width: 320, height: 568 } } },
     { name: "mobile-landscape", use: devices["iPhone 13 landscape"] },
   ],
-  webServer: { command: "npm run start -- --hostname 127.0.0.1 --port 3174", url: baseURL },
+  webServer: { command: "npm run start -- 3174", url: baseURL },
 });

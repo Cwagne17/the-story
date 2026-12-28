@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 import { stepSheet, swipeSheet, type SheetStop } from "../../lib/atlas/sheet";

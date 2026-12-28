@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { useState } from "react";
 import "./feature-highlights.css";
 
@@ -42,7 +41,7 @@ export function FeatureHighlights({ openStudio, openTimeline }: {
   return (
     <aside className="feature-highlights" aria-label="New in The Story" data-atlas-overlay>
       <div className="feature-image">
-        <Image src={feature.image} width={1440} height={900} unoptimized alt={feature.alt} />
+        <img src={feature.image} width={1440} height={900} alt={feature.alt} />
         <div className="feature-nav" role="group" aria-label="Feature highlights">
           <button aria-label="Previous feature" onClick={() => move(-1)}>‹</button>
           <span>{index + 1} / {features.length}</span>

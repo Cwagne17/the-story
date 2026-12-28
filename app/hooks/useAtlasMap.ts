@@ -1,5 +1,3 @@
-"use client";
-
 import { Map, ScaleControl, setWorkerUrl, type ExpressionSpecification, type MapMouseEvent } from "maplibre-gl";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { INITIAL_CENTER, INITIAL_ZOOM } from "../lib/atlas/constants";

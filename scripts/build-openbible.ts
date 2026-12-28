@@ -27,7 +27,7 @@ function readJsonLines<T>(file: string): T[] {
   return fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as T);
 }
 
-function imageDetail(thumbnails: Array<Thumbnail | undefined>, images: Map<string, ImageRecord>) {
+function imageDetail(thumbnails: (Thumbnail | undefined)[], images: Map<string, ImageRecord>) {
   for (const thumbnail of thumbnails) {
     const image = thumbnail?.image_id ? images.get(thumbnail.image_id) : undefined;
     if (!thumbnail || !image?.thumbnail_url_pattern?.startsWith("https://upload.wikimedia.org/") || !image.license?.startsWith("CC-")) continue;

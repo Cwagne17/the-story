@@ -61,7 +61,7 @@ const sheet = (page: Page, place: string) => page.getByRole("complementary", { n
 const atlasNav = (page: Page) => page.getByRole("navigation", { name: "Atlas navigation" });
 
 async function chooseStories(page: Page) {
-  if (process.env.NEXT_PUBLIC_STORY_STUDIO === "1") await page.locator(".studio-menu").getByText("Stories", {exact:true}).click();
+  if (process.env.EXPO_PUBLIC_STORY_STUDIO === "1") await page.locator(".studio-menu").getByText("Stories", {exact:true}).click();
 }
 
 async function explore(page: Page) {
@@ -624,7 +624,7 @@ for (const mode of ["terrain", "water"]) test(`${mode} preview switches with the
 });
 
 test("Studio edits, previews and reopens local stories", async ({page,isMobile},info)=>{
-  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO!=="1" || !["desktop-chromium","iphone-webkit"].includes(info.project.name));
+  test.skip(process.env.EXPO_PUBLIC_STORY_STUDIO!=="1" || !["desktop-chromium","iphone-webkit"].includes(info.project.name));
   const errors:string[]=[];
   page.on("pageerror",e=>errors.push(e.message));
   page.on("dialog",dialog=>dialog.accept());
@@ -757,7 +757,7 @@ test("Studio edits, previews and reopens local stories", async ({page,isMobile},
 });
 
 test("Studio reuses the saved file and refuses to overwrite external edits", async ({page},info)=>{
-  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO!=="1" || info.project.name!=="desktop-chromium");
+  test.skip(process.env.EXPO_PUBLIC_STORY_STUDIO!=="1" || info.project.name!=="desktop-chromium");
   await page.addInitScript(()=>{
     Object.defineProperty(window,"showSaveFilePicker",{value:async()=>{
       const directory=await navigator.storage.getDirectory();
@@ -804,7 +804,7 @@ test("Studio reuses the saved file and refuses to overwrite external edits", asy
 });
 
 test("Studio selects authored objects directly on the map",async ({page},info)=>{
-  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO!=="1" || info.project.name!=="desktop-chromium");
+  test.skip(process.env.EXPO_PUBLIC_STORY_STUDIO!=="1" || info.project.name!=="desktop-chromium");
   await isolateMarkers(page);
   await explore(page);
   const button=(name:string)=>page.getByRole("button",{name,exact:true});
@@ -851,7 +851,7 @@ test("Studio selects authored objects directly on the map",async ({page},info)=>
 });
 
 test("Feature highlights navigate, remember dismissal and open Studio to edit a custom place", async ({page}, info) => {
-  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO !== "1" || !["desktop-chromium","iphone-webkit"].includes(info.project.name));
+  test.skip(process.env.EXPO_PUBLIC_STORY_STUDIO !== "1" || !["desktop-chromium","iphone-webkit"].includes(info.project.name));
   const button = (name: string) => page.getByRole("button", {name, exact:true});
   await explore(page);
   await expect(button("Open Timeline")).toBeVisible();
@@ -910,7 +910,7 @@ test("historical timeline crosses a boundary and closes independently", async ({
 });
 
 test("Studio resolves a dated polity using one scene year", async ({page,isMobile}) => {
-  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO !== "1");
+  test.skip(process.env.EXPO_PUBLIC_STORY_STUDIO !== "1");
   await explore(page);
   const click = (name: string) => page.getByRole("button", {name, exact:true}).click();
   await click(isMobile ? "Stories" : "Stories & timeline");
@@ -938,7 +938,7 @@ test("Studio resolves a dated polity using one scene year", async ({page,isMobil
 });
 
 test("Timeline highlight opens the date scale and stays dismissed on return", async ({page}) => {
-  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO !== "1");
+  test.skip(process.env.EXPO_PUBLIC_STORY_STUDIO !== "1");
   await explore(page);
   await page.getByRole("button", {name:"Open Timeline"}).click();
   await expect(page.getByRole("slider", {name:"Historical year"})).toBeVisible();

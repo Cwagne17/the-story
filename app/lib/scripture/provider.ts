@@ -71,7 +71,7 @@ export function createScriptureProvider(baseUrl = "/scripture", request: typeof 
   };
 }
 
-export const scriptureProvider = createScriptureProvider(process.env.NEXT_PUBLIC_SCRIPTURE_ASSET_BASE || "/scripture");
+export const scriptureProvider = createScriptureProvider(process.env.EXPO_PUBLIC_SCRIPTURE_ASSET_BASE || "/scripture");
 
 export function sliceChapter(chapter: Chapter, reference: PassageReference, wholeChapter: boolean) {
   const low = chapter.number === reference.start.chapter ? reference.start.verse : undefined;

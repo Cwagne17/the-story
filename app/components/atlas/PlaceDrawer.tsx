@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { ResponsiveSheet } from "./ResponsiveSheet";
 import { scriptureBook, scriptureName } from "../../lib/atlas/scripture";
@@ -63,7 +61,6 @@ function PlacePhoto({ image }: { image: NonNullable<PlaceDetail["identification"
   return (
     <figure className="place-drawer__image">
       {/* The supplied Wikimedia derivative already has an appropriate size. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={url} alt={image.alt} onError={() => setUrl(url === image.url ? image.originalUrl ?? null : null)} />
       <figcaption>
         {image.creditUrl ? <a href={image.creditUrl} target="_blank" rel="noreferrer">{image.credit}</a> : image.credit} · {image.license}

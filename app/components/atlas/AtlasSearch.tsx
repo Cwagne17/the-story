@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 import { scriptureName } from "../../lib/atlas/scripture";
 import { STORIES, type AtlasStory } from "../../lib/atlas/stories";

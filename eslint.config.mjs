@@ -1,22 +1,10 @@
 import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import expo from "eslint-config-expo/flat.js";
 
-const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
-  // Override default ignores of eslint-config-next.
+export default defineConfig([
+  ...expo,
   globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
-    "build/**",
-    "cdk.out/**",
-    "playwright-report/**",
-    "test-results/**",
-    "next-env.d.ts",
-    "public/maplibre/**",
+    ".next/**", ".expo/**", "out/**", "build/**", "cdk.out/**",
+    "playwright-report/**", "test-results/**", "public/maplibre/**",
   ]),
 ]);
-
-export default eslintConfig;

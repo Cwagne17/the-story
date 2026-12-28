@@ -9,7 +9,6 @@ function LinkedImage({ src, alt }: { src?: string | Blob; alt?: string }) {
   if (!loaded) return <button onClick={() => setLoaded(true)}>Load image · {alt || new URL(src).hostname}</button>;
   return (
     <span>
-      {/* eslint-disable-next-line @next/next/no-img-element -- local static editor previews arbitrary author-supplied URLs */}
       <img src={src} alt={alt || ""} referrerPolicy="no-referrer" />
       <a href={src} target="_blank" rel="noreferrer">
         {alt || "Image source"}
