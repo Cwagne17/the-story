@@ -1,42 +1,85 @@
 .history {
-  position:absolute;
-  z-index:10;
-  inset:auto 24px 24px;
-  background:var(--atlas-surface-translucent);
-  backdrop-filter:blur(14px);
-  border:1px solid var(--atlas-border);
-  border-radius:14px;
-  padding:12px 20px;
-  box-shadow:0 16px 60px var(--atlas-shadow);
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
-  gap:8px 24px;
-  color:var(--atlas-text);
+  position: absolute;
+  z-index: 10;
+  inset: auto 0 0;
+  padding: 58px 6vw max(12px, env(safe-area-inset-bottom));
+  color: var(--atlas-text);
+  text-shadow: 0 1px 4px var(--atlas-bg);
+  background: linear-gradient(transparent, rgb(23 17 12 / 42%) 36%, rgb(23 17 12 / 80%));
+  pointer-events: none;
 }
-.history-controls { display:flex; align-items:center; gap:4px; grid-column:2; grid-row:1 }
-.history .year-entry { font:22px Georgia,serif; color:var(--atlas-text); width:105px; text-align:center }
-.history button { cursor:pointer; min-width:38px; min-height:40px; font-size:20px; color:var(--atlas-gold-bright) }
-.history button:disabled { opacity:.4 }
-.history select { width:200px; min-width:0; background:var(--atlas-surface); color:var(--atlas-text); padding:8px; font-size:14px; border:1px solid var(--atlas-border); border-radius:8px }
-.history select:focus-visible { outline:2px solid var(--atlas-gold-bright) }
-.history-track input { display:block; width:100%; height:28px; cursor:pointer; accent-color:var(--atlas-gold); background:repeating-linear-gradient(90deg,var(--atlas-border) 0 1px,transparent 1px 1.844%) }
-.history-track div, .history footer { display:flex; justify-content:space-between; font-size:12px; color:var(--atlas-text-secondary) }
-.history-track div { position:relative }
-.history-track span:nth-child(2) { position:absolute; left:62.7%; transform:translateX(-50%) }
-.history footer { grid-column:1/-1; flex-wrap:wrap; gap:4px }
-.history-credit { color:var(--atlas-text-secondary); font-size:12px }
-.history-credit a { text-decoration:underline; text-underline-offset:2px }
-.atlas-shell:has(.history) .maplibregl-ctrl-bottom-left { bottom:160px }
-@media (max-width:950px), (max-height:500px) and (pointer:coarse) {
-  .history { inset:auto 12px var(--atlas-nav-clearance, 16px); display:flex; flex-direction:column; gap:4px; padding:8px 12px }
-  .history-controls { justify-content:space-between }
-  .history .year-entry { flex:none; font-size:18px; width:86px }
-  .history button { min-width:32px; font-size:17px }
-  .history footer { justify-content:center; text-align:center }
-  .history-credit { font-size:11px }
-  .atlas-shell:has(.history) .maplibregl-ctrl-bottom-left { bottom:265px }
+.history-track { position: relative; height: 54px }
+.history-ruler {
+  position: absolute;
+  inset: 22px 0 auto;
+  height: 1px;
+  background: var(--atlas-text-secondary);
+  box-shadow: 0 1px 3px var(--atlas-bg);
 }
-@media (max-height:500px) {
-  .history { display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,45%); column-gap:12px }
-  .atlas-shell:has(.history) .maplibregl-ctrl-bottom-left { visibility:hidden }
+.history-ruler span {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 1px;
+  height: 7px;
+  background: var(--atlas-text-secondary);
+}
+.history-ruler .major { height: 15px }
+.history-ruler small {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 12px Georgia, serif;
+  white-space: nowrap;
+}
+.history-ruler .marker {
+  height: 30px;
+  width: 3px;
+  background: var(--atlas-gold-bright);
+  box-shadow: 0 1px 4px var(--atlas-bg);
+}
+.history-ruler .marker::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%) rotate(45deg);
+  width: 10px;
+  height: 10px;
+  background: var(--atlas-gold-bright);
+  outline: 1px solid var(--atlas-land);
+}
+.history input[type=range] {
+  position: absolute;
+  inset: 0 -9px auto;
+  width: calc(100% + 18px);
+  height: 44px;
+  opacity: 0;
+  cursor: ew-resize;
+  appearance: none;
+}
+.history input::-webkit-slider-thumb { appearance: none; width: 18px; height: 44px }
+.history input::-moz-range-thumb { width: 18px; height: 44px; border: 0 }
+.history-track:has(:focus-visible) .marker::after { outline: 2px solid var(--atlas-gold-bright); outline-offset: 3px }
+.history-date { position: absolute; bottom: 54px; transform: translateX(-50%) }
+.history .year-entry { width: 104px; height: 40px; text-align: center; font: 22px Georgia, serif; text-shadow: inherit }
+.history input.year-entry { background: var(--atlas-bg) }
+.history :is(button, input, a) { pointer-events: auto }
+.history button { cursor: pointer; text-shadow: inherit }
+.history-close { position: absolute; top: 58px; right: 1vw; width: 44px; height: 44px; font-size: 24px }
+.history footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; font-size: 12px }
+.history footer > :is(button, [role="status"]) { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap }
+.history-credit { color: var(--atlas-text-secondary); font-size: 12px }
+.history-credit a { text-decoration: underline; text-underline-offset: 2px }
+.atlas-shell:has(.history) .maplibregl-ctrl-bottom-left { bottom: 140px }
+@media (max-width: 950px) {
+  .history { padding-inline: 24px 54px }
+  .history-close { right: 4px }
+  .history footer { margin-right: -30px; justify-content: center; gap: 2px }
+  .history-credit { font-size: 11px }
+  .history-ruler small { font-size: 10px }
+  .history-ruler .minor-date { display: none }
+}
+@media (max-height: 500px) {
+  .atlas-shell:has(.history) .maplibregl-ctrl-bottom-left { visibility: hidden }
 }

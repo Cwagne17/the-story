@@ -20,10 +20,13 @@ test("dated references use inclusive intervals, keep labels and disappear in gap
     area: { type: "Polygon", coordinates: [[[0,0], [1,0], [0,-start/100], [0,0]]] },
   }));
   const draft = blankStory();
-  draft.year = -750;
+
   draft.scenes[0].year = -701;
   draft.scenes[0].map.regions = [{ polity: "Example", name: "Custom label", anchor: [1, 2] }];
-  const scene = storySchema.parse(JSON.parse(JSON.stringify(draft))).scenes[0];
+  const migrated = storySchema.parse({ ...draft, year: -750, scenes: [...draft.scenes, blankStory().scenes[0]] });
+  assert.equal("year" in migrated, false);
+  assert.deepEqual(migrated.scenes.map(s => s.year), [-701, -750]);
+  const scene = migrated.scenes[0];
   const saved = scene.map.regions![0];
   assert.equal(saved.area, undefined);
   assert.equal(resolvePolity(saved, politiesAt(rows, scene.year!)).area, rows[0].area);

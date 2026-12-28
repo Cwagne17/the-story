@@ -38,7 +38,7 @@ export function TimelineDock({ catalogOpen, view, places, onTimeline, onToggleCa
       <aside className="timeline-dock" data-atlas-overlay aria-labelledby="story-catalog-title">
         <button className="place-drawer__close" type="button" onClick={onCloseStory} aria-label="Close story list">×</button>
         <h2 ref={heading} tabIndex={-1} id="story-catalog-title">Stories &amp; timeline</h2>
-        <button className="reading-back" onClick={onTimeline}>Historical timeline →</button>
+        <button className="reading-back" onClick={onTimeline}>Timeline →</button>
         <ol className="story-list">
           {STORIES.map((story) => (
             <li key={story.id}>

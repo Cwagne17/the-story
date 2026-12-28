@@ -4,7 +4,7 @@ import { AtlasSearch } from "./AtlasSearch";
 type AtlasTopBarProps = {
   mobile: boolean;
   onReset: () => void;
-  search: ComponentProps<typeof AtlasSearch>;
+  search?: ComponentProps<typeof AtlasSearch>;
   onZoom: (delta: 1 | -1) => void;
   menuOpen: boolean;
   onStories?: () => void;
@@ -17,7 +17,7 @@ export function AtlasTopBar({ menuOpen, mobile, onReset, search, onZoom, onStori
       <button type="button" className="atlas-wordmark" onClick={onReset} aria-label="The Story, reset atlas">
         The Story
       </button>
-      {!mobile && <div className="atlas-desktop-search"><AtlasSearch {...search} /></div>}
+      {!mobile && <div className="atlas-desktop-search">{search && <AtlasSearch {...search} />}</div>}
       <div className="atlas-topbar__actions">
         {mobile ? <div className="atlas-map-tools" role="group" aria-label="Map controls">
           <button type="button" className="atlas-topbar__button" aria-label="Zoom out" onClick={() => onZoom(-1)}>−</button>

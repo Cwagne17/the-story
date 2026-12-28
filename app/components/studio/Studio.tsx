@@ -97,7 +97,7 @@ export default function Studio({
   const [undoVersion, setUndoVersion] = useState(0);
   const [pendingRegion, setPendingRegion] = useState<AtlasSceneRegion>();
   const [focus, setFocus] = useState<AtlasSceneCamera>();
-  const year = scene.year ?? draft.year;
+  const year = scene.year;
   const polities = usePolities(year);
   const areaOf = useRegionAreas();
   function locateRegion(region: AtlasSceneRegion) {
@@ -639,12 +639,11 @@ export default function Studio({
             </button>
           )}
           {(panel === "Scene" || panel === "Region" || panel === "Regions") && <>
-            <HistoryYear label="Story year" year={draft.year} change={year => change({ ...draft, year })} />
             <HistoryYear label="Scene year" year={scene.year} change={year => edit({ year })} />
-            <small>Scene year overrides story year. Use 3400 BCE through 2024 CE.</small>
+            {!year && panel === "Region" && <small>Set a year to see dated regions from 3400 BCE to 2024 CE.</small>}
           </>}
           {(year || missing?.length) && (panel === "Scene" || panel === "Region" || panel === "Regions" || preview) ? <>
-            {year && <strong>{formatYear(year)}</strong>}
+            {preview && year && <strong>{formatYear(year)}</strong>}
             <HistoryCredit />
             {polities.loading ? <p role="status">Loading regions…</p> : polities.failed ?
               <button onClick={polities.retry}>Could not load regions. Retry</button> :
@@ -780,7 +779,6 @@ export default function Studio({
             <>
               <RegionEditor
                 key={objectIndex + ":" + undoVersion}
-                dated={!!year}
                 polities={polities.rows}
                 region={regions[objectIndex]}
                 preview={setPendingRegion}

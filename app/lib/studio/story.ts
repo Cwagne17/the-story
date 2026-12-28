@@ -109,7 +109,11 @@ export const storySchema = z
       )
       .min(1),
   })
-  .refine((s) => new Set(s.scenes.map((item) => item.id)).size === s.scenes.length, "Scene IDs must be unique.");
+  .refine((s) => new Set(s.scenes.map((item) => item.id)).size === s.scenes.length, "Scene IDs must be unique.")
+  // Preserve dates from drafts created before years belonged exclusively to scenes.
+  .transform(({ year, ...story }) => year === undefined ? story : {
+    ...story, scenes: story.scenes.map(scene => ({ ...scene, year: scene.year ?? year })),
+  });
 
 export type Scene = Omit<z.infer<typeof storySchema>["scenes"][number], "map"> & { map: AtlasMapScene };
 export type Draft = Omit<z.infer<typeof storySchema>, "scenes"> & { scenes: Scene[] };

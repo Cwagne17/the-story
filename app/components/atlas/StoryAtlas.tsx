@@ -11,9 +11,8 @@ import { loadPlaces } from "../../lib/atlas/data";
 import { HistoryTimeline } from "./HistoryTimeline";
 import { usePolities } from "../../hooks/usePolities";
 import { polityColor } from "../../lib/atlas/history";
-import { regionCamera } from "../../lib/atlas/mapScene";
 import { INITIAL_CENTER, INITIAL_ZOOM, STORY_HIDDEN_LAYERS } from "../../lib/atlas/constants";
-import type { AtlasMapScene, AtlasSceneCamera, BiblicalPlace } from "../../lib/atlas/types";
+import type { AtlasMapScene, BiblicalPlace } from "../../lib/atlas/types";
 import { StudioFeature } from "./StudioFeature";
 import { AtlasIntro } from "./AtlasIntro";
 import { AtlasMap } from "./AtlasMap";
@@ -76,7 +75,6 @@ export default function StoryAtlas() {
   const scene = storiesEnabled ? storyView?.scene ?? null : null;
   const { timelineYear, setTimelineYear } = controller;
   const history = usePolities(timelineYear);
-  const [focus, setFocus] = useState<AtlasSceneCamera>();
   const timeline = timelineYear !== undefined;
   const mapScene = useMemo<AtlasMapScene | null>(() => timeline ? {
     timeline: true,
@@ -137,7 +135,7 @@ export default function StoryAtlas() {
     controller.explore();
     setStudio(true);
   };
-  const openTimeline = () => { setMenu(false); setFocus(undefined); controller.openTimeline(); };
+  const openTimeline = () => { setMenu(false); controller.openTimeline(); };
   const openMenu = studioEnabled ? () => {
     if (searchOpen) closeSearch();
     setMenu(!menu);
@@ -157,10 +155,10 @@ export default function StoryAtlas() {
       <AtlasMap terrain={preview?.mode === "terrain" ? preview.id : "B"} water={preview?.mode === "water" ? preview.id : "A"} places={places} layerVisibility={controller.layerVisibility} selectedPlace={selectedPlace}
         mobile={mobile} zoomCommand={controller.zoomCommand} readingDrawerRef={readingDrawer}
         placeOverlayRef={placeOverlay} anchorPlace={anchorPlace} focusSelectedPlace={controller.focusSelectedPlace}
-        editorFocus={timeline ? focus : undefined} scene={mapScene} resetVersion={controller.resetVersion} onMapReady={onMapReady}
+        scene={mapScene} resetVersion={controller.resetVersion} onMapReady={onMapReady}
         onBaseStyleError={onBaseStyleError} onExplore={dismissIntro} onMapTap={controller.onMapTap} />
       <div className={`atlas-wash ${controller.introVisible ? "is-visible" : ""}`} aria-hidden="true" />
-      {preview && !controller.introVisible && !searchOpen && !selectedPlace && !(mobile && showReading) &&
+      {preview && !timeline && !controller.introVisible && !searchOpen && !selectedPlace && !(mobile && showReading) &&
         <div className="terrain-preview" role="group" aria-label={"Compare " + preview.mode} data-atlas-overlay>
           {(["A", "B", "C"] as const).map((id) => (
             <button key={id} aria-pressed={preview.id === id} aria-label={id + " · " + names[id]}
@@ -173,19 +171,18 @@ export default function StoryAtlas() {
           ))}
         </div>}
       <AtlasIntro visible={controller.introVisible} onExplore={dismissIntro} />
-      <AtlasTopBar mobile={mobile} onReset={controller.reset} onZoom={controller.zoom} search={search}
+      <AtlasTopBar mobile={mobile} onReset={controller.reset} onZoom={controller.zoom} search={timeline ? undefined : search}
         menuOpen={menu} onStories={!showReading ? openMenu : undefined} storiesButtonRef={storiesButton} />
-      {mobile && !controller.introVisible && <AtlasMobileNav storiesEnabled={storiesEnabled}
-        destination={searchOpen ? "search" : catalogOpen || scene || timeline ? "stories" : "explore"}
+      {mobile && !timeline && !controller.introVisible && <AtlasMobileNav storiesEnabled={storiesEnabled}
+        destination={searchOpen ? "search" : catalogOpen || scene ? "stories" : "explore"}
         explore={controller.explore} search={openMobileSearch} stories={showReading ? toggleStories : openMenu} />}
       {menu && <div className="studio-menu" data-atlas-overlay role="group" aria-label="Story options">
         <button onClick={() => { setMenu(false); toggleStories(); }}>Stories</button>
-        <button onClick={openTimeline}>Historical timeline</button>
+        <button onClick={openTimeline}>Timeline</button>
         <button disabled={!places} onClick={enterStudio}>Studio</button>
       </div>}
       {timelineYear !== undefined && !searchOpen && !menu && <HistoryTimeline year={timelineYear}
-        change={setTimelineYear} data={history} close={closeTimeline}
-        locate={row => setFocus(regionCamera(row.anchor, row.area))} />}
+        change={setTimelineYear} data={history} close={closeTimeline} />}
       {studioEnabled && !timeline && places && !controller.introVisible && !menu && !preview && !searchOpen && !selectedPlace && !showReading &&
         <StudioFeature open={enterStudio} />}
       {mobile && search.open && <MobileSearchSheet {...search} />}

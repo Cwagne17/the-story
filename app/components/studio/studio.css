@@ -1235,3 +1235,31 @@
     min-width: 31px;
   }
 }
+
+.region-form, .region-color {
+  border-top: 1px solid var(--atlas-border);
+  padding-top: 16px;
+}
+.region-picker label { position: relative }
+.region-picker label::after {
+  content: "⌄";
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  color: var(--atlas-gold);
+  pointer-events: none;
+}
+.drawer-body .region-picker input[role="combobox"] { padding-right: 36px }
+.region-picker [role="listbox"] {
+  max-height: min(240px, 30dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--atlas-surface);
+  border: 1px solid var(--atlas-border);
+  border-radius: 8px;
+  margin-top: 4px;
+}
+.region-picker small { padding: 10px 12px 4px; color: var(--atlas-gold) }
+.region-picker [role="listbox"] > div + div small { border-top: 1px solid var(--atlas-border) }
+.region-picker [role="option"] { padding: 10px 12px; cursor: pointer }
+.region-picker [role="option"]:is([data-active="true"], :hover) { background: rgba(216,172,97,.15) }

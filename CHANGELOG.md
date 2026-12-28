@@ -6,7 +6,7 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 ### Added
 
-- Explore [Seshat Cliopatria](docs/CLIOPATRIA.md) on a historical timeline from 3400 BCE through 2024 CE. Studio uses story and scene years to update selected political boundaries and flags gaps in coverage.
+- Explore [Seshat Cliopatria](docs/CLIOPATRIA.md) on a historical timeline from 3400 BCE through 2024 CE. Drag the date marker across the map’s bottom edge. Studio lets you search regions by scene year and flags gaps in coverage.
 
 - The 0.3.0 Studio introduction opens after the title screen and remembers dismissal for the tab session. Add custom places, color pins, style routes and edit scene objects live. Removing a reference clears its highlights. Studio shows draft recovery beside Save, adds toolbar tooltips and lists pin and route colors in the drawer.
 
