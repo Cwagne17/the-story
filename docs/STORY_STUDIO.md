@@ -1,6 +1,6 @@
 # The Story Studio
 
-Choose **Studio** from the hamburger menu or the mobile **Stories** menu. The deployment workflow enables the editor with `NEXT_PUBLIC_STORY_STUDIO=1`. Local development includes it automatically. Stories stay on your device. Saving a draft does not publish it. After leaving the title screen, you can also open Studio from the [0.3.0 introduction](../public/studio-preview.jpg). Opening or dismissing the card hides it for this tab’s session when session storage is available.
+Choose **Studio** from the hamburger menu or the mobile **Stories** menu. The deployment workflow enables the editor with `NEXT_PUBLIC_STORY_STUDIO=1`. Local development includes it automatically. Stories stay on your device. Saving a draft does not publish it. After leaving the title screen, use the highlight arrows to switch between [Timeline](../public/timeline-preview.jpg) and [Studio](../public/studio-preview.jpg). Opening a feature or dismissing the highlights hides both cards for this tab’s session when session storage is available.
 
 ![Studio with Luke 2 and the birth study in separate drawers](images/studio.jpg)
 

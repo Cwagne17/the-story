@@ -13,7 +13,7 @@ import { usePolities } from "../../hooks/usePolities";
 import { polityColor } from "../../lib/atlas/history";
 import { INITIAL_CENTER, INITIAL_ZOOM, STORY_HIDDEN_LAYERS } from "../../lib/atlas/constants";
 import type { AtlasMapScene, BiblicalPlace } from "../../lib/atlas/types";
-import { StudioFeature } from "./StudioFeature";
+import { FeatureHighlights } from "./FeatureHighlights";
 import { AtlasIntro } from "./AtlasIntro";
 import { AtlasMap } from "./AtlasMap";
 import { AtlasMobileNav } from "./AtlasMobileNav";
@@ -184,7 +184,7 @@ export default function StoryAtlas() {
       {timelineYear !== undefined && !searchOpen && !menu && <HistoryTimeline year={timelineYear}
         change={setTimelineYear} data={history} close={closeTimeline} />}
       {studioEnabled && !timeline && places && !controller.introVisible && !menu && !preview && !searchOpen && !selectedPlace && !showReading &&
-        <StudioFeature open={enterStudio} />}
+        <FeatureHighlights openStudio={enterStudio} openTimeline={openTimeline} />}
       {mobile && search.open && <MobileSearchSheet {...search} />}
       {(dataFailed || status !== "ready") && (
         <div className={`atlas-status ${dataFailed || status === "style-error" ? "is-error" : ""}`}

@@ -4,11 +4,14 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
 ### Added
 
-- Explore [Seshat Cliopatria](docs/CLIOPATRIA.md) on a historical timeline from 3400 BCE through 2024 CE. Drag the date marker across the map’s bottom edge. Studio lets you search regions by scene year and flags gaps in coverage.
+- Explore [Seshat Cliopatria](docs/CLIOPATRIA.md) on a historical timeline from 3400 BCE through 2024 CE. Drag the marker or select the date and type a year without increment controls. Studio lets you search regions by scene year and flags gaps in coverage.
 
-- The 0.3.0 Studio introduction opens after the title screen and remembers dismissal for the tab session. Add custom places, color pins, style routes and edit scene objects live. Removing a reference clears its highlights. Studio shows draft recovery beside Save, adds toolbar tooltips and lists pin and route colors in the drawer.
+- Browse Timeline and Story Studio highlights after the title screen. Open either feature directly or dismiss the cards for the rest of the tab session.
+- Add custom places, color pins, style routes and edit scene objects live. Removing a reference clears its highlights. Studio shows draft recovery beside Save, adds toolbar tooltips and lists pin and route colors in the drawer.
 
 - [Story Studio](docs/STORY_STUDIO.md) in the public atlas menu. Select and highlight verses, attach references, name routes for editing, add places in one click and preview region colors live. Author local stories with Markdown, Scripture references, map cameras, places, routes and custom regions. Open a JSON draft, edit story and scene titles in the top bar, select map objects to remove them and use sliding drawers to read Scripture alongside scene notes. Save updates a linked file where supported or downloads JSON.
 - Story citations and geographic caveats now appear inline.
@@ -61,6 +64,7 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 - Map resizing and mobile viewport handling accommodate portrait and landscape layouts and keep controls within the safe area.
 
-[Unreleased]: https://github.com/Cwagne17/the-story/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Cwagne17/the-story/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Cwagne17/the-story/compare/v0.2.0...v0.4.0
 [0.2.0]: https://github.com/Cwagne17/the-story/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Cwagne17/the-story/releases/tag/v0.1.0

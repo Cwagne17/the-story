@@ -850,15 +850,21 @@ test("Studio selects authored objects directly on the map",async ({page},info)=>
   await expect(page.getByText("Use + to add a region.")).toBeVisible();
 });
 
-test("Studio remembers introduction dismissal and edits a custom place", async ({page}, info) => {
+test("Feature highlights navigate, remember dismissal and open Studio to edit a custom place", async ({page}, info) => {
   test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO !== "1" || !["desktop-chromium","iphone-webkit"].includes(info.project.name));
   const button = (name: string) => page.getByRole("button", {name, exact:true});
   await explore(page);
-  await button("Dismiss Studio introduction").click();
+  await expect(button("Open Timeline")).toBeVisible();
+  await button("Next feature").press("Enter");
+  await expect(button("Open Studio")).toBeVisible();
+  await button("Previous feature").click();
+  await expect(button("Open Timeline")).toBeVisible();
+  await button("Dismiss feature highlights").click();
   await explore(page);
-  await expect(button("Open Studio")).toHaveCount(0);
-  await page.evaluate(() => sessionStorage.removeItem("the-story:studio-intro:0.3"));
+  await expect(page.getByLabel("New in The Story")).toHaveCount(0);
+  await page.evaluate(() => sessionStorage.removeItem("the-story:highlights:0.4"));
   await explore(page);
+  await button("Next feature").click();
   await button("Open Studio").click();
   await button("Add to map").click();
   await button("Place").click();
@@ -886,6 +892,9 @@ test("historical timeline crosses a boundary and closes independently", async ({
   await expect(slider).toHaveAttribute("aria-valuetext", "701 BCE");
   await page.getByRole("button", {name:"701 BCE"}).click();
   const jump = page.getByLabel("Jump to year");
+  await expect(jump).toHaveAttribute("type", "text");
+  await jump.press("ArrowUp");
+  await expect(jump).toHaveValue("701");
   await jump.fill("1");
   await jump.press("Enter");
   await slider.press("ArrowRight");
@@ -926,4 +935,13 @@ test("Studio resolves a dated polity using one scene year", async ({page,isMobil
   await expect(page.getByText(/No dated shape for/)).toHaveCount(0);
   await click("Preview");
   await expect(page.getByText("700 BCE", {exact:true})).toBeVisible();
+});
+
+test("Timeline highlight opens the date scale and stays dismissed on return", async ({page}) => {
+  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO !== "1");
+  await explore(page);
+  await page.getByRole("button", {name:"Open Timeline"}).click();
+  await expect(page.getByRole("slider", {name:"Historical year"})).toBeVisible();
+  await page.getByRole("button", {name:"Close timeline"}).click();
+  await expect(page.getByLabel("New in The Story")).toHaveCount(0);
 });

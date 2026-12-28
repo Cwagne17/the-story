@@ -34,13 +34,16 @@ export function HistoryTimeline({ year, change, data, close }: {
       <input autoFocus type="range" aria-label="Historical year" min={-3400} max={2023} value={index}
         aria-valuetext={formatYear(year)} onChange={e => change(fromIndex(e.target.valueAsNumber))} />
       <div className="history-date" style={{ left: `clamp(52px, ${position(index)}, 100% - 52px)` }}>
-        {editing ? <input className="year-entry" aria-label="Jump to year" type="number" min={1}
-          max={year < 0 ? 3400 : 2024} defaultValue={Math.abs(year)} autoFocus
+        {editing ? <input className="year-entry" aria-label="Jump to year" type="text" inputMode="numeric"
+          pattern="[0-9]{1,4}" maxLength={4} defaultValue={Math.abs(year)} autoFocus
           onFocus={e => e.target.select()} onKeyDown={e => {
             if (e.key === "Escape") { e.preventDefault(); setEditing(false); }
             if (e.key === "Enter") e.currentTarget.blur();
           }} onBlur={e => {
-            if (e.target.validity.valid && e.target.value) change(e.target.valueAsNumber * Math.sign(year));
+            const value = Number(e.target.value);
+            if (e.target.validity.valid && value >= 1 && value <= (year < 0 ? 3400 : 2024)) {
+              change(value * Math.sign(year));
+            }
             setEditing(false);
           }} /> : <button className="year-entry" title="Enter year within this era" onClick={() => setEditing(true)}>
           {formatYear(year)}
