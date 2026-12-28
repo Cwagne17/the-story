@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useState } from "react";
 import { DEFAULT_LAYER_VISIBILITY } from "../lib/atlas/constants";
 import type { AtlasStory, StoryScene } from "../lib/atlas/stories";

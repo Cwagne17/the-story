@@ -42,6 +42,12 @@ test("landing, keyboard-readable search, place imagery and references", async ({
   await expect(page.getByRole("heading", { name: "Explore the World of Scripture" })).toBeVisible();
   await page.getByRole("button", { name: "Explore the map" }).click();
   const input = page.getByRole("combobox", { name: /Search places/ });
+  await input.fill("Jer");
+  const options = page.getByRole("option");
+  await expect(options.nth(1)).toBeVisible();
+  await input.press("ArrowDown");
+  await expect(input).toHaveAttribute("aria-activedescendant", (await options.nth(1).getAttribute("id"))!);
+  await expect(input).toBeFocused();
   await input.fill("Jerusalem");
   await expect(page.getByRole("option", { name: /^Jerusalem/ }).first()).toBeVisible();
   await input.press("Enter");
@@ -61,7 +67,7 @@ const sheet = (page: Page, place: string) => page.getByRole("complementary", { n
 const atlasNav = (page: Page) => page.getByRole("navigation", { name: "Atlas navigation" });
 
 async function chooseStories(page: Page) {
-  if (process.env.NEXT_PUBLIC_STORY_STUDIO === "1") await page.locator(".studio-menu").getByText("Stories", {exact:true}).click();
+  if (process.env.EXPO_PUBLIC_STORY_STUDIO === "1") await page.locator(".studio-menu").getByText("Stories", {exact:true}).click();
 }
 
 async function explore(page: Page) {
@@ -624,7 +630,7 @@ for (const mode of ["terrain", "water"]) test(`${mode} preview switches with the
 });
 
 test("Studio edits, previews and reopens local stories", async ({page,isMobile},info)=>{
-  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO!=="1" || !["desktop-chromium","iphone-webkit"].includes(info.project.name));
+  test.skip(process.env.EXPO_PUBLIC_STORY_STUDIO!=="1" || !["desktop-chromium","iphone-webkit"].includes(info.project.name));
   const errors:string[]=[];
   page.on("pageerror",e=>errors.push(e.message));
   page.on("dialog",dialog=>dialog.accept());
@@ -757,7 +763,7 @@ test("Studio edits, previews and reopens local stories", async ({page,isMobile},
 });
 
 test("Studio reuses the saved file and refuses to overwrite external edits", async ({page},info)=>{
-  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO!=="1" || info.project.name!=="desktop-chromium");
+  test.skip(process.env.EXPO_PUBLIC_STORY_STUDIO!=="1" || info.project.name!=="desktop-chromium");
   await page.addInitScript(()=>{
     Object.defineProperty(window,"showSaveFilePicker",{value:async()=>{
       const directory=await navigator.storage.getDirectory();
@@ -804,7 +810,7 @@ test("Studio reuses the saved file and refuses to overwrite external edits", asy
 });
 
 test("Studio selects authored objects directly on the map",async ({page},info)=>{
-  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO!=="1" || info.project.name!=="desktop-chromium");
+  test.skip(process.env.EXPO_PUBLIC_STORY_STUDIO!=="1" || info.project.name!=="desktop-chromium");
   await isolateMarkers(page);
   await explore(page);
   const button=(name:string)=>page.getByRole("button",{name,exact:true});
@@ -851,7 +857,7 @@ test("Studio selects authored objects directly on the map",async ({page},info)=>
 });
 
 test("Feature highlights navigate, remember dismissal and open Studio to edit a custom place", async ({page}, info) => {
-  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO !== "1" || !["desktop-chromium","iphone-webkit"].includes(info.project.name));
+  test.skip(process.env.EXPO_PUBLIC_STORY_STUDIO !== "1" || !["desktop-chromium","iphone-webkit"].includes(info.project.name));
   const button = (name: string) => page.getByRole("button", {name, exact:true});
   await explore(page);
   await expect(button("Open Timeline")).toBeVisible();
@@ -910,7 +916,7 @@ test("historical timeline crosses a boundary and closes independently", async ({
 });
 
 test("Studio resolves a dated polity using one scene year", async ({page,isMobile}) => {
-  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO !== "1");
+  test.skip(process.env.EXPO_PUBLIC_STORY_STUDIO !== "1");
   await explore(page);
   const click = (name: string) => page.getByRole("button", {name, exact:true}).click();
   await click(isMobile ? "Stories" : "Stories & timeline");
@@ -922,6 +928,11 @@ test("Studio resolves a dated polity using one scene year", async ({page,isMobil
   await expect(area).toHaveValue("");
   await expect(page.getByLabel("GeoJSON area")).toHaveCount(0);
   await page.getByLabel("Scene year", {exact:true}).fill("700");
+  await area.fill("no-such-polity");
+  await expect(area).not.toHaveAttribute("aria-activedescendant", /.+/);
+  await area.press("Escape");
+  await expect(area).toHaveAttribute("aria-expanded", "false");
+  await expect(area).toBeFocused();
   await area.fill("assyr");
   await expect(page.getByRole("option", {name:"Neo-Assyrian Empire"})).toBeVisible();
   await area.press("Enter");
@@ -938,7 +949,7 @@ test("Studio resolves a dated polity using one scene year", async ({page,isMobil
 });
 
 test("Timeline highlight opens the date scale and stays dismissed on return", async ({page}) => {
-  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO !== "1");
+  test.skip(process.env.EXPO_PUBLIC_STORY_STUDIO !== "1");
   await explore(page);
   await page.getByRole("button", {name:"Open Timeline"}).click();
   await expect(page.getByRole("slider", {name:"Historical year"})).toBeVisible();

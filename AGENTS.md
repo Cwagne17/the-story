@@ -32,7 +32,7 @@ Treat that document as the visual source of truth.
 
 The current project uses:
 
-- Next.js 16
+- Expo SDK 58, Metro and React Native Web (web target)
 - React 19
 - TypeScript
 - Tailwind CSS 4
@@ -66,17 +66,12 @@ If a check cannot be run, explicitly say so in the final task summary.
 
 ---
 
-# Next.js
+# Expo web
 
-This repository runs a newer Next.js release whose behavior may differ from model training knowledge.
-
-Before making changes involving Next.js APIs, routing, rendering, metadata, fonts, configuration, caching, or server/client boundaries, consult the documentation shipped in:
-
-```text
-node_modules/next/dist/docs/
-```
-
-Do not rely on remembered behavior when the local documentation disagrees.
+The generated Next.js block above applies to legacy Next.js checkouts only. Preserve it.
+For the current web target, follow [the Expo migration guide](docs/EXPO.md).
+Keep the static web export and install metadata intact. Verify changes using
+the exported site, including on mobile browsers.
 
 Do not remove or rewrite the generated Next.js block at the top of this file.
 
@@ -393,7 +388,7 @@ Avoid combining multiple major product features into a single implementation unl
 2. Claim the issue before editing. Move it to **In progress**, set **Work branch**, and use a dedicated branch and Git worktree when sessions overlap. Recheck the claim before starting. Record blockers and handoffs on the issue. See [the product roadmap](docs/ROADMAP.md) for the board conventions.
 3. Commit a coherent change, run the applicable checks, and open a pull request with the scope, validation results, and closing references such as `Closes #123`. Move linked issues to **In review** once the PR is ready. Verify CI and required reviews before merging through the repository’s branch protection rules.
 4. After merging, verify the linked issues closed and move their Project cards to **Done** once the shipped behavior is validated. Clear **Work branch**. If deployment or verification fails, record the failure on the issue and keep it visible on the board.
-5. For an authorized release, check existing tags and releases, choose the next version, and use the changelog for user-facing release notes. Verify production deployment and run a smoke check. Create a GitHub release with a version tag pointing to the exact verified `main` commit. Verify the release URL and tag, and record the deployment and any remaining limitations in the handoff.
+5. For an authorized release, check existing tags and releases, choose the next version, and use the changelog for user-facing release notes. Verify production deployment and run a smoke check. Create a GitHub release with a version tag pointing to the exact verified `main` commit. Use only the version tag as the release title (for example, `v0.4.0`). Verify the release URL and tag, and record the deployment and any remaining limitations in the handoff.
 
 ---
 

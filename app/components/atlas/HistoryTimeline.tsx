@@ -1,3 +1,4 @@
+import { Button } from "../ui/Button";
 import { useState } from "react";
 import type { usePolities } from "../../hooks/usePolities";
 import { formatYear, fromIndex, yearIndex } from "../../lib/atlas/history";
@@ -45,14 +46,14 @@ export function HistoryTimeline({ year, change, data, close }: {
               change(value * Math.sign(year));
             }
             setEditing(false);
-          }} /> : <button className="year-entry" title="Enter year within this era" onClick={() => setEditing(true)}>
+          }} /> : <Button className="year-entry" title="Enter year within this era" onClick={() => setEditing(true)}>
           {formatYear(year)}
-        </button>}
+        </Button>}
       </div>
     </div>
-    <button className="history-close" aria-label="Close timeline" onClick={close}>×</button>
+    <Button className="history-close" aria-label="Close timeline" onClick={close}>×</Button>
     <footer>
-      {data.failed ? <button onClick={data.retry}>Regions unavailable · Retry</button> :
+      {data.failed ? <Button onClick={data.retry}>Regions unavailable · Retry</Button> :
         data.loading && <span role="status">Loading regions…</span>}
       <HistoryCredit />
     </footer>

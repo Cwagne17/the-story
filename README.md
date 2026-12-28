@@ -16,7 +16,7 @@
   <p><a href="https://thestory.chriswagner.dev"><strong>Explore The Story →</strong></a></p>
 </div>
 
-[![Timeline at 700 BCE showing the Neo-Assyrian Empire and neighboring polities across the eastern Mediterranean](docs/images/home-page.png)](https://thestory.chriswagner.dev)
+[![Opening view of The Story with the invitation to explore the world of Scripture over the eastern Mediterranean](docs/images/home-page.png)](https://thestory.chriswagner.dev)
 
 ## Read with a sense of place
 
@@ -53,4 +53,4 @@ Choose the [local Studio editor](docs/STORY_STUDIO.md) from the atlas menu to wr
 
 ## Develop and contribute
 
-See the [development guide](docs/DEVELOPMENT.md) for local setup, tests, and contributions, or the [deployment guide](docs/DEPLOYMENT.md) for the static AWS deployment. Bugs and feature requests are welcome in [GitHub Issues](https://github.com/Cwagne17/the-story/issues).
+The atlas runs on [Expo for web](docs/EXPO.md) and exports a static site for desktop and mobile browsers. See the [development guide](docs/DEVELOPMENT.md) for local setup, tests, and contributions, or the [deployment guide](docs/DEPLOYMENT.md) for the static AWS deployment. Bugs and feature requests are welcome in [GitHub Issues](https://github.com/Cwagne17/the-story/issues).

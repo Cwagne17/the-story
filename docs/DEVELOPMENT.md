@@ -7,17 +7,17 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`. Next.js copies the MapLibre worker assets before starting or building. The version-controlled atlas and Scripture assets are available to local development without a separate data service.
+Open `http://localhost:8081` or the address printed by Expo. See [Expo web](EXPO.md) for the platform and component boundaries. The npm scripts copy the MapLibre worker assets before starting or building. The version-controlled atlas and Scripture assets are available to local development without a separate data service.
 
 ## Configuration
 
-- `NEXT_PUBLIC_ATLAS_STORIES=1` enables the existing story catalog locally or at build time. The public site's setting is managed by its GitHub Actions repository variable.
-- `NEXT_PUBLIC_SCRIPTURE_ASSET_BASE` overrides the default `/scripture` asset root at build time. A separate origin needs CORS for the application origin. See the [Scripture data contract](SCRIPTURE.md).
+- `EXPO_PUBLIC_ATLAS_STORIES=1` enables the existing story catalog locally or at build time. The public site's setting is managed by its GitHub Actions repository variable.
+- `EXPO_PUBLIC_SCRIPTURE_ASSET_BASE` overrides the default `/scripture` asset root at build time. A separate origin needs CORS for the application origin. See the [Scripture data contract](SCRIPTURE.md).
 - The [deployment guide](DEPLOYMENT.md) covers AWS, Cloudflare, and GitHub Actions.
 
 ## Story Studio
 
-Development includes [Studio](STORY_STUDIO.md). The menu is gated in optimized builds by `NEXT_PUBLIC_STORY_STUDIO=1`. Run `NEXT_PUBLIC_STORY_STUDIO=1 npm run test:e2e -- --project=desktop-chromium --project=iphone-webkit` for the authoring and reader checks. The browser tests exercise JSON round trips, map selection, recovery and explicit repeat saves. Chromium uses a real origin-private file handle in place of the native operating system picker.
+Development includes [Studio](STORY_STUDIO.md). The menu is gated in optimized builds by `EXPO_PUBLIC_STORY_STUDIO=1`. Run `EXPO_PUBLIC_STORY_STUDIO=1 npm run test:e2e -- --project=desktop-chromium --project=iphone-webkit` for the authoring and reader checks. The browser tests exercise JSON round trips, map selection, recovery and explicit repeat saves. Chromium uses a real origin-private file handle in place of the native operating system picker.
 
 ## Map scenes
 
@@ -34,7 +34,7 @@ npm run test:e2e
 npm run build:static
 ```
 
-The browser suite builds a production Next.js app with Stories enabled. It covers desktop Chromium, Firefox and WebKit, Android Chromium, and iPhone WebKit in portrait, landscape, and a 320 × 568 viewport. Its regular atlas tests use deterministic tile and image responses. The optional real-map smoke test can run locally:
+The browser suite builds a production Expo web export with Stories enabled. It covers desktop Chromium, Firefox and WebKit, Android Chromium, and iPhone WebKit in portrait, landscape, and a 320 × 568 viewport. Its regular atlas tests use deterministic tile and image responses. The optional real-map smoke test can run locally:
 
 ```bash
 PLAYWRIGHT_LIVE_MAP=1 npm run test:e2e -- --project=desktop-chromium --grep @live

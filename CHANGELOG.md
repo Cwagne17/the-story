@@ -4,6 +4,12 @@ Meaningful user-facing changes are recorded here following [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Changed
+
+- Switched the desktop and mobile website to Expo web, keeping the static atlas, install manifest and browser-based Studio.
+- Shared search and keyboard navigation across the atlas and region picker. The Scripture reader and Studio now reuse controls for chapter navigation, map objects and route editing.
+- Restored the opening map view as the README preview.
+
 ## [0.4.0] - 2026-12-28
 
 ### Added

@@ -1,5 +1,4 @@
-"use client";
-
+import { Button } from "../ui/Button";
 import { lazy, Suspense, useMemo, useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useAtlasMobile } from "../../hooks/useAtlasMobile";
@@ -21,15 +20,15 @@ import { MobileSearchSheet } from "./MobileSearchSheet";
 import { AtlasTopBar } from "./AtlasTopBar";
 import { MapCredits } from "./MapCredits";
 import { PlaceDrawer } from "./PlaceDrawer";
-import { ScriptureReader } from "./ScriptureReader";
+import { ScriptureReader } from "../scripture/ScriptureReader";
 import { TimelineDock } from "./TimelineDock";
 
 
 
 const Studio = lazy(() => import("../studio/Studio"));
-const studioEnabled = process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_STORY_STUDIO === "1";
+const studioEnabled = process.env.NODE_ENV === "development" || process.env.EXPO_PUBLIC_STORY_STUDIO === "1";
 
-const storiesEnabled = studioEnabled || process.env.NEXT_PUBLIC_ATLAS_STORIES === "1";
+const storiesEnabled = studioEnabled || process.env.EXPO_PUBLIC_ATLAS_STORIES === "1";
 
 export default function StoryAtlas() {
   const [menu, setMenu] = useState(false);
@@ -161,13 +160,13 @@ export default function StoryAtlas() {
       {preview && !timeline && !controller.introVisible && !searchOpen && !selectedPlace && !(mobile && showReading) &&
         <div className="terrain-preview" role="group" aria-label={"Compare " + preview.mode} data-atlas-overlay>
           {(["A", "B", "C"] as const).map((id) => (
-            <button key={id} aria-pressed={preview.id === id} aria-label={id + " · " + names[id]}
+            <Button key={id} aria-pressed={preview.id === id} aria-label={id + " · " + names[id]}
               title={names[id]} onClick={() => {
                 setPreview({ ...preview, id });
                 const url = new URL(window.location.href);
                 url.searchParams.set(preview.mode, id);
                 window.history.replaceState(window.history.state, "", url);
-              }}>{id}{preview.id === id && " · " + names[id]}</button>
+              }}>{id}{preview.id === id && " · " + names[id]}</Button>
           ))}
         </div>}
       <AtlasIntro visible={controller.introVisible} onExplore={dismissIntro} />
@@ -177,9 +176,9 @@ export default function StoryAtlas() {
         destination={searchOpen ? "search" : catalogOpen || scene ? "stories" : "explore"}
         explore={controller.explore} search={openMobileSearch} stories={showReading ? toggleStories : openMenu} />}
       {menu && <div className="studio-menu" data-atlas-overlay role="group" aria-label="Story options">
-        <button onClick={() => { setMenu(false); toggleStories(); }}>Stories</button>
-        <button onClick={openTimeline}>Timeline</button>
-        <button disabled={!places} onClick={enterStudio}>Studio</button>
+        <Button onClick={() => { setMenu(false); toggleStories(); }}>Stories</Button>
+        <Button onClick={openTimeline}>Timeline</Button>
+        <Button disabled={!places} onClick={enterStudio}>Studio</Button>
       </div>}
       {timelineYear !== undefined && !searchOpen && !menu && <HistoryTimeline year={timelineYear}
         change={setTimelineYear} data={history} close={closeTimeline} />}

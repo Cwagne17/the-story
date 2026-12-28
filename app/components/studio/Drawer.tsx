@@ -1,4 +1,5 @@
-import { Icon } from "./Icon";
+import { Button } from "../ui/Button";
+import { Icon } from "../ui/Icon";
 import { useState, type ReactNode } from "react";
 
 export function Drawer({
@@ -23,7 +24,7 @@ export function Drawer({
   const resize = (value: number) => setWidth(Math.min(620, Math.max(296, value)));
   return (
     <div className={"studio-drawer " + side} style={{ width }} data-closed={hidden || undefined}>
-      <button
+      <Button
         className="drawer-tab"
         onClick={toggle}
         aria-expanded={!hidden}
@@ -34,7 +35,7 @@ export function Drawer({
         title={hidden ? (side === "left" ? "Bible" : "Open editor") : "Collapse drawer"}
       >
         <Icon name={side === "left" ? "book" : "drawer"} />
-      </button>
+      </Button>
       {tools}
       <section id={"drawer-" + side} aria-label={title} inert={hidden}>
         <div

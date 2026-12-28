@@ -35,6 +35,6 @@ Chapter text and display markup are separate in the chapter JSON. The reader pre
 
 `public/scripture/<translation>/<canonical-book>/<chapter>.json` is committed and copied by the static export. Ordinary builds perform no third-party Scripture downloads. The client fetches the small edition index and requested chapter files on demand, reuses in-flight or successful requests, and lets the browser cache HTTP responses. Translation preference uses localStorage. The Bible text is stored in static files.
 
-`NEXT_PUBLIC_SCRIPTURE_ASSET_BASE` can point the provider to another compatible asset origin. The reader depends on the provider interface, so an authorized API-backed translation can use a separate provider later.
+`EXPO_PUBLIC_SCRIPTURE_ASSET_BASE` can point the provider to another compatible asset origin. The reader depends on the provider interface, so an authorized API-backed translation can use a separate provider later.
 
 For this milestone the datasets travel with the site to the existing S3 bucket and CloudFront distribution. RustFS is deferred until dynamic storage is required for uploads, publication, or independently managed datasets.

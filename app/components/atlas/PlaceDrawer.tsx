@@ -1,5 +1,4 @@
-"use client";
-
+import { Button } from "../ui/Button";
 import { useState } from "react";
 import { ResponsiveSheet } from "./ResponsiveSheet";
 import { scriptureBook, scriptureName } from "../../lib/atlas/scripture";
@@ -20,9 +19,9 @@ function ReferenceList({ verses, onRead }: { verses: ScriptureReference[]; onRea
     <ul className="reference-list">
       {verses.map((verse) => {
         const passage = scriptureName(verse);
-        return <li key={verse.osis}><button type="button" onClick={(event) => onRead(verse.osis, event.currentTarget)}>
+        return <li key={verse.osis}><Button onClick={(event) => onRead(verse.osis, event.currentTarget)}>
           {passage}
-        </button></li>;
+        </Button></li>;
       })}
     </ul>
   );
@@ -34,9 +33,9 @@ function ReferenceGroups({ verses, onRead }: { verses: ScriptureReference[]; onR
   if (!expanded) {
     return <>
       <ReferenceList verses={preview} onRead={onRead} />
-      {verses.length > preview.length && <button type="button" className="place-drawer__action" onClick={() => setExpanded(true)}>
+      {verses.length > preview.length && <Button className="place-drawer__action" onClick={() => setExpanded(true)}>
         View all {verses.length} references
-      </button>}
+      </Button>}
     </>;
   }
 
@@ -63,7 +62,6 @@ function PlacePhoto({ image }: { image: NonNullable<PlaceDetail["identification"
   return (
     <figure className="place-drawer__image">
       {/* The supplied Wikimedia derivative already has an appropriate size. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={url} alt={image.alt} onError={() => setUrl(url === image.url ? image.originalUrl ?? null : null)} />
       <figcaption>
         {image.creditUrl ? <a href={image.creditUrl} target="_blank" rel="noreferrer">{image.credit}</a> : image.credit} · {image.license}

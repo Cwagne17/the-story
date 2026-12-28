@@ -1,5 +1,4 @@
-"use client";
-
+import { SearchField, useCombobox } from "../ui/SearchField";
 import { useEffect, useRef, useState } from "react";
 import { scriptureName } from "../../lib/atlas/scripture";
 import { STORIES, type AtlasStory } from "../../lib/atlas/stories";
@@ -40,7 +39,6 @@ function searchPlaces(places: BiblicalPlace[], query: string) {
 
 export function AtlasSearch({ open, places, dataFailed, onOpen, onClose, onSelect, onStory, sheet = false }: AtlasSearchProps) {
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -57,7 +55,7 @@ export function AtlasSearch({ open, places, dataFailed, onOpen, onClose, onSelec
 
   const select = (action: () => void) => {
     setQuery("");
-    setActive(0);
+    combo.setIndex(0);
     input.current?.blur();
     action();
   };
@@ -85,7 +83,10 @@ export function AtlasSearch({ open, places, dataFailed, onOpen, onClose, onSelec
       action: () => onSelect(place),
     })),
   ];
-  const currentResult = results[active];
+  const combo = useCombobox({
+    open, items: results, show: onOpen, close: onClose, wrap: true,
+    choose: result => select(result.action),
+  });
 
   return (
     <div className="atlas-search-wrap" data-atlas-overlay onBlur={(event) => {
@@ -93,35 +94,17 @@ export function AtlasSearch({ open, places, dataFailed, onOpen, onClose, onSelec
     }}>
       <label className={`atlas-search ${open ? "is-open" : ""}`}>
         <span className="atlas-search__icon" aria-hidden="true">⌕</span>
-        <input ref={input} role="combobox" aria-label={searchLabel} aria-autocomplete="list"
-          aria-expanded={open} aria-controls={open ? "atlas-search-results" : undefined}
-          aria-activedescendant={open && currentResult ? `search-${currentResult.id}` : undefined}
+        <SearchField ref={input} {...combo.input} type="text" aria-label={searchLabel}
           placeholder={`${searchLabel}…`} value={query}
           onFocus={sheet ? undefined : onOpen} onClick={sheet ? undefined : onOpen}
-          onChange={(event) => { setQuery(event.target.value); setActive(0); if (!sheet) onOpen(); }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape" && open) {
-              event.stopPropagation();
-              onClose();
-            } else if (event.key === "Enter" && open && currentResult && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              select(currentResult.action);
-            } else if (results.length && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
-              event.preventDefault();
-              onOpen();
-              const next = open ? (active + (event.key === "ArrowDown" ? 1 : -1) + results.length) % results.length : 0;
-              setActive(next);
-              requestAnimationFrame(() => document.getElementById(`search-${results[next].id}`)?.scrollIntoView({ block: "nearest" }));
-            }
-          }} />
+          onQuery={value => { setQuery(value); combo.setIndex(0); if (!sheet) onOpen(); }} />
         {!sheet && <kbd aria-hidden="true">⌘ / Ctrl K</kbd>}
       </label>
       {open && <div className="atlas-popover atlas-search-panel">
-        <ul id="atlas-search-results" role="listbox" aria-label="Search results">
+        <ul id={combo.list} role="listbox" aria-label="Search results">
           {results.map((result, index) => (
-            <li id={`search-${result.id}`} key={result.id} role="option" aria-selected={active === index}
-              onMouseEnter={() => setActive(index)} onMouseDown={(event) => event.preventDefault()}
-              onClick={() => select(result.action)}>
+            <li key={result.id} {...combo.option(index)} aria-selected={combo.active === index}
+              onMouseEnter={() => combo.setIndex(index)}>
               <strong>{result.title}</strong><small>{result.subtitle}</small>
             </li>
           ))}

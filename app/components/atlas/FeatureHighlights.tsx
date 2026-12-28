@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Button } from "../ui/Button";
 import { useState } from "react";
 import "./feature-highlights.css";
 
@@ -42,21 +42,21 @@ export function FeatureHighlights({ openStudio, openTimeline }: {
   return (
     <aside className="feature-highlights" aria-label="New in The Story" data-atlas-overlay>
       <div className="feature-image">
-        <Image src={feature.image} width={1440} height={900} unoptimized alt={feature.alt} />
+        <img src={feature.image} width={1440} height={900} alt={feature.alt} />
         <div className="feature-nav" role="group" aria-label="Feature highlights">
-          <button aria-label="Previous feature" onClick={() => move(-1)}>‹</button>
+          <Button aria-label="Previous feature" onClick={() => move(-1)}>‹</Button>
           <span>{index + 1} / {features.length}</span>
-          <button aria-label="Next feature" onClick={() => move(1)}>›</button>
+          <Button aria-label="Next feature" onClick={() => move(1)}>›</Button>
         </div>
       </div>
-      <button aria-label="Dismiss feature highlights" onClick={dismiss}>×</button>
+      <Button aria-label="Dismiss feature highlights" onClick={dismiss}>×</Button>
       <div className="feature-copy">
         <small>New in 0.4.0</small>
         <div aria-live="polite" aria-atomic="true">
           <h2>{feature.title}</h2>
           <p>{feature.description}</p>
         </div>
-        <button onClick={() => { dismiss(); feature.open(); }}>{feature.action} <span aria-hidden>→</span></button>
+        <Button onClick={() => { dismiss(); feature.open(); }}>{feature.action} <span aria-hidden>→</span></Button>
       </div>
     </aside>
   );

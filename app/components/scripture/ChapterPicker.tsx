@@ -1,3 +1,5 @@
+import { Button } from "../ui/Button";
+import { SearchField } from "../ui/SearchField";
 import { useEffect, useRef, useState } from "react";
 import { bibleBooks, parseReference, formatReference } from "../../lib/scripture/references";
 import { scriptureProvider, type TranslationId } from "../../lib/scripture/provider";
@@ -56,7 +58,7 @@ export function ChapterPicker({
   }
   return (
     <>
-      <button
+      <Button
         id="scripture-heading"
         className="chapter-trigger"
         ref={trigger}
@@ -69,7 +71,7 @@ export function ChapterPicker({
         }}
       >
         {label}
-      </button>
+      </Button>
       {open && (
         <div
           className="book-picker"
@@ -91,21 +93,20 @@ export function ChapterPicker({
               else if (matches.length === 1) setExpanded(matches[0].id);
             }}
           >
-            <input
-              type="search"
+            <SearchField
               ref={search}
               aria-label="Bible passage"
               placeholder="Find a book or passage…"
               value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
+              onQuery={(value) => {
+                setQuery(value);
                 setExpanded("");
               }}
             />
-            {reference && <button>Read</button>}
-            <button type="button" aria-label="Close chapter picker" onClick={close}>
+            {reference && <Button type="submit">Read</Button>}
+            <Button aria-label="Close chapter picker" onClick={close}>
               ×
-            </button>
+            </Button>
           </form>
           <div className="book-results">
             {failed && <p role="alert">Could not load books. Reopen to try again.</p>}
@@ -115,7 +116,7 @@ export function ChapterPicker({
               return (
                 <div key={book.id}>
                   {compact ? (
-                    <button
+                    <Button
                       className="book-toggle"
                       aria-expanded={visible}
                       onClick={(e) => {
@@ -131,7 +132,7 @@ export function ChapterPicker({
                     >
                       {book.name}
                       <span aria-hidden>{visible ? "−" : "+"}</span>
-                    </button>
+                    </Button>
                   ) : (
                     <h3>{book.name}</h3>
                   )}
@@ -140,14 +141,14 @@ export function ChapterPicker({
                       {Array.from({ length: chapters?.[book.id] ?? 0 }, (_, i) => {
                         const value = book.name + " " + (i + 1);
                         return (
-                          <button
+                          <Button
                             key={value}
                             aria-label={value}
                             aria-current={label === value}
                             onClick={() => choose(value)}
                           >
                             {i + 1}
-                          </button>
+                          </Button>
                         );
                       })}
                     </div>

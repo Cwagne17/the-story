@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { loadPlaceDetail } from "../lib/atlas/data";
 import type { BiblicalPlace, PlaceDetail } from "../lib/atlas/types";

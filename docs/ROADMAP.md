@@ -6,6 +6,8 @@ The Story connects Scripture study with the places, journeys, and historical wor
 
 The [Scripture, branding, and product foundation milestone](https://github.com/Cwagne17/the-story/milestone/1) groups [branding and installation metadata](https://github.com/Cwagne17/the-story/issues/1), [in-app BSB and WEB reading](https://github.com/Cwagne17/the-story/issues/4), [public documentation](https://github.com/Cwagne17/the-story/issues/3), and [Project board setup](https://github.com/Cwagne17/the-story/issues/16).
 
+The first [Expo phase](EXPO.md) covers the web export and shared components. Native map and storage adapters and device validation remain open under [#20](https://github.com/Cwagne17/the-story/issues/20).
+
 ## Future priorities
 
 The [shared map scene plan](MAP_SCENE_PLAN.md) describes the contract and its first integration with the story catalog.

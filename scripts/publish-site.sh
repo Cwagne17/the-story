@@ -8,7 +8,10 @@ export AWS_DEFAULT_REGION=us-east-1
 test -f out/index.html
 test -f out/data/biblical-places.geojson
 test -f out/maplibre/maplibre-gl-worker.mjs
-test -d out/_next/static
+test -d out/_expo/static/js/web
+test -f out/manifest.webmanifest
+test -f out/data/cliopatria/index.json
+test -f out/scripture/translations.json
 
 read -r bucket distribution < <(aws cloudformation describe-stacks \
   --stack-name TheStoryProduction \
@@ -20,10 +23,10 @@ if [[ -z "$bucket" || "$bucket" == None || -z "$distribution" || "$distribution"
 fi
 
 # Publish new chunks before any page can reference them. Keep old chunks for open tabs.
-aws s3 sync out/_next/static/ "s3://$bucket/_next/static/" \
+aws s3 sync out/_expo/static/ "s3://$bucket/_expo/static/" \
   --cache-control 'public,max-age=31536000,immutable' --only-show-errors
 mutable_cache='public,max-age=0,s-maxage=86400,must-revalidate'
-aws s3 cp out/ "s3://$bucket/" --recursive --exclude '_next/static/*' --exclude '*.html' --exclude '*.geojson' \
+aws s3 cp out/ "s3://$bucket/" --recursive --exclude '_expo/static/*' --exclude '*.html' --exclude '*.geojson' \
   --cache-control "$mutable_cache" --only-show-errors
 # CloudFront can compress application/json. Its allowlist omits application/geo+json.
 aws s3 cp out/ "s3://$bucket/" --recursive --exclude '*' --include '*.geojson' \

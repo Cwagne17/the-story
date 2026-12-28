@@ -61,7 +61,7 @@ export async function loadPlaceDetail(placeId: string): Promise<PlaceDetail | nu
 
 type PlaceGeoJSON = {
   type: "FeatureCollection";
-  features: Array<{
+  features: {
     type: "Feature";
     geometry: { type: "Point"; coordinates: [number, number] };
     properties: {
@@ -78,7 +78,7 @@ type PlaceGeoJSON = {
       identificationId: string | null;
       geometryId: string | null;
     };
-  }>;
+  }[];
 };
 
 export async function loadPlaces(signal: AbortSignal): Promise<BiblicalPlace[]> {
