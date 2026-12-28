@@ -1,3 +1,4 @@
+import { CloseButton } from "../ui/Button";
 import { useLayoutEffect, useRef, type ComponentProps } from "react";
 import { AtlasSearch } from "./AtlasSearch";
 
@@ -30,7 +31,7 @@ export function MobileSearchSheet({ onClose, ...search }: ComponentProps<typeof 
       onCancel={(event) => { event.preventDefault(); onClose(); }}>
       <div className="mobile-search-sheet__header">
         <h2 id="mobile-search-title">Search</h2>
-        <button type="button" className="place-drawer__close" onClick={onClose} aria-label="Close search">×</button>
+        <CloseButton onClick={onClose} label="Close search" />
       </div>
       <AtlasSearch {...search} onClose={onClose} sheet />
     </dialog>

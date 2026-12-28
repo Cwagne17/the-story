@@ -14,9 +14,21 @@ Use Node 24 and Python 3. Run `npm ci` and `npm run dev`. Use `EXPO_PUBLIC_STORY
 
 The reference projects were selected from the maintainer's existing React repositories. `chriswagner.dev` uses a shared UI directory alongside feature components, including buttons, filters and browser accessibility tests. `momentum` separates renderer components, typed application logic and test tooling. Adopt these patterns while preserving the atlas visual system.
 
-- Use PascalCase component files and named exports, typed props and event callbacks. Keep shared controls in `app/components/ui` and feature composition in the atlas and Studio directories. Use shared CSS tokens and preserve native web semantics, visible focus and meaningful accessible names.
+- Use PascalCase component files and named exports, typed props and event callbacks. Keep shared controls in `app/components/ui` and feature composition in the atlas, Scripture and Studio directories. Use shared CSS tokens and preserve native web semantics, visible focus and meaningful accessible names.
 - Keep state in the closest owner. Atlas selection and mode transitions belong to the controller. MapLibre owns the map canvas and React owns the controls. Keep data conversion and selection rules independent of the view.
 - Use Expo flat ESLint and strict TypeScript. Follow the existing two-space indentation, double quotes and trailing commas. Test data rules with the Node and Python suites, behavior and screen sizes with Playwright.
+
+## Reusing components
+
+| Task | Start with |
+| --- | --- |
+| Add an action or toolbar menu | `ui/Button`, `ui/Icon` and `ui/Dropdown`. Buttons default to ordinary actions. Use an explicit submit button for forms. The toolbar controls which dropdown is open. |
+| Search or select a result | `ui/SearchField` with `useCombobox` for lists. Pass typed results and a selection callback. Atlas results wrap and region results stop at the ends. Use `ui/LookupForm` for a single reference or coordinate entry. |
+| Display Scripture | Compose `scripture/ScriptureReader` with `ChapterPicker`, `ChapterNavigation`, `TranslationPicker`, `ScriptureText` and `VerseActions`. Keep text, notes and numbering in the provider. |
+| Edit a scene | Use `studio/ObjectTable` with `PlaceEditor`, `RouteEditor` or `RegionEditor`. Place and route selection share `PlaceSearch`. Region selection uses `RegionPicker`. Commit changes through Studio so undo and file recovery apply. |
+| Render map objects | Supply an `AtlasMapScene`. The map hook wires events once and delegates marker drawing and picking to `lib/atlas/markerLayers.ts` and region and route rendering to `lib/atlas/sceneLayers.ts`. |
+
+Paths above are relative to `app/components/` for UI and `app/` for map logic.
 
 ## Later native work
 

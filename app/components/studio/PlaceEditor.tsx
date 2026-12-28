@@ -1,3 +1,4 @@
+import { Button } from "../ui/Button";
 import type { ScenePlace } from "../../lib/atlas/types";
 import { ColorPicker } from "./ColorPicker";
 
@@ -75,7 +76,7 @@ export function PlaceEditor({
       ) : (
         <>
           <small>Tap the map or enter coordinates.</small>
-          <button className="primary">Add place</button>
+          <Button type="submit" variant="primary">Add place</Button>
         </>
       )}
     </form>

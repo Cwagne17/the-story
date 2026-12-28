@@ -1,3 +1,4 @@
+import { Button, CloseButton } from "../ui/Button";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 import { stepSheet, swipeSheet, type SheetStop } from "../../lib/atlas/sheet";
@@ -37,7 +38,7 @@ export function ResponsiveSheet({ mobile, labelId, className, header, children, 
     <aside className={className} aria-labelledby={labelId} data-sheet={mobile ? size : undefined}>
       <div className="responsive-sheet__header">
         {mobile && <div className="responsive-sheet__controls">
-          <button ref={handle} type="button" className="responsive-sheet__handle"
+          <Button ref={handle} type="button" className="responsive-sheet__handle"
             aria-label={`${size === "full" ? "Collapse" : "Expand"} ${subject} sheet`}
             onPointerDown={(event) => {
               if (!event.isPrimary || event.button !== 0) return;
@@ -48,15 +49,14 @@ export function ResponsiveSheet({ mobile, labelId, className, header, children, 
             onClick={(event) => {
               if (event.detail === 0 || !gesture.current?.moved) setSize(stepSheet(size, size === "full" ? -1 : 1));
               gesture.current = null;
-            }}><span aria-hidden="true" /></button>
-          {size === "expanded" && <button type="button" className="responsive-sheet__collapse"
+            }}><span aria-hidden="true" /></Button>
+          {size === "expanded" && <Button className="responsive-sheet__collapse"
             aria-label={`Collapse ${subject} sheet`} onClick={() => {
               setSize("collapsed");
               handle.current?.focus({ preventScroll: true });
-            }}>⌄</button>}
+            }}>⌄</Button>}
         </div>}
-        <button ref={close} type="button" className="place-drawer__close" onClick={onClose}
-          aria-label={closeLabel}>×</button>
+        <CloseButton ref={close} onClick={onClose} label={closeLabel} />
         {header}
       </div>
       <div className="responsive-sheet__body" inert={mobile && size === "collapsed"}

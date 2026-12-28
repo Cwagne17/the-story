@@ -1,3 +1,4 @@
+import { Button } from "../ui/Button";
 export function AtlasMobileNav({ storiesEnabled, destination, explore, search, stories }: {
   storiesEnabled: boolean;
   destination: "explore" | "search" | "stories";
@@ -14,7 +15,7 @@ export function AtlasMobileNav({ storiesEnabled, destination, explore, search, s
   return (
     <nav className="atlas-mobile-nav" aria-label="Atlas navigation">
       {items.map(({ id, title, action, icon }) => (
-        <button key={id} type="button" onClick={(event) => {
+        <Button key={id} type="button" onClick={(event) => {
           if (id === "search") event.currentTarget.focus({ preventScroll: true });
           action();
         }} aria-current={destination === id ? "true" : undefined} aria-haspopup={id === "search" ? "dialog" : undefined}
@@ -22,7 +23,7 @@ export function AtlasMobileNav({ storiesEnabled, destination, explore, search, s
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>
           {title}
-        </button>
+        </Button>
       ))}
     </nav>
   );

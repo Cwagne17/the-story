@@ -1,3 +1,4 @@
+import { Button } from "../ui/Button";
 import type { ComponentProps, RefObject } from "react";
 import { AtlasSearch } from "./AtlasSearch";
 
@@ -14,16 +15,16 @@ type AtlasTopBarProps = {
 export function AtlasTopBar({ menuOpen, mobile, onReset, search, onZoom, onStories, storiesButtonRef }: AtlasTopBarProps) {
   return (
     <header className="atlas-topbar">
-      <button type="button" className="atlas-wordmark" onClick={onReset} aria-label="The Story, reset atlas">
+      <Button className="atlas-wordmark" onClick={onReset} aria-label="The Story, reset atlas">
         The Story
-      </button>
+      </Button>
       {!mobile && <div className="atlas-desktop-search">{search && <AtlasSearch {...search} />}</div>}
       <div className="atlas-topbar__actions">
         {mobile ? <div className="atlas-map-tools" role="group" aria-label="Map controls">
-          <button type="button" className="atlas-topbar__button" aria-label="Zoom out" onClick={() => onZoom(-1)}>−</button>
-          <button type="button" className="atlas-topbar__button" aria-label="Zoom in" onClick={() => onZoom(1)}>+</button>
+          <Button variant="toolbar" aria-label="Zoom out" onClick={() => onZoom(-1)}>−</Button>
+          <Button variant="toolbar" aria-label="Zoom in" onClick={() => onZoom(1)}>+</Button>
         </div> : onStories && (
-          <button ref={storiesButtonRef} type="button" className="atlas-topbar__button atlas-stories-trigger"
+          <Button ref={storiesButtonRef} type="button" variant="toolbar" className="atlas-stories-trigger"
             data-atlas-overlay aria-label="Stories & timeline" title="Stories & timeline"
             aria-expanded={menuOpen}
             onClick={onStories}>
@@ -31,7 +32,7 @@ export function AtlasTopBar({ menuOpen, mobile, onReset, search, onZoom, onStori
               strokeWidth="1.65" strokeLinecap="round" aria-hidden="true">
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
-          </button>
+          </Button>
         )}
       </div>
     </header>

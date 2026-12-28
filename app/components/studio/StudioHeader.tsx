@@ -1,7 +1,9 @@
+import { Dropdown } from "../ui/Dropdown";
+import { Button } from "../ui/Button";
 import type { ReactNode } from "react";
 import type { useStoryFile } from "../../hooks/useStoryFile";
 import { blankStory } from "../../lib/studio/story";
-import { Icon } from "./Icon";
+import { Icon } from "../ui/Icon";
 
 type FileState = ReturnType<typeof useStoryFile>;
 
@@ -34,24 +36,24 @@ export function StudioHeader({
   return (
     <header className="studio-header">
       <div className="studio-start">
-        <button aria-label="Return to atlas" onClick={leave}>
+        <Button aria-label="Return to atlas" onClick={leave}>
           <Icon name="back" />
-        </button>
+        </Button>
         <span className="atlas-wordmark">
           The Story <em>Studio</em>
         </span>
       </div>
       <div className="studio-actions">
-        <button disabled={!file.canUndo || preview} aria-label="Undo" onClick={file.undo}>
+        <Button disabled={!file.canUndo || preview} aria-label="Undo" onClick={file.undo}>
           <Icon name="undo" />
-        </button>
-        <button aria-label="Return to scene view" onClick={returnToScene}>
+        </Button>
+        <Button aria-label="Return to scene view" onClick={returnToScene}>
           <Icon name="frame" />
-        </button>
-        <button onClick={onPreview} aria-label={preview ? "Edit" : "Preview"}>
+        </Button>
+        <Button onClick={onPreview} aria-label={preview ? "Edit" : "Preview"}>
           <Icon name={preview ? "edit" : "preview"} />
-        </button>
-        <button
+        </Button>
+        <Button
           className="save-story"
           aria-label="Save"
           data-tip={file.canSave ? "Save" : "Save JSON download"}
@@ -59,7 +61,7 @@ export function StudioHeader({
           onClick={() => file.save()}
         >
           <Icon name="save" />
-        </button>
+        </Button>
         <span className="save-state" role="status" data-restored={file.restored || undefined}>
           {file.busy ? "Saving…" : file.restored ? "Draft restored" : file.dirty ? "Unsaved" : ""}
         </span>
@@ -77,30 +79,25 @@ export function StudioHeader({
             if (e.key === "Enter") e.currentTarget.blur();
           }}
         />
-        <button aria-expanded={expanded} aria-label="Story file" onClick={toggle}>
-          <Icon name="down" />
-        </button>
-        {expanded && (
-          <div className="studio-list">
-            <button
-              disabled={file.busy}
-              onClick={() => {
-                if (file.replace(blankStory())) onLoad();
-              }}
-            >
-              New story
-            </button>
-            <button
-              disabled={file.busy}
-              onClick={async () => {
-                dismiss();
-                if (await file.open()) onLoad();
-              }}
-            >
-              Open JSON…
-            </button>
-          </div>
-        )}
+        <Dropdown label="Story file" open={expanded} toggle={toggle} panelClass="studio-list">
+          <Button
+            disabled={file.busy}
+            onClick={() => {
+              if (file.replace(blankStory())) onLoad();
+            }}
+          >
+            New story
+          </Button>
+          <Button
+            disabled={file.busy}
+            onClick={async () => {
+              dismiss();
+              if (await file.open()) onLoad();
+            }}
+          >
+            Open JSON…
+          </Button>
+        </Dropdown>
       </div>
       <input
         hidden

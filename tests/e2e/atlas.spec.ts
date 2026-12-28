@@ -42,6 +42,12 @@ test("landing, keyboard-readable search, place imagery and references", async ({
   await expect(page.getByRole("heading", { name: "Explore the World of Scripture" })).toBeVisible();
   await page.getByRole("button", { name: "Explore the map" }).click();
   const input = page.getByRole("combobox", { name: /Search places/ });
+  await input.fill("Jer");
+  const options = page.getByRole("option");
+  await expect(options.nth(1)).toBeVisible();
+  await input.press("ArrowDown");
+  await expect(input).toHaveAttribute("aria-activedescendant", (await options.nth(1).getAttribute("id"))!);
+  await expect(input).toBeFocused();
   await input.fill("Jerusalem");
   await expect(page.getByRole("option", { name: /^Jerusalem/ }).first()).toBeVisible();
   await input.press("Enter");
@@ -922,6 +928,11 @@ test("Studio resolves a dated polity using one scene year", async ({page,isMobil
   await expect(area).toHaveValue("");
   await expect(page.getByLabel("GeoJSON area")).toHaveCount(0);
   await page.getByLabel("Scene year", {exact:true}).fill("700");
+  await area.fill("no-such-polity");
+  await expect(area).not.toHaveAttribute("aria-activedescendant", /.+/);
+  await area.press("Escape");
+  await expect(area).toHaveAttribute("aria-expanded", "false");
+  await expect(area).toBeFocused();
   await area.fill("assyr");
   await expect(page.getByRole("option", {name:"Neo-Assyrian Empire"})).toBeVisible();
   await area.press("Enter");

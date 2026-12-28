@@ -1,3 +1,4 @@
+import { Button } from "../ui/Button";
 import { RegionPicker } from "./RegionPicker";
 import { ColorPicker } from "./ColorPicker";
 import { useState } from "react";
@@ -131,7 +132,7 @@ export function RegionEditor({
       )}
       {id && <div className="region-color"><ColorPicker overlay value={color} change={(color) => update({ color })} /></div>}
       {error && <p role="alert">{error}</p>}
-      {!region && id && <button className="primary">Add region</button>}
+      {!region && id && <Button type="submit" variant="primary">Add region</Button>}
     </form>
   );
 }

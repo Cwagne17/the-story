@@ -1,3 +1,4 @@
+import { Button } from "../ui/Button";
 import { highlightColors } from "../../lib/scripture/selection";
 
 export function VerseActions({
@@ -21,13 +22,13 @@ export function VerseActions({
         <strong>
           {references.join(", ")} <small>{translation.toUpperCase()}</small>
         </strong>
-        <button aria-label="Clear verse selection" onClick={close}>
+        <Button aria-label="Clear verse selection" onClick={close}>
           ×
-        </button>
+        </Button>
       </div>
       <div className="verse-colors">
         {Object.entries(highlightColors).map(([name, color]) => (
-          <button
+          <Button
             key={name}
             aria-pressed={activeColors.every((c) => c === color)}
             aria-label={"Highlight " + name}
@@ -35,15 +36,15 @@ export function VerseActions({
             onClick={() => highlight(color)}
           >
             <span style={{ backgroundColor: color }} />
-          </button>
+          </Button>
         ))}
-        <button aria-label="Remove highlight" title="Remove highlight" onClick={() => highlight()}>
+        <Button aria-label="Remove highlight" title="Remove highlight" onClick={() => highlight()}>
           <span />
-        </button>
+        </Button>
       </div>
-      <button className="primary" onClick={attach}>
+      <Button variant="primary" onClick={attach}>
         <span aria-hidden="true">+</span> Add {references.length === 1 ? "reference" : "references"}
-      </button>
+      </Button>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Button } from "../ui/Button";
 import Markdown from "react-markdown";
 import { useState } from "react";
 import type { Scene } from "../../lib/studio/story";
@@ -6,7 +7,7 @@ function LinkedImage({ src, alt }: { src?: string | Blob; alt?: string }) {
   const [loaded, setLoaded] = useState(false);
   if (typeof src !== "string" || !src.startsWith("https://") || !URL.canParse(src)) return <span>{alt}</span>;
   // Do not contact an external image host just because someone opened a draft.
-  if (!loaded) return <button onClick={() => setLoaded(true)}>Load image · {alt || new URL(src).hostname}</button>;
+  if (!loaded) return <Button onClick={() => setLoaded(true)}>Load image · {alt || new URL(src).hostname}</Button>;
   return (
     <span>
       <img src={src} alt={alt || ""} referrerPolicy="no-referrer" />

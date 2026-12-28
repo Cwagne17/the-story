@@ -1,3 +1,4 @@
+import { Button, CloseButton } from "../ui/Button";
 import { useEffect, useRef } from "react";
 import { STORIES, type AtlasStory, type StoryScene } from "../../lib/atlas/stories";
 import type { BiblicalPlace } from "../../lib/atlas/types";
@@ -36,17 +37,17 @@ export function TimelineDock({ catalogOpen, view, places, onTimeline, onToggleCa
   if (catalogOpen) {
     return (
       <aside className="timeline-dock" data-atlas-overlay aria-labelledby="story-catalog-title">
-        <button className="place-drawer__close" type="button" onClick={onCloseStory} aria-label="Close story list">×</button>
+        <CloseButton onClick={onCloseStory} label="Close story list" />
         <h2 ref={heading} tabIndex={-1} id="story-catalog-title">Stories &amp; timeline</h2>
-        <button className="reading-back" onClick={onTimeline}>Timeline →</button>
+        <Button variant="back" onClick={onTimeline}>Timeline →</Button>
         <ol className="story-list">
           {STORIES.map((story) => (
             <li key={story.id}>
-              <button type="button" aria-current={view?.story.id === story.id ? "true" : undefined}
+              <Button aria-current={view?.story.id === story.id ? "true" : undefined}
                 onClick={() => onSelect(story)}>
                 <span>{story.title}</span>
                 <small>{story.period} · {story.scenes.length} {story.scenes.length === 1 ? "scene" : "scenes"}</small>
-              </button>
+              </Button>
             </li>
           ))}
         </ol>
@@ -61,29 +62,29 @@ export function TimelineDock({ catalogOpen, view, places, onTimeline, onToggleCa
   return (
     <aside className="timeline-dock" data-atlas-overlay aria-label={currentStory.title}>
       <div className="timeline-dock__top">
-        <button type="button" className="reading-back" onClick={onToggleCatalog}>
+        <Button variant="back" onClick={onToggleCatalog}>
           <span aria-hidden="true">← </span>All stories
-        </button>
-        <button className="place-drawer__close" type="button" onClick={onCloseStory} aria-label="Return to atlas">×</button>
+        </Button>
+        <CloseButton onClick={onCloseStory} label="Return to atlas" />
       </div>
       {scenes.length > 1 && (
         <nav className="story-scene-nav" aria-label={`${currentStory.title} scenes`}>
           <ol ref={sceneList} className="story-scene-tabs" data-scrollable={scenes.length > 4 || undefined}>
             {scenes.map((item) => (
               <li key={item.id}>
-                <button type="button" aria-current={scene.id === item.id ? "step" : undefined}
+                <Button aria-current={scene.id === item.id ? "step" : undefined}
                   aria-label={item.title} onClick={() => onSelect(currentStory, item)}>
                   {item.label}
-                </button>
+                </Button>
               </li>
             ))}
           </ol>
           {scenes.length > 4 && <div className="story-scene-pagination">
-            <button type="button" aria-label="Previous scene" disabled={sceneIndex <= 0}
-              onClick={() => onSelect(currentStory, scenes[sceneIndex - 1])}>←</button>
+            <Button aria-label="Previous scene" disabled={sceneIndex <= 0}
+              onClick={() => onSelect(currentStory, scenes[sceneIndex - 1])}>←</Button>
             <span>Scene {sceneIndex + 1} of {scenes.length}</span>
-            <button type="button" aria-label="Next scene" disabled={sceneIndex >= scenes.length - 1}
-              onClick={() => onSelect(currentStory, scenes[sceneIndex + 1])}>→</button>
+            <Button aria-label="Next scene" disabled={sceneIndex >= scenes.length - 1}
+              onClick={() => onSelect(currentStory, scenes[sceneIndex + 1])}>→</Button>
           </div>}
         </nav>
       )}
@@ -94,14 +95,14 @@ export function TimelineDock({ catalogOpen, view, places, onTimeline, onToggleCa
       </div>
       <div className="timeline-dock__links">
         {[scene.passage, ...(scene.relatedPassages ?? [])].map((passage) => (
-          <button type="button" key={passage} onClick={(event) => onRead(passage, event.currentTarget)}>{passage}</button>
+          <Button key={passage} onClick={(event) => onRead(passage, event.currentTarget)}>{passage}</Button>
         ))}
       </div>
       {places.length > 0 && (
         <div className="scene-place-shortcuts" aria-label="Featured places" role="group">
-          {places.map((place) => <button type="button" key={place.id} onClick={(event) => onPlaceSelect(place, event.currentTarget)}>
+          {places.map((place) => <Button key={place.id} onClick={(event) => onPlaceSelect(place, event.currentTarget)}>
             {scene.map.placeNames?.[place.id] ?? place.name}{scene.map.proposedPlaceIds?.includes(place.id) ? " (proposed)" : ""}
-          </button>)}
+          </Button>)}
         </div>
       )}
       <div className="story-sources">

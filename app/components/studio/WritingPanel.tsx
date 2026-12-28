@@ -1,5 +1,6 @@
+import { Button } from "../ui/Button";
 import { withoutReference } from "../../lib/scripture/selection";
-import { Icon } from "./Icon";
+import { LookupForm } from "../ui/LookupForm";
 import type { Draft, Scene } from "../../lib/studio/story";
 import { ScenePreview } from "./ScenePreview";
 
@@ -51,27 +52,17 @@ export function WritingPanel({
               onChange={(e) => edit({ body: e.target.value })}
             />
           </label>
-          <form
-            className="lookup"
-            onSubmit={(e) => {
-              e.preventDefault();
-              attach(address);
-            }}
-          >
-            <input aria-label="Scripture reference" value={address} onChange={(e) => setAddress(e.target.value)} />
-            <button aria-label="Attach reference" title="Attach reference">
-              <Icon name="plus" />
-            </button>
-          </form>
+          <LookupForm label="Scripture reference" action="Attach reference" value={address}
+            change={setAddress} submit={() => attach(address)} />
         </>
       )}
       {preview && <ScenePreview scene={scene} tags={draft.tags} index={index} />}
       <div className={preview ? "preview-links" : "reference-pills"}>
         {scene.references.map((ref, i) => (
           <div key={ref}>
-            <button onClick={() => read(ref)}>{ref}</button>
+            <Button onClick={() => read(ref)}>{ref}</Button>
             {!preview && (
-              <button
+              <Button
                 aria-label={"Remove " + ref}
                 onClick={() =>
                   edit({
@@ -81,7 +72,7 @@ export function WritingPanel({
                 }
               >
                 ×
-              </button>
+              </Button>
             )}
           </div>
         ))}
