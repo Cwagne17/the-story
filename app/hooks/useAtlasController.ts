@@ -6,6 +6,7 @@ import type { AtlasStory, StoryScene } from "../lib/atlas/stories";
 import type { BiblicalPlace } from "../lib/atlas/types";
 
 export function useAtlasController() {
+  const [timelineYear, setTimelineYear] = useState<number>();
   const [selection, setSelection] = useState<{ place: BiblicalPlace; fromSearch: boolean } | null>(null);
   const [introVisible, setIntroVisible] = useState(true);
   const [scripture, setScripture] = useState<string | null>(null);
@@ -17,6 +18,7 @@ export function useAtlasController() {
 
   const dismissIntro = useCallback(() => setIntroVisible(false), []);
   const selectPlace = useCallback((place: BiblicalPlace, keepReading = false) => {
+    setTimelineYear(undefined);
     setScripture(null);
     setSelection({ place, fromSearch: keepReading });
     setIntroVisible(false);
@@ -44,6 +46,7 @@ export function useAtlasController() {
     setSearchOpen(true);
   }, []);
   const toggleStories = () => {
+    setTimelineYear(undefined);
     setScripture(null);
     setSelection(null);
     setIntroVisible(false);
@@ -51,6 +54,7 @@ export function useAtlasController() {
     setCatalogOpen((current) => !current);
   };
   const explore = () => {
+    setTimelineYear(undefined);
     setScripture(null);
     setIntroVisible(false);
     setCatalogOpen(false);
@@ -64,6 +68,7 @@ export function useAtlasController() {
     else setSelection(null);
   }, [scripture, selectPlace]);
   const reset = useCallback(() => {
+    setTimelineYear(undefined);
     setScripture(null);
     setSelection(null);
     setIntroVisible(true);
@@ -73,6 +78,7 @@ export function useAtlasController() {
     setResetVersion((version) => version + 1);
   }, []);
   const selectScene = useCallback((story: AtlasStory, scene: StoryScene = story.scenes[0]) => {
+    setTimelineYear(undefined);
     setScripture(null);
     setStoryView({ story, scene });
     setSelection(null);
@@ -87,6 +93,7 @@ export function useAtlasController() {
   }, []);
 
   return {
+    timelineYear, setTimelineYear, openTimeline: () => { explore(); setTimelineYear(-700); },
     selectedPlace: selection?.place ?? null, focusSelectedPlace: selection?.fromSearch ?? false,
     introVisible, catalogOpen, searchOpen, storyView, selectScene, closeStory,
     scripture, openScripture, closeScripture,

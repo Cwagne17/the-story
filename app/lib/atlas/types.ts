@@ -48,7 +48,17 @@ export type AtlasSceneCamera = (
   | { kind: "center"; center: AtlasCoordinate; zoom: number }
 ) & { bearing?: number; pitch?: number };
 
+export type Polity = {
+  name: string;
+  start: number;
+  end: number;
+  anchor: AtlasCoordinate;
+  area: NonNullable<AtlasSceneRegion["area"]>;
+};
+
 export type AtlasSceneRegion = {
+  polity?: string;
+  unavailable?: boolean;
   name: string;
   anchor: AtlasCoordinate;
   labelSide?: "west";
@@ -61,6 +71,7 @@ export type ScenePlace = Pick<BiblicalPlace, "id" | "name" | "longitude" | "lati
 export type RouteStyle = { color: string; line: "solid" | "dotted" };
 
 export type AtlasMapScene = {
+  timeline?: boolean;
   customPlaces?: readonly ScenePlace[];
   placeColors?: Readonly<Record<string, string>>;
   routeStyles?: readonly RouteStyle[];

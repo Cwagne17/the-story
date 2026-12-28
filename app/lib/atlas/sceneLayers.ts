@@ -19,6 +19,10 @@ export function addSceneLayers(map: Map) {
     paint: { "fill-color": ["get","color"], "fill-opacity": 0.32 },
   });
   map.addLayer({
+    id: "polity-borders", type: "line", source: sourceId, filter: ["has", "polity"],
+    paint: { "line-color": ["get", "color"], "line-width": 1.4, "line-opacity": 0.9 },
+  });
+  map.addLayer({
     id: "story-rivers", type: "line", source: "biblicalGeography", filter: regionFilter([]),
     paint: { "line-color": "#86b4bf", "line-width": 2 },
   });
@@ -93,8 +97,8 @@ export function buildSceneFeatures(scene: AtlasMapScene | null, places: readonly
   return {
     type: "FeatureCollection" as const,
     features: [
-      ...(scene?.regions ?? []).flatMap(({area,color},areaIndex) => area ? [{
-        type:"Feature" as const, geometry:area, properties:{areaIndex,color:color ?? "#d8ac61"},
+      ...(scene?.regions ?? []).flatMap(({area,color,polity},areaIndex) => area ? [{
+        type:"Feature" as const, geometry:area, properties:{areaIndex,...(polity ? {polity} : {}),color:color ?? "#d8ac61"},
       }] : []),
       ...(scene?.customPlaces??[]).map(p=>({
         type:"Feature" as const, geometry:{type:"Point" as const,coordinates:[p.longitude,p.latitude]},
@@ -114,7 +118,7 @@ export function buildSceneFeatures(scene: AtlasMapScene | null, places: readonly
           type: "Feature" as const, geometry: { type: "Point" as const, coordinates }, properties: { name, context: true },
         }] : [];
       }),
-      ...(scene?.regions ?? []).map(({ name, anchor, labelSide }) => ({
+      ...(scene?.regions ?? []).filter(r => !r.unavailable).map(({ name, anchor, labelSide }) => ({
         type: "Feature" as const, geometry: { type: "Point" as const, coordinates: anchor }, properties: { name, west: labelSide === "west" },
       })),
     ],
@@ -122,6 +126,7 @@ export function buildSceneFeatures(scene: AtlasMapScene | null, places: readonly
 }
 
 export function updateSceneLayers(map: Map, scene: AtlasMapScene | null, places: BiblicalPlace[]) {
+  map.setLayoutProperty("story-regions", "text-allow-overlap", !scene?.timeline);
   map.setFilter("story-rivers", regionFilter(scene?.rivers?.map(({ placeId }) => placeId) ?? []));
   map.getSource<GeoJSONSource>(sourceId)?.setData(buildSceneFeatures(scene, places));
 }

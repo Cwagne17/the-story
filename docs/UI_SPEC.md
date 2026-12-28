@@ -453,7 +453,7 @@ The atlas shows place categories by zoom and uses scene rules for featured place
 
 # Timeline
 
-Timeline is a planned major component and should have a reserved component boundary even before its data model is finished.
+Timeline displays all available polities for a year. Keep the map visible behind a thin scale with ticks, a moving gold marker and the selected date above it. Hide place search and bottom navigation during exploration. Keep region selection in Studio, where the scene year controls all dated shapes.
 
 The desktop top-right hamburger opens a full-height drawer flush with the right edge. The launcher hides while the drawer is open. The story catalog, active scene, and Scripture reader share this surface. Center search and fit scene geography in the map area beside the drawer. Desktop search stays available while the drawer is open. Selecting a featured marker anchors place details beside it, with clearance for the header and drawer. Featured-place shortcuts appear on keyboard focus. Mobile keeps the Stories navigation tab and bottom sheets.
 

@@ -1,6 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { HistoryYear } from "./HistoryYear";
+import { HistoryCredit } from "../atlas/HistoryTimeline";
+import { usePolities } from "../../hooks/usePolities";
+import { resolvePolity, formatYear } from "../../lib/atlas/history";
 import { useRegionAreas } from "../../hooks/useRegionAreas";
 import { regionCamera } from "../../lib/atlas/mapScene";
 import { WritingPanel } from "./WritingPanel";
@@ -93,9 +97,12 @@ export default function Studio({
   const [undoVersion, setUndoVersion] = useState(0);
   const [pendingRegion, setPendingRegion] = useState<AtlasSceneRegion>();
   const [focus, setFocus] = useState<AtlasSceneCamera>();
+  const year = scene.year;
+  const polities = usePolities(year);
   const areaOf = useRegionAreas();
   function locateRegion(region: AtlasSceneRegion) {
-    setFocus(regionCamera(region.anchor, areaOf(region)));
+    const resolved = resolvePolity(region, polities.rows);
+    if (!resolved.unavailable) setFocus(regionCamera(resolved.anchor, areaOf(resolved)));
   }
   const [reset, setReset] = useState(0);
 
@@ -119,7 +126,7 @@ export default function Studio({
   const preview = panel === "Preview";
   const picking = (panel === "Place" && !ids.includes(selected)) || panel === "Route";
   const stops = panel === "Route" ? route.filter((p) => typeof p === "string") : [];
-  const display: AtlasMapScene = preview
+  const working: AtlasMapScene = preview
     ? map
     : {
         ...map,
@@ -129,6 +136,9 @@ export default function Studio({
         routes: panel === "Route" && !editingRoute && route.length > 1 ? [...routes, route] : routes,
         routeStyles: panel === "Route" && !editingRoute ? [...styles, routeStyle] : styles,
       };
+
+  const display = { ...working, regions: working.regions?.map(r => resolvePolity(r, polities.rows)) };
+  const missing = display.regions?.filter(r => r.unavailable).map(r => r.polity);
 
   useEffect(() => {
     const title = document.title;
@@ -628,6 +638,17 @@ export default function Studio({
               <Icon name="trash" />
             </button>
           )}
+          {(panel === "Scene" || panel === "Region" || panel === "Regions") && <>
+            <HistoryYear label="Scene year" year={scene.year} change={year => edit({ year })} />
+            {!year && panel === "Region" && <small>Set a year to see dated regions from 3400 BCE to 2024 CE.</small>}
+          </>}
+          {(year || missing?.length) && (panel === "Scene" || panel === "Region" || panel === "Regions" || preview) ? <>
+            {preview && year && <strong>{formatYear(year)}</strong>}
+            <HistoryCredit />
+            {polities.loading ? <p role="status">Loading regions…</p> : polities.failed ?
+              <button onClick={polities.retry}>Could not load regions. Retry</button> :
+              missing?.length ? <p role="status">No dated shape for {missing.join(", ")}. Choose another year.</p> : null}
+          </> : null}
           {(panel === "Scene" || panel === "Preview") && (
             <WritingPanel
               panel={panel}
@@ -758,6 +779,7 @@ export default function Studio({
             <>
               <RegionEditor
                 key={objectIndex + ":" + undoVersion}
+                polities={polities.rows}
                 region={regions[objectIndex]}
                 preview={setPendingRegion}
                 locate={locateRegion}
@@ -831,7 +853,7 @@ export default function Studio({
                 <span>GeoJSON</span>
               </div>
               {regions.map((r, i) => {
-                const area = areaOf(r);
+                const area = areaOf(resolvePolity(r, polities.rows));
                 return (
                   <button key={i} aria-label={r.name} onClick={() => open("Region", i)}>
                     <span
@@ -845,7 +867,7 @@ export default function Studio({
                         ? area.type +
                           " · " +
                           JSON.stringify(area.type === "Polygon" ? area.coordinates[0][0] : area.coordinates[0][0][0])
-                        : (r.shapePlaceId ?? "Label only")}
+                        : (r.polity ? "No dated shape" : r.shapePlaceId ?? "Label only")}
                     </span>
                   </button>
                 );

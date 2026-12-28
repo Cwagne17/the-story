@@ -284,6 +284,7 @@ export function useAtlasMap({
     const shouldFocusPlace = !!selectedPlace && (!anchorPlace || focusSelectedPlace);
     lastCamera.current = { scene, resetVersion, mobile, focusedPlace: shouldFocusPlace };
     const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 800;
+    if (scene?.timeline || (previous.scene?.timeline && !scene && !reset && !selectedPlace)) return;
     if (selectedPlace) {
       if (!shouldFocusPlace) return;
       const width = map.getContainer().clientWidth;
