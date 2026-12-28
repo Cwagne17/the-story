@@ -589,7 +589,9 @@
   }
 }
 @media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
-  .studio {
+  .atlas-shell.studio {
+    /* Keep focus scrolling inside the drawer, even with the other sheet offscreen. */
+    overflow: clip;
     --bar: 96px;
   }
   .studio-header {
@@ -672,6 +674,8 @@
     top: calc(100% + 10px);
   }
   .map-tools {
+    /* The add menu can overlap the editor on short screens. */
+    z-index: 1;
     position: fixed;
     top: calc(var(--bar) + 12px);
     right: 50px;
