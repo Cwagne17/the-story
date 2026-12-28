@@ -1,0 +1,42 @@
+.history {
+  position:absolute;
+  z-index:10;
+  inset:auto 24px 24px;
+  background:var(--atlas-surface-translucent);
+  backdrop-filter:blur(14px);
+  border:1px solid var(--atlas-border);
+  border-radius:14px;
+  padding:12px 20px;
+  box-shadow:0 16px 60px var(--atlas-shadow);
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:8px 24px;
+  color:var(--atlas-text);
+}
+.history-controls { display:flex; align-items:center; gap:4px; grid-column:2; grid-row:1 }
+.history .year-entry { font:22px Georgia,serif; color:var(--atlas-text); width:105px; text-align:center }
+.history button { cursor:pointer; min-width:38px; min-height:40px; font-size:20px; color:var(--atlas-gold-bright) }
+.history button:disabled { opacity:.4 }
+.history select { width:200px; min-width:0; background:var(--atlas-surface); color:var(--atlas-text); padding:8px; font-size:14px; border:1px solid var(--atlas-border); border-radius:8px }
+.history select:focus-visible { outline:2px solid var(--atlas-gold-bright) }
+.history-track input { display:block; width:100%; height:28px; cursor:pointer; accent-color:var(--atlas-gold); background:repeating-linear-gradient(90deg,var(--atlas-border) 0 1px,transparent 1px 1.844%) }
+.history-track div, .history footer { display:flex; justify-content:space-between; font-size:12px; color:var(--atlas-text-secondary) }
+.history-track div { position:relative }
+.history-track span:nth-child(2) { position:absolute; left:62.7%; transform:translateX(-50%) }
+.history footer { grid-column:1/-1; flex-wrap:wrap; gap:4px }
+.history-credit { color:var(--atlas-text-secondary); font-size:12px }
+.history-credit a { text-decoration:underline; text-underline-offset:2px }
+.atlas-shell:has(.history) .maplibregl-ctrl-bottom-left { bottom:160px }
+@media (max-width:950px), (max-height:500px) and (pointer:coarse) {
+  .history { inset:auto 12px var(--atlas-nav-clearance, 16px); display:flex; flex-direction:column; gap:4px; padding:8px 12px }
+  .history-controls { justify-content:space-between }
+  .history .year-entry { flex:none; font-size:18px; width:86px }
+  .history button { min-width:32px; font-size:17px }
+  .history footer { justify-content:center; text-align:center }
+  .history-credit { font-size:11px }
+  .atlas-shell:has(.history) .maplibregl-ctrl-bottom-left { bottom:265px }
+}
+@media (max-height:500px) {
+  .history { display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,45%); column-gap:12px }
+  .atlas-shell:has(.history) .maplibregl-ctrl-bottom-left { visibility:hidden }
+}

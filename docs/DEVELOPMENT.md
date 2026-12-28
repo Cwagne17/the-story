@@ -1,6 +1,6 @@
 # Development
 
-Use Node.js 24 and npm. Python 3 is required for the Scripture converter and its unit tests. From the repository root:
+Use Node.js 24 and npm. Python 3 is required for [historical data generation](CLIOPATRIA.md) during development and builds, as well as Scripture conversion and tests. From the repository root:
 
 ```bash
 npm ci

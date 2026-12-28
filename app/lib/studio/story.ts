@@ -41,6 +41,7 @@ const orientation = { bearing: z.number().optional(), pitch: z.number().min(0).m
 const zoom = z.number().min(0).max(24);
 const named = { name: text, anchor: point };
 const color = z.string().regex(/^#[a-f0-9]{6}$/i);
+const year = z.number().int().min(-3400).max(2024).refine(value => value !== 0).optional();
 const mapSchema = z.strictObject({
   customPlaces: z
     .array(
@@ -67,6 +68,7 @@ const mapSchema = z.strictObject({
     .array(
       z.object({
         ...named,
+        polity: text.min(1).optional(),
         labelSide: z.literal("west").optional(),
         shapePlaceId: text.optional(),
         area: geometry.optional(),
@@ -85,6 +87,7 @@ const mapSchema = z.strictObject({
 export const storySchema = z
   .strictObject({
     version: z.literal(1),
+    year,
     id: text,
     title: text,
     tab: text,
@@ -96,6 +99,7 @@ export const storySchema = z
           title: text,
           tab: text,
           chapter: text,
+          year,
           body: text,
           routeLabels: z.array(text).optional(),
           highlights: z.record(z.string(), z.string().regex(/^#[a-f0-9]{6}$/i)).optional(),

@@ -6,6 +6,7 @@ type TimelineDockProps = {
   catalogOpen: boolean;
   view: { story: AtlasStory; scene: StoryScene } | null;
   places: BiblicalPlace[];
+  onTimeline: () => void;
   onToggleCatalog: () => void;
   onCloseStory: () => void;
   onSelect: (story: AtlasStory, scene?: StoryScene) => void;
@@ -13,7 +14,7 @@ type TimelineDockProps = {
   onRead: (reference: string, trigger: HTMLButtonElement) => void;
 };
 
-export function TimelineDock({ catalogOpen, view, places, onToggleCatalog, onCloseStory, onSelect, onPlaceSelect, onRead }: TimelineDockProps) {
+export function TimelineDock({ catalogOpen, view, places, onTimeline, onToggleCatalog, onCloseStory, onSelect, onPlaceSelect, onRead }: TimelineDockProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const sceneList = useRef<HTMLOListElement>(null);
   const story = view?.story;
@@ -37,6 +38,7 @@ export function TimelineDock({ catalogOpen, view, places, onToggleCatalog, onClo
       <aside className="timeline-dock" data-atlas-overlay aria-labelledby="story-catalog-title">
         <button className="place-drawer__close" type="button" onClick={onCloseStory} aria-label="Close story list">×</button>
         <h2 ref={heading} tabIndex={-1} id="story-catalog-title">Stories &amp; timeline</h2>
+        <button className="reading-back" onClick={onTimeline}>Historical timeline →</button>
         <ol className="story-list">
           {STORIES.map((story) => (
             <li key={story.id}>

@@ -6,3 +6,4 @@ node_modules
 /public/maplibre/
 /playwright-report/
 /test-results/
+/public/data/cliopatria/

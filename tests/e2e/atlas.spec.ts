@@ -868,3 +868,49 @@ test("Studio remembers introduction dismissal and edits a custom place", async (
   await expect(page.getByLabel("Latitude",{exact:true})).toHaveValue("32.4");
   await expect(button("Rose")).toHaveAttribute("aria-pressed","true");
 });
+
+test("historical timeline crosses a boundary and closes independently", async ({page,isMobile}) => {
+  await explore(page);
+  await page.getByRole("button", { name: isMobile ? "Stories" : "Stories & timeline", exact: true }).click();
+  await page.getByRole("button", {name:"Historical timeline"}).click();
+  const slider = page.getByRole("slider", {name:"Historical year"});
+  await expect(slider).toHaveAttribute("aria-valuetext", "700 BCE");
+  await page.getByLabel("Find a polity").selectOption("Neo-Assyrian Empire");
+  await expect(page.locator(".history footer")).toContainText("700 BCE – 676 BCE");
+  await slider.press("ArrowLeft");
+  await expect(page.locator(".history footer")).toContainText("750 BCE – 701 BCE");
+  await page.getByRole("button", {name:"701 BCE"}).click();
+  const jump = page.getByLabel("Jump to year");
+  await jump.fill("1");
+  await jump.press("Enter");
+  await slider.press("ArrowRight");
+  await expect(slider).toHaveAttribute("aria-valuetext", "1 CE");
+  await slider.press("Home");
+  await expect(slider).toHaveAttribute("aria-valuetext", "3400 BCE");
+  await slider.press("End");
+  await expect(slider).toHaveAttribute("aria-valuetext", "2024 CE");
+  await expect(page.getByLabel("Find a polity")).toContainText("French Fifth Republic");
+  await slider.press("Escape");
+  await expect(slider).toHaveCount(0);
+});
+
+test("Studio resolves a dated polity against story and scene years", async ({page,isMobile}) => {
+  test.skip(process.env.NEXT_PUBLIC_STORY_STUDIO !== "1");
+  await explore(page);
+  const click = (name: string) => page.getByRole("button", {name, exact:true}).click();
+  await click(isMobile ? "Stories" : "Stories & timeline");
+  await click("Studio");
+  await page.getByLabel("Story year", {exact:true}).fill("700");
+  await click("Add to map");
+  await click("Region");
+  const area = page.getByLabel("Region area");
+  await area.selectOption({label:"Neo-Assyrian Empire"});
+  await click("Add region");
+  await page.getByLabel("Scene year", {exact:true}).fill("500");
+  await expect(page.getByText(/No dated shape for Neo-Assyrian Empire/)).toBeVisible();
+  await page.getByLabel("Scene year", {exact:true}).fill("");
+  await expect(area).toHaveValue("polity:Neo-Assyrian Empire");
+  await expect(page.getByText(/No dated shape for/)).toHaveCount(0);
+  await click("Preview");
+  await expect(page.getByText("700 BCE", {exact:true})).toBeVisible();
+});

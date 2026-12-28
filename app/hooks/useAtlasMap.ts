@@ -284,6 +284,7 @@ export function useAtlasMap({
     const shouldFocusPlace = !!selectedPlace && (!anchorPlace || focusSelectedPlace);
     lastCamera.current = { scene, resetVersion, mobile, focusedPlace: shouldFocusPlace };
     const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 800;
+    if ((scene?.timeline && (!editorFocus || editorFocus === lastFocus.current)) || (previous.scene?.timeline && !scene && !reset && !selectedPlace)) return;
     if (selectedPlace) {
       if (!shouldFocusPlace) return;
       const width = map.getContainer().clientWidth;
@@ -310,7 +311,7 @@ export function useAtlasMap({
       const top = exact ? 0 : locate ? (mobile ? 166 : 144) : captureRef && mobile ? 114 : 80;
       const sheet = mobile ? root?.querySelector(captureRef ? ".studio-drawer:not([data-closed])" : ".timeline-dock") : null;
       const sheetTop = captureRef && sheet instanceof HTMLElement ? sheet.offsetTop : sheet?.getBoundingClientRect().top;
-      const bottom = exact ? 0 : mobile
+      const bottom = scene.timeline ? Math.min(clientHeight / 2, mobile ? 250 : 160) : exact ? 0 : mobile
         ? Math.max(0, Math.min(clientHeight - top - 50, clientHeight - (sheetTop || clientHeight * 0.52) + 18))
         : 30;
       const drawerWidth = (side: string) => {

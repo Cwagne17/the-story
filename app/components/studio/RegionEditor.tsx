@@ -1,7 +1,8 @@
 import { ColorPicker } from "./ColorPicker";
 import { useState } from "react";
 import { STORIES } from "../../lib/atlas/stories";
-import type { AtlasSceneRegion } from "../../lib/atlas/types";
+import { polityColor } from "../../lib/atlas/history";
+import type { AtlasSceneRegion, Polity } from "../../lib/atlas/types";
 import { colors, parseArea } from "../../lib/studio/story";
 
 const catalog = Array.from(
@@ -26,11 +27,15 @@ function resolveRegion({ name, id, raw, color }: RegionForm, region?: AtlasScene
 }
 
 export function RegionEditor({
+  dated,
+  polities,
   region,
   save,
   preview,
   locate,
 }: {
+  dated: boolean;
+  polities: Polity[];
   region?: AtlasSceneRegion;
   save: (r: AtlasSceneRegion) => void;
   preview: (r?: AtlasSceneRegion) => void;
@@ -38,7 +43,7 @@ export function RegionEditor({
 }) {
   const [form, setForm] = useState<RegionForm>(() => ({
     name: region?.name ?? "",
-    id: region?.shapePlaceId ?? (region && !region.area ? "label" : ""),
+    id: !region && dated ? "choose" : region?.polity ? "polity:" + region.polity : region?.shapePlaceId ?? (region && !region.area ? "label" : ""),
     raw: region?.area ? JSON.stringify(region.area) : "",
     color: region?.color ?? colors.Ochre,
   }));
@@ -48,13 +53,24 @@ export function RegionEditor({
     const next = { ...form, ...patch };
     setForm(next);
     setError("");
+    if (next.id === "choose") {
+      if (add) setError("Choose a region area.");
+      return;
+    }
     if (!next.raw && !next.id && !add) {
       preview(undefined);
       if (region) setError("Supply a valid area to replace the current one.");
       return;
     }
     try {
-      const value = resolveRegion(next, region);
+      const polity = next.id.startsWith("polity:") ? next.id.slice(7) : undefined;
+      const row = polities.find(r => r.name === polity);
+      if (polity && !row && region?.polity !== polity) {
+        return setError("Choose a polity available in this year.");
+      }
+      const value = polity
+        ? { polity, name: next.name, color: next.color, anchor: row?.anchor ?? region!.anchor }
+        : resolveRegion(next, region);
       if (patch.id || patch.raw) locate(value);
       if (!next.name.trim() && (add || region)) return setError("Enter a region label.");
       if (region || add) save(value);
@@ -81,16 +97,27 @@ export function RegionEditor({
           value={id}
           onChange={(e) => {
             const option = catalog.find((r) => r.shapePlaceId === e.target.value);
-            update({ id: e.target.value, name: option?.name ?? name });
+            const row = polities.find(r => "polity:" + r.name === e.target.value);
+            update({ id: e.target.value, name: row?.name ?? option?.name ?? name,
+              color: row ? polityColor(row.name) : color });
           }}
         >
+          {id === "choose" && <option disabled value="choose">Choose a region</option>}
+          <optgroup label="Cliopatria · dated polities">
+            {!polities.length && <option disabled>Set a year to load polities</option>}
+            {id.startsWith("polity:") && !polities.some(r => "polity:" + r.name === id) &&
+              <option disabled value={id}>{id.slice(7)} · unavailable</option>}
+            {polities.map(row => <option key={row.name} value={"polity:" + row.name}>{row.name}</option>)}
+          </optgroup>
+          <optgroup label="Undated areas">
           <option value="">Custom GeoJSON</option>
-          {region && !region.shapePlaceId && !region.area && <option value="label">Label only</option>}
+          {region && !region.polity && !region.shapePlaceId && !region.area && <option value="label">Label only</option>}
           {catalog.map((r) => (
             <option key={r.shapePlaceId} value={r.shapePlaceId}>
               {r.name}
             </option>
           ))}
+          </optgroup>
         </select>
       </label>
       {!id && (

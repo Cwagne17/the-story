@@ -19,6 +19,7 @@ The project’s mission is to make the geography and historical context of Scrip
 ## Explore the atlas
 
 - **Find places and regions.** Search by name and see how settlements and landscapes relate to one another.
+- **Explore political boundaries.** Open [Historical timeline](docs/CLIOPATRIA.md) to compare approximate borders from 3400 BCE to 2024 CE. Choose a polity to locate it or set a story year in Studio to use the same dated regions.
 - **Follow a story.** Open Stories & timeline to explore five curated stories. Start **Jesus’s Birth** at Luke 2:1–21, then compare Luke’s account with Matthew 2. Each scene links to Scripture, sources, and notes on how its geography is mapped.
 - **Follow a reference into Scripture.** Read passages in the Berean Standard Bible or World English Bible, open a full chapter, and return to the place you were exploring.
 - **Examine the evidence.** Location details include coordinates, identification qualifications, imagery where available, and source credits.
